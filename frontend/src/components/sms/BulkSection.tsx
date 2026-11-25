@@ -35,6 +35,9 @@ import {
   type Filters,
 } from "../../sms-recipients";
 import { Chip } from "../../ui/Chip";
+import { router, useFocusEffect } from "expo-router";
+import { listCampaignBody, listErrorText, listSub, membersFromSelection, type SmsList } from "../../sms-lists";
+import { ListAddSheet } from "./ListAddSheet";
 import { useTheme } from "../../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../theme/tokens";
 import { useFeedback } from "../../ui/Feedback";
@@ -98,6 +101,12 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
   const [sending, setSending] = useState(false);
   const [sendErr, setSendErr] = useState("");
   const [result, setResult] = useState<any>(null);
+  // 25 Kas: kayıtlı alıcı listeleri. Kaynak: "filter" (filtreyle seç / numara ekle) ya da "list" (kayıtlı liste; gönderim list_id ile).
+  const [mode, setMode] = useState<"filter" | "list">("filter");
+  const [saved, setSaved] = useState<{ status: "loading" | "ready" | "error"; items: SmsList[]; msg?: string }>({ status: "loading", items: [] });
+  const [listId, setListId] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
+  const [addNote, setAddNote] = useState<{ tone: "success" | "info" | "warning"; text: string } | null>(null);
   const busy = useRef(false);
 
   const commercial = kind === "commercial";
@@ -120,6 +129,22 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
   useEffect(() => {
     load();
   }, [load]);
+  const loadLists = useCallback(() => {
+    if (!token) return;
+    request<any>("/netgsm/lists", { method: "GET" }, token)
+      .then((r) => setSaved({ status: "ready", items: Array.isArray(r?.items) ? r.items : [] }))
+      .catch((e: any) => setSaved({ status: "error", items: [], msg: listErrorText(e, "Kayıtlı listeler yüklenemedi.") }));
+  }, [token]);
+  // Liste yönetiminden dönüşte (yeniden adlandırma, silme, üye çıkarma) listeler tazelenir.
+  useFocusEffect(
+    useCallback(() => {
+      loadLists();
+    }, [loadLists]),
+  );
+  const chosen = saved.items.find((l) => l.id === listId) || null;
+  useEffect(() => {
+    if (listId && saved.status === "ready" && !chosen) setListId("");
+  }, [saved, listId, chosen]);
 
   const data = list.status === "ready" ? list.data : null;
   const entries = useMemo(() => indexRows(data?.items || []), [data]);
@@ -153,16 +178,20 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
     setMName("");
   };
 
-  const reason = sendBlockReason({ sender: String(view?.sender || ""), count, text, commercial, iys, consent });
+  const sendCount = mode === "list" ? chosen?.count || 0 : count;
+  const reason = mode === "list" && !chosen ? "Göndermek için bir kayıtlı liste seçin." : sendBlockReason({ sender: String(view?.sender || ""), count: sendCount, text, commercial, iys, consent });
   const submit = async () => {
     if (busy.current || reason || !token) return;
-    const ok = await confirm({ title: "SMS gönderilsin mi?", message: `${nf(count)} kişiye SMS gönderilecek. Bu işlem geri alınamaz.\n\n${text}`, confirmLabel: "Gönder" });
+    const who = mode === "list" && chosen ? `"${chosen.name}" listesindeki ${nf(chosen.count)} kişiye` : `${nf(count)} kişiye`;
+    const ok = await confirm({ title: "SMS gönderilsin mi?", message: `${who} SMS gönderilecek. Bu işlem geri alınamaz.\n\n${text}`, confirmLabel: "Gönder" });
     if (!ok) return;
     busy.current = true;
     setSending(true);
     setSendErr("");
     try {
-      const res = await request<any>("/netgsm/campaigns", { method: "POST", body: JSON.stringify(campaignBody(rid.current, text, commercial, iys, consent, sel)) }, token);
+      // Kayıtlı listede üyeler gönderim anında sunucuda okunur (recipients YERİNE list_id).
+      const body = mode === "list" && chosen ? listCampaignBody(rid.current, text, commercial, iys, consent, chosen.id) : campaignBody(rid.current, text, commercial, iys, consent, sel);
+      const res = await request<any>("/netgsm/campaigns", { method: "POST", body: JSON.stringify(body) }, token);
       setResult(res);
       if (resultView(res).newRequestId) touch();
     } catch (e: any) {
@@ -210,7 +239,65 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
         </View>
       ) : null}
 
-      <SectionTitle title="1. Alıcılar" action={<Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${nf(count)} seçildi`}</Text>} />
+      <SectionTitle title="1. Alıcılar" action={<Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{mode === "list" ? (chosen ? `${nf(chosen.count)} kişi` : "Liste seçilmedi") : `${nf(count)} seçildi`}</Text>} />
+      <View style={[styles.block, { gap: spacing.sm }]}>
+        <OptionChips
+          options={[
+            { value: "filter", label: "Filtreyle seç" },
+            { value: "list", label: "Kayıtlı liste" },
+          ]}
+          value={mode}
+          onChange={(v) => (setMode(v as "filter" | "list"), touch())}
+          testIDPrefix="sms-source"
+        />
+        {addNote ? (
+          <Note tone={addNote.tone} testID="sms-list-add-result">
+            {addNote.text}
+          </Note>
+        ) : null}
+      </View>
+      {mode === "list" ? (
+        <View style={[styles.block, { gap: spacing.sm }]} testID="sms-saved-lists">
+          {saved.status === "loading" ? <ActivityIndicator color={colors.primary} /> : null}
+          {saved.status === "error" ? (
+            <Note tone="error">
+              <Text style={[type.footnote, { color: colors.error }]}>{saved.msg}</Text>
+              <Button variant="ghost" size="sm" label="Tekrar dene" onPress={loadLists} style={{ alignSelf: "flex-start" }} />
+            </Note>
+          ) : null}
+          {saved.status === "ready" && !saved.items.length ? (
+            <Note>Henüz kayıtlı liste yok. "Filtreyle seç" ile kişileri seçip "Listeye ekle" deyin.</Note>
+          ) : null}
+          {saved.items.length ? (
+            <Card style={{ marginHorizontal: 0 }}>
+              {saved.items.map((l, i) => {
+                const on = listId === l.id;
+                return (
+                  <View key={l.id} style={[styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                    <PressableScale
+                      testID={`sms-saved-list-${l.id}`}
+                      onPress={() => (setListId(on ? "" : l.id), touch())}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${l.name}, ${listSub(l)}`}
+                      style={styles.listPick}
+                    >
+                      <View style={[styles.radio, { borderColor: on ? colors.primary : colors.border }]}>{on ? <View style={[styles.radioDot, { backgroundColor: colors.primary }]} /> : null}</View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>{l.name}</Text>
+                        <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{listSub(l)}</Text>
+                      </View>
+                    </PressableScale>
+                    <Button testID={`sms-saved-list-manage-${l.id}`} size="sm" variant="ghost" label="Yönet" onPress={() => router.push({ pathname: "/sms/list/[id]", params: { id: l.id } } as any)} />
+                  </View>
+                );
+              })}
+            </Card>
+          ) : null}
+          {chosen && !chosen.count ? <Note tone="warning">Bu liste boş; gönderim için önce kişi ekleyin.</Note> : null}
+        </View>
+      ) : null}
+      {mode === "filter" ? (
       <View style={[styles.block, { gap: spacing.sm }]}>
         {list.status === "loading" ? <ActivityIndicator color={colors.primary} testID="sms-recipients-loading" /> : null}
         {list.status === "error" ? (
@@ -333,7 +420,19 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
             <Button variant="ghost" size="sm" label="Seçimi temizle" onPress={() => (setSel({}), setLimitMsg(""), touch())} />
           </View>
         ) : null}
+        {count > 0 ? (
+          <Button testID="sms-list-add" variant="secondary" size="sm" label={`Seçilen ${nf(count)} kişiyi listeye ekle`} onPress={() => (setAddNote(null), setAddOpen(true))} style={{ alignSelf: "flex-start" }} />
+        ) : null}
       </View>
+      ) : null}
+      <ListAddSheet
+        open={addOpen}
+        token={token}
+        lists={saved.items}
+        members={membersFromSelection(sel)}
+        onClose={() => setAddOpen(false)}
+        onDone={(r) => (setAddNote(r), loadLists())}
+      />
 
       <SectionTitle title="2. Mesaj" />
       <View style={styles.block}>
@@ -437,5 +536,9 @@ const styles = StyleSheet.create({
   filterBar: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   scrollRow: { flexDirection: "row", gap: 6, paddingRight: spacing.md },
+  listRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingRight: spacing.sm },
+  listPick: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 56 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  radioDot: { width: 10, height: 10, borderRadius: 5 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
 });

@@ -373,7 +373,7 @@ http
     }
     if (url.pathname === "/__mode") {
       for (const k in remembered) delete remembered[k];
-      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
+      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
       return send(res, 200, state);
     }
     console.log(req.method, path, JSON.stringify(state));
@@ -1602,16 +1602,70 @@ http
         return send(res, 200, { items, without_phone: src === "customers" ? 2 : 0, truncated: false });
       }
       if (path === "/netgsm/campaigns" && req.method === "GET") return send(res, 200, { items: g.campaigns.map(({ recipients, ...r }) => r) });
+      // 25 Kas: kayıtlı alıcı listeleri (firma başına 50 liste, liste başına 5.000 kişi). /__mode?listCap=3 → liste sınırı 3 (deneme).
+      g.lists = g.lists || [{ id: "L1", name: "VIP müşteriler", members: [{ phone: "+905551112233", name: "Elif Kaya" }, { phone: "+905321234567", name: "Can Öztürk" }], created_at: "2026-11-20T09:00:00Z", updated_at: "2026-11-24T12:00:00Z" },
+        { id: "L2", name: "Boş liste", members: [], created_at: "2026-11-22T09:00:00Z", updated_at: "2026-11-22T09:00:00Z" }];
+      const cap = Number(state.listCap) || 5000;
+      const lv = (l) => ({ id: l.id, name: l.name, count: l.members.length, created_at: l.created_at, updated_at: l.updated_at });
+      const addMembers = (l, ms) => {
+        let added = 0, already = 0, invalid = 0, skipped = 0;
+        for (const m of ms || []) {
+          const ph = String(m.phone || ""); if (!/^\+90\d{10}$/.test(ph)) { invalid++; continue; }
+          if (l.members.some((x) => x.phone === ph)) { already++; continue; }
+          if (l.members.length >= cap) { skipped++; continue; }
+          l.members.push({ phone: ph, name: m.name || "", source: m.source || null }); added++;
+        }
+        l.updated_at = new Date().toISOString();
+        return { list: lv(l), added, already, invalid, skipped, count: l.members.length, limit_reached: skipped > 0, max_members: cap };
+      };
+      const nameBad = (n) => !String(n || "").trim() || String(n).trim().length > 80;
+      const nameTaken = (n, except) => g.lists.some((l) => l.id !== except && l.name.toLocaleLowerCase("tr") === String(n).trim().toLocaleLowerCase("tr"));
+      if (path === "/netgsm/lists" && req.method === "GET") return send(res, 200, { items: g.lists.map(lv), max_lists: 50, max_members: cap });
+      if (path === "/netgsm/lists" && req.method === "POST") return readBody((b) => {
+        if (nameBad(b.name)) return err(400, "INVALID_LIST_NAME", "Liste adı 1–80 karakter olmalı.");
+        if (nameTaken(b.name)) return err(409, "LIST_NAME_TAKEN", "Bu adla bir liste var.");
+        if (g.lists.length >= 50) return err(409, "LIST_LIMIT", "En çok 50 liste.");
+        const l = { id: "L" + (Date.now() % 100000), name: String(b.name).trim(), members: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+        g.lists.unshift(l);
+        send(res, 201, addMembers(l, b.members));
+      });
+      let lm;
+      if ((lm = path.match(/^\/netgsm\/lists\/([^/]+)(\/members(\/remove)?)?$/))) {
+        const l = g.lists.find((x) => x.id === lm[1]);
+        if (!l) return err(404, "LIST_NOT_FOUND", "Liste bulunamadı.");
+        if (!lm[2] && req.method === "GET") return send(res, 200, { ...lv(l), members: l.members });
+        if (!lm[2] && req.method === "PATCH") return readBody((b) => {
+          if (nameBad(b.name)) return err(400, "INVALID_LIST_NAME", "Liste adı 1–80 karakter olmalı.");
+          if (nameTaken(b.name, l.id)) return err(409, "LIST_NAME_TAKEN", "Bu adla bir liste var.");
+          l.name = String(b.name).trim(); l.updated_at = new Date().toISOString(); send(res, 200, lv(l));
+        });
+        if (!lm[2] && req.method === "DELETE") { g.lists = g.lists.filter((x) => x !== l); console.log("WRITE delete list", l.id); return send(res, 200, { deleted: true }); }
+        if (lm[2] && !lm[3] && req.method === "POST") return readBody((b) => {
+          if (l.members.length >= cap) { const r = addMembers(l, b.members); return send(res, 409, { code: "LIST_FULL", detail: "Liste dolu.", ...r }); }
+          send(res, 200, addMembers(l, b.members));
+        });
+        if (lm[3] && req.method === "POST") return readBody((b) => {
+          const before = l.members.length; l.members = l.members.filter((x) => !(b.phones || []).includes(x.phone)); l.updated_at = new Date().toISOString();
+          send(res, 200, { removed: before - l.members.length, count: l.members.length, list: lv(l) });
+        });
+      }
       if (path === "/netgsm/campaigns" && req.method === "POST") return readBody((b) => {
         const prev = g.campaigns.find((c) => c.request_id === b.request_id);
         if (prev) { console.log("netgsm campaign replay", b.request_id); return send(res, 200, prev); }
+        if (Boolean(b.list_id) === Array.isArray(b.recipients)) return err(422, "INVALID_CAMPAIGN", "Liste ya da alıcı seçin (ikisinden yalnız biri).");
+        if (b.list_id) {
+          const l = g.lists.find((x) => x.id === b.list_id);
+          if (!l) return err(404, "LIST_NOT_FOUND", "Liste bulunamadı.");
+          if (!l.members.length) return err(400, "LIST_EMPTY", "Liste boş.");
+          b.recipients = l.members.map((x) => ({ phone: x.phone, name: x.name })); b.list_name = l.name;
+        }
         if (!g.sender) return err(400, "SENDER_REQUIRED", "SMS göndermek için ayarlardan bir gönderici adı seçin.");
         if (b.commercial && !["BRAND", "RETAILER", "BRAND_AND_RETAILER"].includes(b.iys_filter)) return err(400, "IYS_FILTER_REQUIRED", "Ticari SMS için İYS filtresi seçilmelidir.");
         if (b.commercial && !b.consent_ack) return err(400, "CONSENT_REQUIRED", "İzin onayı gerekli.");
         console.log("WRITE netgsm campaign", b.request_id, b.recipients.length);
         if (state.smsUnknown === "1") { state.smsUnknown = "0"; return err(503, "UNKNOWN_OUTCOME", "Netgsm'e istek gönderildi ama yanıt alınamadı; SMS gitmiş olabilir. Yeniden göndermeden önce Netgsm panelinden kontrol edin."); }
         const c = { id: "cmp" + (g.campaigns.length + 1), request_id: b.request_id, state: "sent", text: b.text, commercial: b.commercial, iys_filter: b.iys_filter, sender: g.sender,
-          total: b.recipients.length, accepted: b.recipients.length, rejected: 0, invalid: 0, duplicates: 0, rejected_items: [], created_at: new Date().toISOString() };
+          total: b.recipients.length, accepted: b.recipients.length, rejected: 0, invalid: 0, duplicates: 0, rejected_items: [], created_at: new Date().toISOString(), list_id: b.list_id || null, list_name: b.list_name || null };
         g.campaigns.unshift(c);
         send(res, 200, c);
       });
