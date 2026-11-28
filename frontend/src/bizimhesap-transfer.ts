@@ -74,8 +74,11 @@ export function guidProblem(guid: string): string | null {
   const g = String(guid || "").trim();
   return !g || GUID_RE.test(g) ? null : "BizimHesap fatura kimliği geçersiz: yalnız harf, rakam, - ve _ (en çok 128 karakter).";
 }
+export const NO_ENDPOINT_TEXT = "Bu işlem sunucuda henüz kullanılamıyor. Durumu BizimHesap panelinden kontrol edin; güncelleme sonrası yeniden deneyin.";
 export function resolveErrorText(err: any): string {
   const m = typeof err?.message === "string" ? err.message.trim() : "";
+  // Eski sunucu (uç yok): FastAPI'nin İngilizce "Not Found" / 405'i gösterilmez.
+  if (!err?.code && (err?.status === 405 || (err?.status === 404 && /^(Not Found|İstenen kayıt bulunamadı\.)?$/.test(m)))) return NO_ENDPOINT_TEXT;
   return m && !/^Sunucu hatası/.test(m) ? m : "İşaretleme yapılamadı. Biraz sonra yeniden deneyin.";
 }
 

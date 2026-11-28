@@ -120,4 +120,8 @@ t("sonraki dönem paketi: ödenmemiş / ödenmiş metni, limit fazlası satırla
   assert.deepEqual(p.overflow, []);
 });
 
+t("planName: enterprise → Premium (paket-yapisi 28 Kas)", () => {
+  assert.equal(m.planName("enterprise"), "Premium");
+  assert.equal(m.planName("plus"), "Plus");
+});
 console.log(`\n${n} test geçti`);

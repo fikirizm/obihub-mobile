@@ -2729,6 +2729,18 @@ http
         send(res, 200, { success: true, message: "Davet gönderildi.", invite_url: "https://app.obihub.com/davet/mock" + Date.now() });
       });
     // /__mode?subDays=5 → bitişe 5 gün (yenileme bilgisi); -1 → süresi dolmuş.
+    // Paket kataloğu (paket-yapisi 28 Kas §0.2); fiyat ve founder mobilde okunmaz.
+    if (path === "/public/plans") {
+      const P = (key, name, sort, m, lim, feats, extra = {}) => ({ key, name, sort_order: sort, monthly_price: m, yearly_price: m * 10, launch_monthly_price: null, launch_yearly_price: null, limits: lim, features: feats.map(([label, included]) => ({ label, included })), ...extra });
+      const list = [
+        P("starter", "Starter", 10, 690, { max_integrations: 1, max_products: 1000, max_orders_monthly: 500, max_warehouses: 1, website_enabled: false }, [["Pazaryeri siparişleri", true], ["Ön muhasebe", true], ["Web mağaza", false], ["B2B bayi portalı", false]], { description: "Tek kanalla başlayan işletmeler" }),
+        P("plus", "Plus", 20, 1490, { max_integrations: 3, max_products: 10000, max_orders_monthly: 3000, max_warehouses: 2, website_enabled: false }, [["Pazaryeri siparişleri", true], ["Ön muhasebe", true], ["Web mağaza", false], ["B2B bayi portalı", false]], { description: "Birkaç kanalda satan işletmeler" }),
+        P("pro", "Pro", 30, 3990, { max_integrations: null, max_products: 50000, max_orders_monthly: null, max_warehouses: 5, website_enabled: true }, [["Pazaryeri siparişleri", true], ["Ön muhasebe", true], ["Web mağaza", true], ["B2B bayi portalı", true]], { description: "Büyüyen çok kanallı mağazalar", badge: "En çok tercih edilen", highlight: true }),
+        P("premium", "Premium", 40, 15000, { max_integrations: null, max_products: null, max_orders_monthly: null, max_warehouses: null, website_enabled: true }, [["Her şey dahil", true], ["Özel tema", true], ["Öncelikli destek", true]], { description: "Özel tema ve öncelikli destek" }),
+        { key: "kurumsal", name: "Kurumsal", visible: false, sort_order: 50 },
+      ];
+      return send(res, 200, { trial_days: 15, currency: "TRY", packages: list, plans: list, founder: { remaining: 100, premium_remaining: 10 } });
+    }
     if (path === "/billing/trial-status") {
       // 13 Kas 2026 sözleşmesi: renewal + usage / limits. subDays=susp → askıda; subOld=1 → eski sunucu (renewal yok).
       const susp = state.subDays === "susp";

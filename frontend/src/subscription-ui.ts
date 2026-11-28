@@ -75,6 +75,7 @@ export function planName(plan: unknown): string {
   const p = String(plan || "").trim().toLowerCase();
   if (p === "trial") return "Deneme";
   if (p === "growth") return "Pro";
+  if (p === "enterprise") return "Premium"; // paket-yapisi 28 Kas: enterprise → premium
   return p ? p.charAt(0).toLocaleUpperCase("tr-TR") + p.slice(1) : "-";
 }
 

@@ -1103,6 +1103,11 @@ export async function getIncomingInvoicePdf(token: string, source: string, id: s
 // Destek ve abonelik (Faz 5)
 // ---------------------------------------------------------------------------
 
+// Paket kataloğu (salt okuma; src/plans-ui). Herkese açık uç; fiyat alanları mobilde kullanılmaz (App Store).
+export async function getPublicPlans(token: string) {
+  return request<any>("/public/plans", { method: "GET" }, token);
+}
+
 export async function getSupportTickets(token: string, page = 1) {
   const perPage = 30;
   return paged<SupportTicket>(await request<any>(`/support/tickets?page=${page}&per_page=${perPage}`, { method: "GET" }, token), "items", page, perPage);

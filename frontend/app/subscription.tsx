@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import { FormSkeleton } from "../src/components/Skeleton";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../src/auth/AuthProvider";
-import { getTrialStatus, getUsageSummary } from "../src/api";
+import { getPublicPlans, getTrialStatus, getUsageSummary } from "../src/api";
+import { MANAGE_TEXT, plansView, type PlanCard } from "../src/plans-ui";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../src/theme/tokens";
 import { formatDate } from "../src/utils";
 import { nextPlanView, planName, renewalNotice, usageBars } from "../src/subscription-ui";
-import { AlertIcon, ClockIcon } from "../src/components/Icons";
+import { AlertIcon, CheckIcon, ClockIcon } from "../src/components/Icons";
 import { StackHeader } from "../src/ui/Header";
 import { Card, ListRow, SectionTitle } from "../src/ui/ListRow";
 import type { TrialStatus, UsageSummary } from "../src/types";
@@ -20,14 +21,16 @@ export default function SubscriptionScreen() {
   const { colors } = useTheme();
   const [trial, setTrial] = useState<TrialStatus | null>(null);
   const [usage, setUsage] = useState<UsageSummary | null>(null);
+  const [plans, setPlans] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!token) return;
-    const [t, u] = await Promise.all([getTrialStatus(token).catch(() => null), getUsageSummary(token).catch(() => null)]);
+    const [t, u, p] = await Promise.all([getTrialStatus(token).catch(() => null), getUsageSummary(token).catch(() => null), getPublicPlans(token).catch(() => null)]);
     setTrial(t);
     setUsage(u);
+    setPlans(p);
     setLoading(false);
     setRefreshing(false);
   }, [token]);
@@ -45,6 +48,8 @@ export default function SubscriptionScreen() {
   const bars = usageBars(trial, usage);
   // D2-C: web'de seçilen sonraki dönem paketi (salt okunur).
   const next = nextPlanView((trial as any)?.next_plan);
+  // Paket kataloğu: salt okuma, fiyatsız (App Store); mevcut paket işaretli.
+  const cards: PlanCard[] = plansView(plans, trial?.is_trial ? "trial" : trial?.plan);
   const tone = notice?.tone === "error" ? colors.error : notice?.tone === "warning" ? colors.warning : colors.info;
   const toneBg = notice?.tone === "error" ? colors.errorBg : notice?.tone === "warning" ? colors.warningBg : colors.infoBg;
 
@@ -134,9 +139,50 @@ export default function SubscriptionScreen() {
             </>
           ) : null}
 
-          <Text style={[type.caption, { color: colors.textTertiary, marginHorizontal: spacing.lg, marginTop: spacing.md }]}>
-            Paket ve ödeme işlemleri ObiHub web panelinden yapılır.
-          </Text>
+          {cards.length ? (
+            <>
+              <SectionTitle title="Paketler" />
+              <View style={styles.plans}>
+                {cards.map((c) => (
+                  <Card key={c.key} style={[styles.planCard, c.current && { borderColor: colors.primary, borderWidth: 1.5 }]}>
+                    <View testID={`plan-${c.key}`} style={styles.planBody}>
+                      <View style={styles.planHead}>
+                        <Text style={[type.title, { color: colors.textPrimary, flexShrink: 1 }]}>{c.name}</Text>
+                        {c.current ? (
+                          <View style={[styles.pill, { backgroundColor: colors.primary }]}>
+                            <Text style={[type.caption, { color: "#FFFFFF", fontWeight: "700" }]}>Mevcut paketiniz</Text>
+                          </View>
+                        ) : c.badge ? (
+                          <View style={[styles.pill, { backgroundColor: colors.infoBg }]}>
+                            <Text style={[type.caption, { color: colors.info, fontWeight: "700" }]}>{c.badge}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      {c.description ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{c.description}</Text> : null}
+                      {c.limits.map(([k, v]) => (
+                        <View key={k} style={styles.limitRow}>
+                          <Text style={[type.footnote, { color: colors.textSecondary }]}>{k}</Text>
+                          <Text style={[type.footnote, tabular, { color: colors.textPrimary, fontWeight: "600" }]}>{v}</Text>
+                        </View>
+                      ))}
+                      {c.features.length ? (
+                        <View style={styles.features}>
+                          {c.features.map((f) => (
+                            <View key={f.label} style={styles.featureRow}>
+                              {f.included ? <CheckIcon size={14} color={colors.success} /> : <Text style={[type.footnote, styles.dash, { color: colors.textTertiary }]}>–</Text>}
+                              <Text style={[type.footnote, { color: f.included ? colors.textPrimary : colors.textTertiary, flex: 1 }]}>{f.label}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      ) : null}
+                    </View>
+                  </Card>
+                ))}
+              </View>
+            </>
+          ) : null}
+
+          <Text style={[type.caption, { color: colors.textTertiary, marginHorizontal: spacing.lg, marginTop: spacing.md }]}>{MANAGE_TEXT}</Text>
         </ScrollView>
       )}
     </View>
@@ -152,6 +198,15 @@ const styles = StyleSheet.create({
   fill: { height: 8, borderRadius: 4 },
   nextBody: { padding: spacing.md, gap: 4 },
   overflow: { marginTop: spacing.sm, padding: spacing.sm, borderRadius: 12, gap: 4 },
+  plans: { marginHorizontal: spacing.lg, gap: spacing.sm },
+  planCard: { borderWidth: 1, borderColor: "transparent" },
+  planBody: { padding: spacing.md, gap: 6 },
+  planHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  pill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
+  limitRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
+  features: { marginTop: 4, gap: 4 },
+  featureRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  dash: { width: 14, textAlign: "center" },
   overflowRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   notice: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md, borderRadius: 16, borderWidth: 1 },
 });

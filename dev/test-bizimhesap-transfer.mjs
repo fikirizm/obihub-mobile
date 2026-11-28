@@ -61,4 +61,12 @@ t("hata metni: sunucunun Türkçe metni; yoksa yedek", () => {
   assert.equal(m.resolveErrorText({ code: "BIZIMHESAP_NOT_UNCERTAIN", message: "Bu faturanın BizimHesap aktarımı belirsiz durumda değil; işaretlenecek bir şey yok." }), "Bu faturanın BizimHesap aktarımı belirsiz durumda değil; işaretlenecek bir şey yok.");
   assert.equal(m.resolveErrorText({ message: "Sunucu hatası (500)" }), "İşaretleme yapılamadı. Biraz sonra yeniden deneyin.");
 });
+t("eski sunucu: uç yoksa (404/405 kodsuz) Türkçe metin; alanlar yoksa kart çıkmaz", () => {
+  const T = "Bu işlem sunucuda henüz kullanılamıyor. Durumu BizimHesap panelinden kontrol edin; güncelleme sonrası yeniden deneyin.";
+  assert.equal(m.resolveErrorText({ status: 404, message: "Not Found" }), T);
+  assert.equal(m.resolveErrorText({ status: 405, message: "Method Not Allowed" }), T);
+  assert.equal(m.resolveErrorText({ status: 404, message: "Fatura bulunamadı" }), "Fatura bulunamadı");
+  assert.equal(m.resolveErrorText({ status: 409, code: "BIZIMHESAP_NOT_UNCERTAIN", message: "x" }), "x");
+  assert.equal(m.transferView({ id: "i", status: "gonderildi", invoice_number: "A1" }, NOW), null);
+});
 console.log(`${n} test geçti`);
