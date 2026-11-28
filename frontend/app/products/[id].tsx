@@ -10,9 +10,10 @@ import { channelDetails } from "../../src/channel-import";
 import { channelLinkFor, channelPushBadge, getProductLinks, updateProductPricing, type ChannelPush, type ProductLinks, type PushBadge } from "../../src/api-urun-stok";
 import { WebStoreProductCard } from "../../src/components/WebStoreProductCard";
 import { StockPushWarnings } from "../../src/components/StockPushWarnings";
-import { AMAZON_PRICE_NOTE, channelPriceEditable, isFbaStock, linkMissingBadge, pushForPrice, pushForStock, stockPushBadge } from "../../src/amazon-stock-push";
+import { AMAZON_PRICE_NOTE, channelPriceEditable, isFbaStock, linkMissingBadge, linkRetryUnavailable, linkRetryView, pushForPrice, pushForStock, stockPushBadge } from "../../src/amazon-stock-push";
 import { discountView, priceEditPlan, resolveDiscount, type Discount } from "../../src/product-discount";
-import { getCatalog, setChannelPrice, setChannelStock, setProductPrice, setProductStock, SYNC_NONE } from "../../src/api";
+import { getCatalog, retryChannelLink, setChannelPrice, setChannelStock, setProductPrice, setProductStock, SYNC_NONE } from "../../src/api";
+import { Button } from "../../src/ui/Button";
 import { recallChannels, recallProduct, rememberCatalog } from "../../src/catalogCache";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { palette, radius, spacing, tabular, type } from "../../src/theme/tokens";
@@ -117,6 +118,7 @@ function ChannelRow({
   editable,
   onPress,
   testID,
+  extra,
 }: {
   channel: ChannelRef;
   value: string;
@@ -129,6 +131,8 @@ function ChannelRow({
   editable: boolean;
   onPress?: () => void;
   testID: string;
+  // Satır altı eylem (ör. Woo bağ "Yeniden dene").
+  extra?: React.ReactNode;
 }) {
   const { colors } = useTheme();
   const content = (
@@ -174,6 +178,7 @@ function ChannelRow({
             </Text>
           </View>
         ) : null}
+        {extra}
       </View>
       <Text style={[type.bodyStrong, tabular, styles.rowValue, { color: matched ? colors.textPrimary : colors.textTertiary }]} numberOfLines={1}>
         {value}
@@ -235,6 +240,32 @@ export default function ProductDetailScreen() {
   const stockPushOf = (ch: ChannelRef, row?: { push?: any; linkState?: any } | null) =>
     linkMissingBadge(row?.linkState, stockPushRaw(ch, row)) || stockPushBadge(stockPushRaw(ch, row), channelPushBadge);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  // Woo bağ "Yeniden dene" ucu sunucuda yoksa (404 Not Found / 405) düğme bu ekranda gizlenir.
+  const [linkRetryOff, setLinkRetryOff] = useState(false);
+  const retryLink = async (ch: ChannelRef) => {
+    if (!token || !product || busyKey) return;
+    setBusyKey(`lr-${ch.id}`);
+    try {
+      const v = linkRetryView(await retryChannelLink(token, product.id, ch.id));
+      toast(v.text, v.tone);
+      if (v.cleared)
+        setProduct((p) =>
+          p
+            ? {
+                ...p,
+                channelStocks: p.channelStocks.map((x) =>
+                  x.integration_id === ch.id ? { ...x, linkState: null, push: { state: "ok", code: null, detail: "", at: new Date().toISOString() } } : x
+                ),
+              }
+            : p
+        );
+    } catch (e: any) {
+      if (linkRetryUnavailable(e)) setLinkRetryOff(true);
+      else toast(e?.message || "Yeniden deneme başarısız.", "error");
+    } finally {
+      setBusyKey(null);
+    }
+  };
   // Bu ekranda ana değer değiştiği hâlde pazaryerine gönderilmemiş kanal satırları (kanal kimlikleri).
   const [unsent, setUnsent] = useState<{ stock: string[]; price: string[] }>({ stock: [], price: [] });
   // Toplu gönderimde kanala özel fiyatı olduğu için ana fiyat yerine kendi fiyatı gönderilen satırlar (kanal kimlikleri).
@@ -810,6 +841,20 @@ export default function ProductDetailScreen() {
                       busy={busyKey === `cs-${ch.id}`}
                       editable={canEdit && Boolean(row) && !fba}
                       onPress={canEdit && row && !fba && !busyKey ? () => editChannelStock(ch, row.stock) : !row && canEditInfo ? () => openMatch(ch.id) : undefined}
+                      extra={
+                        canEdit && !linkRetryOff && row?.linkState?.state === "not_found" ? (
+                          <Button
+                            testID={`channel-link-retry-${ch.id}`}
+                            size="sm"
+                            variant="secondary"
+                            label="Yeniden dene"
+                            busy={busyKey === `lr-${ch.id}`}
+                            disabled={Boolean(busyKey)}
+                            onPress={() => retryLink(ch)}
+                            style={{ alignSelf: "flex-start", marginTop: 6 }}
+                          />
+                        ) : null
+                      }
                     />
                   );
                 })}

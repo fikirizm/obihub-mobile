@@ -734,6 +734,11 @@ export async function setProductStock(
   );
 }
 
+// woo-push-bag: bulunamayan bağ işaretli üründe elle "yeniden dene" (stok + fiyat bir kez gönderilir; bağ silinmez).
+export async function retryChannelLink(token: string, productId: string, integrationId: string) {
+  return request<any>("/stock/channel-link-retry", { method: "POST", body: JSON.stringify({ product_id: productId, integration_id: integrationId }) }, token);
+}
+
 export async function setChannelStock(token: string, productId: string, integrationId: string, stock: number) {
   return request<{ message?: string; stock?: number }>(
     "/stock/channel-set",

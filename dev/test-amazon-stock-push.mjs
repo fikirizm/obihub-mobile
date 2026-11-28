@@ -96,4 +96,18 @@ t("Woo bağ işareti (woo-push-bag): link_state not_found → 'Bağ bulunamadı'
   assert.equal(m.linkMissingBadge({ state: "ok" }, push), null);
   assert.equal(m.linkMissingBadge(undefined, undefined), null);
 });
+t("Woo bağ yeniden dene (web ProductStockListPage.retryLink ile aynı metinler)", () => {
+  assert.deepEqual(m.linkRetryView({ ok: true, state: "ok", stock_sent: true, price_sent: true }), { tone: "success", text: "Ürün kanalda bulundu; stok ve fiyat gönderildi.", cleared: true });
+  assert.deepEqual(m.linkRetryView({ ok: true, state: "ok", stock_sent: true, price_sent: false }), { tone: "success", text: "Ürün kanalda bulundu; stok gönderildi.", cleared: true });
+  assert.deepEqual(m.linkRetryView({ ok: true }), { tone: "success", text: "Ürün kanalda bulundu.", cleared: true });
+  assert.deepEqual(m.linkRetryView({ ok: false, state: "skipped", detail: "Stok ve fiyat gönderimi ayarlarda kapalı; kanala gönderilecek bir şey yok." }), { tone: "info", text: "Stok ve fiyat gönderimi ayarlarda kapalı; kanala gönderilecek bir şey yok.", cleared: false });
+  assert.deepEqual(m.linkRetryView({ ok: false, state: "skipped" }), { tone: "info", text: "Gönderim yapılmadı.", cleared: false });
+  assert.deepEqual(m.linkRetryView({ ok: false, state: "failed", detail: "" }), { tone: "error", text: "Ürün kanalda yine bulunamadı.", cleared: false });
+});
+t("uç yoksa (eski sunucu 404 'Not Found' / 405) düğme gizlenir; ürün/entegrasyon bulunamadı 404'ü uç yok sayılmaz", () => {
+  assert.equal(m.linkRetryUnavailable({ status: 405, message: "Method Not Allowed" }), true);
+  assert.equal(m.linkRetryUnavailable({ status: 404, message: "Not Found" }), true);
+  assert.equal(m.linkRetryUnavailable({ status: 404, message: "Ürün bulunamadı" }), false);
+  assert.equal(m.linkRetryUnavailable({ status: 409, message: "Ürün bu mağazayla eşleşmemiş" }), false);
+});
 console.log(`\n${n} test geçti`);

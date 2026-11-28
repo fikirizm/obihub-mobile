@@ -111,3 +111,20 @@ export function linkMissingBadge(linkState: any, push: ChannelPush | null | unde
   const detail = String(push?.detail || "").trim() || LINK_MISSING_TEXT;
   return { label: `Bağ bulunamadı: ${detail}`, tone: "bad" };
 }
+
+// "Yeniden dene": POST /stock/channel-link-retry {product_id, integration_id} → {ok, state, code?, detail?, stock_sent?, price_sent?}.
+export function linkRetryView(res: any): { tone: "success" | "info" | "error"; text: string; cleared: boolean } {
+  if (res?.ok) {
+    const sent = [res.stock_sent && "stok", res.price_sent && "fiyat"].filter(Boolean).join(" ve ");
+    return { tone: "success", text: sent ? `Ürün kanalda bulundu; ${sent} gönderildi.` : "Ürün kanalda bulundu.", cleared: true };
+  }
+  const detail = typeof res?.detail === "string" ? res.detail.trim() : "";
+  if (res?.state === "skipped") return { tone: "info", text: detail || "Gönderim yapılmadı.", cleared: false };
+  return { tone: "error", text: detail || "Ürün kanalda yine bulunamadı.", cleared: false };
+}
+// Uç henüz canlıda değil (woo-push-bag): FastAPI'nin genel 404 "Not Found" ya da 405 → düğme gizlenir.
+export function linkRetryUnavailable(e: any): boolean {
+  const s = Number(e?.status);
+  const m = typeof e?.message === "string" ? e.message.trim() : "";
+  return s === 405 || (s === 404 && (m === "Not Found" || m === "İstenen kayıt bulunamadı."));
+}
