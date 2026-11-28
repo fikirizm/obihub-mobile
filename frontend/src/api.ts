@@ -674,6 +674,8 @@ export async function getCatalog(
         // Kanalın onayını bekleyen, kullanıcının girdiği değer (Trendyol/Hepsiburada); `stock` onaylı değerdir.
         pending: x.pending === true && x.pending_stock != null ? Math.trunc(Number(x.pending_stock)) : null,
         push: x.push && typeof x.push === "object" ? x.push : null,
+        // woo-push-bag: kanal ürünü bulunamadı işareti (yoksa null).
+        linkState: x.link_state && typeof x.link_state === "object" ? x.link_state : null,
       })),
       channelPrices: (Array.isArray(pr?.integration_prices) ? pr.integration_prices : []).map((x: any) => ({
         integration_id: String(x.integration_id),

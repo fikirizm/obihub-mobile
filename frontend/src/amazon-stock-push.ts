@@ -102,3 +102,12 @@ export function approveText(res: any, review: number): string {
   const n = res && res.pending != null && Number.isFinite(Number(res.pending)) ? Math.trunc(Number(res.pending)) : review;
   return n > 0 ? `${n} ürünün ObiHub stoğu Amazon'a gönderiliyor.` : "Onay bekleyen ürün kalmadı.";
 }
+
+// Kanal ürünü bulunamadı işareti (woo-push-bag, 28 Kas 2026): GET /parasut/product-stock → integration_stocks[].link_state
+// {state: "not_found", at}. Otomatik turlar bu bağa göndermez; bağ silinmez. Mobilde salt okunur etiket (Yeniden dene web'de).
+const LINK_MISSING_TEXT = "Ürün kanalda bulunamadı; ürünü mağazadaki karşılığıyla yeniden eşleştirin.";
+export function linkMissingBadge(linkState: any, push: ChannelPush | null | undefined): PushBadge | null {
+  if (!linkState || typeof linkState !== "object" || linkState.state !== "not_found") return null;
+  const detail = String(push?.detail || "").trim() || LINK_MISSING_TEXT;
+  return { label: `Bağ bulunamadı: ${detail}`, tone: "bad" };
+}

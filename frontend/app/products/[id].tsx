@@ -10,7 +10,7 @@ import { channelDetails } from "../../src/channel-import";
 import { channelLinkFor, channelPushBadge, getProductLinks, updateProductPricing, type ChannelPush, type ProductLinks, type PushBadge } from "../../src/api-urun-stok";
 import { WebStoreProductCard } from "../../src/components/WebStoreProductCard";
 import { StockPushWarnings } from "../../src/components/StockPushWarnings";
-import { AMAZON_PRICE_NOTE, channelPriceEditable, isFbaStock, pushForPrice, pushForStock, stockPushBadge } from "../../src/amazon-stock-push";
+import { AMAZON_PRICE_NOTE, channelPriceEditable, isFbaStock, linkMissingBadge, pushForPrice, pushForStock, stockPushBadge } from "../../src/amazon-stock-push";
 import { discountView, priceEditPlan, resolveDiscount, type Discount } from "../../src/product-discount";
 import { getCatalog, setChannelPrice, setChannelStock, setProductPrice, setProductStock, SYNC_NONE } from "../../src/api";
 import { recallChannels, recallProduct, rememberCatalog } from "../../src/catalogCache";
@@ -232,7 +232,8 @@ export default function ProductDetailScreen() {
     !channelPriceEditable(ch.platform) ? { label: AMAZON_PRICE_NOTE, tone: "wait" } : channelPushBadge(pushForPrice(pushRaw(ch)));
   // Stok satırı: ürün-stok listesindeki son STOK sonucu (yoksa ürün kartındaki "stock" türlü kayıt); Amazon durumları bilgi.
   const stockPushRaw = (ch: ChannelRef, row?: { push?: any } | null) => row?.push || pushForStock(pushRaw(ch) as any);
-  const stockPushOf = (ch: ChannelRef, row?: { push?: any } | null) => stockPushBadge(stockPushRaw(ch, row), channelPushBadge);
+  const stockPushOf = (ch: ChannelRef, row?: { push?: any; linkState?: any } | null) =>
+    linkMissingBadge(row?.linkState, stockPushRaw(ch, row)) || stockPushBadge(stockPushRaw(ch, row), channelPushBadge);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   // Bu ekranda ana değer değiştiği hâlde pazaryerine gönderilmemiş kanal satırları (kanal kimlikleri).
   const [unsent, setUnsent] = useState<{ stock: string[]; price: string[] }>({ stock: [], price: [] });

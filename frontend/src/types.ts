@@ -290,7 +290,7 @@ export type CatalogProduct = {
   price: number;
   // `pending`: kanalın onayını bekleyen girilen değer (yoksa null); stock/price onaylı değerdir.
   // `push`: son STOK gönderim sonucu (sunucu yalnız kinds "stock" içerirse verir; Amazon FBM).
-  channelStocks: { integration_id: string; stock: number; active?: boolean; pending?: number | null; push?: { state?: string; code?: string | null; detail?: string | null; at?: string } | null }[];
+  channelStocks: { integration_id: string; stock: number; active?: boolean; pending?: number | null; push?: { state?: string; code?: string | null; detail?: string | null; at?: string } | null; linkState?: { state?: string; at?: string } | null }[];
   channelPrices: { integration_id: string; price: number; active?: boolean; pending?: number | null }[];
 };
 

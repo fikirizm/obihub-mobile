@@ -88,4 +88,12 @@ t("onay sonucu: sunucunun pending sayısı, yoksa listelenen sayı", () => {
   assert.equal(m.approveText({ pending: 0 }, 3), "Onay bekleyen ürün kalmadı.");
 });
 
+t("Woo bağ işareti (woo-push-bag): link_state not_found → 'Bağ bulunamadı' + sebep; işaret yoksa ve eski sunucuda null", () => {
+  const push = { state: "failed", code: "CHANNEL_LINK_NOT_FOUND", detail: "Bu ürün WooCommerce mağazanızda bulunamadı (silinmiş ya da kimliği değişmiş)." };
+  assert.deepEqual(m.linkMissingBadge({ state: "not_found", at: "2026-11-28T10:00:00Z" }, push), { label: "Bağ bulunamadı: Bu ürün WooCommerce mağazanızda bulunamadı (silinmiş ya da kimliği değişmiş).", tone: "bad" });
+  assert.deepEqual(m.linkMissingBadge({ state: "not_found" }, null), { label: "Bağ bulunamadı: Ürün kanalda bulunamadı; ürünü mağazadaki karşılığıyla yeniden eşleştirin.", tone: "bad" });
+  assert.equal(m.linkMissingBadge(null, push), null);
+  assert.equal(m.linkMissingBadge({ state: "ok" }, push), null);
+  assert.equal(m.linkMissingBadge(undefined, undefined), null);
+});
 console.log(`\n${n} test geçti`);
