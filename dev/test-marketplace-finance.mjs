@@ -1,0 +1,118 @@
+// Birim testi: src/marketplace-finance.ts (Dalga 2B Pazaryeri Hakedişleri, salt okunur). Sunucu: routers/marketplace_finance.py.
+// Web: pages/MarketplaceFinancePage.jsx. Çalıştırma: node dev/test-marketplace-finance.mjs
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import assert from "node:assert/strict";
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(join(here, "../frontend/package.json"));
+const ts = require("typescript");
+const src = readFileSync(join(here, "../frontend/src/marketplace-finance.ts"), "utf8");
+const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
+const m = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
+let n = 0;
+function t(name, fn) { fn(); n++; console.log("ok -", name); }
+
+t("İstanbul günü: UTC gece yarısı sonrası ertesi gün", () => {
+  assert.equal(m.trDay(new Date("2026-11-27T21:30:00Z")), "2026-11-28");
+  assert.equal(m.trDay(new Date("2026-11-27T20:30:00Z")), "2026-11-27");
+});
+t("dönem kısayolları", () => {
+  assert.deepEqual(m.presetRange("30", "2026-11-28"), { from: "2026-10-30", to: "2026-11-28" });
+  assert.deepEqual(m.presetRange("90", "2026-11-28"), { from: "2026-08-31", to: "2026-11-28" });
+  assert.deepEqual(m.presetRange("this_month", "2026-11-28"), { from: "2026-11-01", to: "2026-11-28" });
+  assert.deepEqual(m.presetRange("last_month", "2026-11-28"), { from: "2026-10-01", to: "2026-10-31" });
+  assert.deepEqual(m.presetRange("last_month", "2026-01-15"), { from: "2025-12-01", to: "2025-12-31" });
+  assert.deepEqual(m.presetRange("last_month", "2024-03-10"), { from: "2024-02-01", to: "2024-02-29" });
+  assert.deepEqual(m.PRESETS.map((p) => p.label), ["Son 30 gün", "Bu ay", "Geçen ay", "Son 90 gün"]);
+});
+t("para: ondalık metinden Türkçe biçim, float yok; TRY dışı kodla", () => {
+  assert.equal(m.money("1234.56"), "1.234,56 ₺");
+  assert.equal(m.money("-1234567.5"), "-1.234.567,50 ₺");
+  assert.equal(m.money("0"), "0,00 ₺");
+  assert.equal(m.money("12.30", "EUR"), "12,30 EUR");
+  assert.equal(m.money(null), "—");
+  assert.equal(m.money("abc"), "—");
+  assert.equal(m.money("99999999999999999.99"), "99.999.999.999.999.999,99 ₺");
+});
+t("uç yolları: dönem + kanal, sayfa", () => {
+  const r = { from: "2026-11-01", to: "2026-11-28" };
+  assert.equal(m.summaryPath(r, ""), "/marketplace-finance/summary?date_from=2026-11-01&date_to=2026-11-28");
+  assert.equal(m.summaryPath(r, "trendyol"), "/marketplace-finance/summary?date_from=2026-11-01&date_to=2026-11-28&provider=trendyol");
+  assert.equal(m.linesPath(r, "", 2), "/marketplace-finance/lines?date_from=2026-11-01&date_to=2026-11-28&page=2&limit=50");
+  assert.equal(m.reconPath(r, "hepsiburada", "amount_diff", 1), "/marketplace-finance/reconciliation?date_from=2026-11-01&date_to=2026-11-28&provider=hepsiburada&status=amount_diff&page=1&limit=50");
+  assert.equal(m.jobPath("a/b"), "/marketplace-finance/sync/a%2Fb");
+  assert.deepEqual(m.syncBody(r, ""), { date_from: "2026-11-01", date_to: "2026-11-28" });
+  assert.deepEqual(m.syncBody(r, "trendyol"), { date_from: "2026-11-01", date_to: "2026-11-28", provider: "trendyol" });
+});
+t("özet satırları: her para birimi ayrı; ipuçları", () => {
+  const rows = m.summaryRows({ currency: "TRY", gross_sales_text: "1000.00", commission_text: "150.00", returns_text: "50.00", cargo_text: "30.00", discount_text: "10.00",
+    net_text: "760.00", pending_text: "200.00", paid_text: "560.00", other_deductions_minor: 0, platform_discount_minor: 500, platform_discount_text: "5.00", unknown_minor: 0 });
+  assert.deepEqual(rows.map((r) => r.label), ["Brüt satış", "Komisyon", "İade", "Kargo", "İndirim", "Net hakediş", "Bekleyen ödeme"]);
+  assert.equal(rows[5].value, "760,00 ₺");
+  assert.equal(rows[5].tone, "ok");
+  assert.equal(rows[1].tone, "neg");
+  assert.equal(rows[4].hint, "Platform indirimi (pazaryeri karşıladı): 5,00 ₺");
+  assert.equal(rows[6].hint, "Ödenen: 560,00 ₺");
+  const r2 = m.summaryRows({ currency: "EUR", net_text: "1.00", unknown_minor: 100, unknown_text: "1.00", other_deductions_minor: 200, other_deductions_text: "2.00" });
+  assert.equal(r2[6].hint, "Ödeme bilgisi olmayan: 1,00 EUR");
+  assert.equal(r2[3].hint, "Diğer kesinti: 2,00 EUR");
+  assert.equal(r2[4].value, "0,00 EUR");
+});
+t("hareket satırı görünümü", () => {
+  const v = m.lineView({ provider: "trendyol", provider_label: "Trendyol", kind: "sale", kind_label: "Satış", type_raw: "Satış", transaction_day: "2026-11-20", order_number: "TY-1",
+    document_number: "D-9", currency: "TRY", paid: false, amounts: { gross: { minor: 10000, text: "100.00" }, commission: { minor: 1500, text: "15.00" }, cargo: { minor: 0, text: "0.00" }, net: { minor: 8500, text: "85.00" }, paid_amount: { minor: 0, text: "0.00" } } });
+  assert.equal(v.title, "Trendyol · Satış");
+  assert.equal(v.meta, "20.11.2026 · Sipariş TY-1 · D-9");
+  assert.deepEqual(v.amounts, [["Brüt", "100,00 ₺"], ["Komisyon", "15,00 ₺"]]);
+  assert.deepEqual(v.main, ["Net", "85,00 ₺"]);
+  assert.equal(v.negative, false);
+  assert.deepEqual(v.badge, { label: "Bekliyor", kind: "warning" });
+  const p = m.lineView({ provider: "hepsiburada", kind: "payment", kind_label: "Ödeme", type_raw: "Hakediş ödemesi", informational: true, currency: "TRY", amounts: { paid_amount: { minor: 5000, text: "50.00" }, net: { minor: -1, text: "-0.01" } } });
+  assert.equal(p.title, "Hepsiburada · Ödeme · Hakediş ödemesi");
+  assert.deepEqual(p.main, ["Ödenen", "50,00 ₺"]);
+  assert.deepEqual(p.badge, { label: "Ödeme", kind: "success" });
+  assert.match(p.meta, /Bilgi amaçlı \(toplama girmez\)/);
+  assert.deepEqual(m.lineView({ amounts: {}, paid: null }).badge, { label: "Bilinmiyor", kind: "neutral" });
+  assert.deepEqual(m.lineView({ amounts: {}, paid: true }).badge, { label: "Ödendi", kind: "success" });
+  assert.equal(m.lineView({ amounts: { net: { minor: -500, text: "-5.00" } } }).negative, true);
+});
+t("mutabakat satırı ve süzgeç sayıları", () => {
+  const v = m.reconView({ provider_label: "Trendyol", order_number: "TY-2", order_date: "2026-11-10", note: "Tutar farkı 5 TL", currency: "TRY", status: "amount_diff", status_label: "Tutar farkı",
+    marketplace: { amount: { text: "100.00" }, net: { text: "80.00" } }, obihub_amount_text: "105.00", diff_text: "-5.00", diff_minor: -500 });
+  assert.equal(v.title, "Trendyol · Sipariş TY-2");
+  assert.equal(v.meta, "10.11.2026 · Tutar farkı 5 TL");
+  assert.deepEqual(v.amounts, [["Pazaryeri", "100,00 ₺"], ["ObiHub", "105,00 ₺"], ["Fark", "-5,00 ₺"], ["Net hakediş", "80,00 ₺"]]);
+  assert.deepEqual(v.badge, { label: "Tutar farkı", kind: "warning" });
+  const w = m.reconView({ status: "missing_in_obihub", status_label: "ObiHub'da yok", currency: "TRY", obihub_amount_text: null, marketplace: null });
+  assert.deepEqual(w.amounts, [["Pazaryeri", "—"], ["ObiHub", "—"]]);
+  assert.equal(w.badge.kind, "error");
+  assert.equal(m.reconView({ status: "yeni", status_label: "Yeni" }).badge.kind, "neutral");
+  assert.deepEqual(m.reconFilters({ total: 9, amount_diff: 2, matched: 5 }).map((f) => [f.id, f.count]), [["", 9], ["amount_diff", 2], ["missing_in_obihub", 0], ["missing_in_marketplace", 0], ["matched", 5]]);
+});
+t("ödeme satırı", () => {
+  const v = m.payoutView({ label: "Trendyol", source: "payment_order", ref: "PO-1", date: "2026-11-15", line_count: 12, amount_text: "1500.00", currency: "TRY" });
+  assert.deepEqual(v, { title: "Trendyol · Ödeme emri PO-1", meta: "15.11.2026 · 12 kayıt", amount: "1.500,00 ₺" });
+  assert.equal(m.payoutView({ label: "Hepsiburada", source: "paid_lines", line_count: 3, amount_text: "1.00" }).title, "Hepsiburada · Ödenen kayıtlar");
+});
+t("eşitleme işi sonucu", () => {
+  assert.equal(m.jobDone({ state: "running" }), false);
+  assert.equal(m.jobDone({ state: "done" }), true);
+  assert.deepEqual(m.jobResult({ state: "failed", error: "Trendyol yanıt vermedi." }), { text: "Trendyol yanıt vermedi.", kind: "error" });
+  assert.deepEqual(m.jobResult({ state: "failed" }), { text: "Hakediş eşitlemesi tamamlanamadı.", kind: "error" });
+  assert.deepEqual(m.jobResult({ state: "done", errors: [{ message: "HB yetkisi yok." }] }), { text: "HB yetkisi yok.", kind: "error" });
+  assert.deepEqual(m.jobResult({ state: "done", new: 4 }), { text: "4 yeni hakediş kaydı geldi.", kind: "success" });
+  assert.deepEqual(m.jobResult({ state: "done", new: 0 }), { text: "Hakediş kayıtları güncel.", kind: "success" });
+  assert.equal(m.startText({ job_id: null, message: "Hakediş okunabilecek bağlı pazaryeri yok." }), "Hakediş okunabilecek bağlı pazaryeri yok.");
+  assert.equal(m.startText({ job_id: "j1" }), "");
+});
+t("kanal notları: kısmi ve desteklenmeyen bağlı kanallar, eşitleme hataları", () => {
+  const caps = [{ provider: "trendyol", label: "Trendyol", enabled: true, connected: true, status: "supported", sync_error: "Yetki yok." },
+    { provider: "idefix", label: "İdefix", enabled: true, connected: true, status: "partial", note: "Ödeme bilgisi yok." },
+    { provider: "n11", label: "N11", enabled: false, connected: true, status: "unsupported", note: "SOAP." }, { provider: "amazon", label: "Amazon", enabled: false, connected: false }];
+  assert.deepEqual(m.capNotes(caps), ["İdefix: Ödeme bilgisi yok.", "N11: Pazaryeri API'si desteklemiyor. SOAP."]);
+  assert.deepEqual(m.financeIssues(caps), ["Trendyol: Yetki yok."]);
+  assert.deepEqual(m.financeChannels(caps).map((o) => o.label), ["Tüm kanallar", "Trendyol", "İdefix", "N11 — Pazaryeri API'si desteklemiyor"]);
+});
+console.log(`${n} test geçti`);

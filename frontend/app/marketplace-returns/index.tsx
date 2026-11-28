@@ -1,10 +1,13 @@
-// Menü → İade talepleri (ENT-1/S3): Trendyol ve Hepsiburada iade talepleri. Yalnız okur ve bilgilendirir; stok kendiliğinden
+// Menü → İade talepleri (ENT-1/S3 + Dalga 2A): Trendyol, Hepsiburada, İdefix, Pazarama iade talepleri. Onay / ret / ön onay / ürün ulaştı
+// aksiyonları src/components/ReturnActions (Satışlar düzenleme yetkisi; düğmeleri sunucu belirler). Stok kendiliğinden
 // değişmez. "Şimdi oku" POST /marketplace-returns/sync; "Yok say" yalnız stok önerisini kapatır. Kurallar: src/marketplace-returns.ts.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { request } from "../../src/api";
-import { afterDismiss, alertText, dismissPath, FILTERS, returnsPath, rowView, syncPath, syncResult } from "../../src/marketplace-returns";
+import { canManage } from "../../src/auth/permissions";
+import { afterDismiss, alertText, dismissPath, FILTERS, replaceRow, returnsPath, rowView, syncPath, syncResult } from "../../src/marketplace-returns";
+import { ReturnActions } from "../../src/components/ReturnActions";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
@@ -18,9 +21,10 @@ import { StackHeader } from "../../src/ui/Header";
 import { Card } from "../../src/ui/ListRow";
 
 export default function MarketplaceReturnsScreen() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { colors } = useTheme();
   const { toast } = useFeedback();
+  const mayAct = canManage(user, "orders");
   const [filter, setFilter] = useState("");
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState("");
@@ -76,7 +80,7 @@ export default function MarketplaceReturnsScreen() {
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="returns-screen">
       <StackHeader
         title="İade talepleri"
-        subtitle="Trendyol ve Hepsiburada"
+        subtitle="Pazaryeri iadeleri"
         right={<Button testID="returns-sync" size="sm" variant="secondary" label={syncing ? "Okunuyor…" : "Şimdi oku"} busy={syncing} disabled={syncing} onPress={sync} />}
       />
       <View style={styles.block}>
@@ -123,6 +127,7 @@ export default function MarketplaceReturnsScreen() {
                       {r.advice.dismissable ? <Button testID={`return-dismiss-${r.id}`} size="sm" variant="ghost" label="Yok say" onPress={() => dismiss(r.id)} /> : null}
                     </View>
                   ) : null}
+                  <ReturnActions row={raw} token={token} canAct={mayAct} onUpdated={(item) => setData((d: any) => replaceRow(d, item))} />
                 </View>
               </Card>
             );

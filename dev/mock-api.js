@@ -186,7 +186,45 @@ const mpReturns = [
     lines: [{ sku: "KUPA-01", quantity: 1 }], stock_advice: { state: "already_restored", message: "Sipariş iade edildi olarak işlendi; stok zaten geri alındı." } },
   { id: "mr3", provider: "trendyol", order_number: "TY-10002", state: "rejected", state_label: "İade reddedildi", claimed_at: "2026-11-15T08:00:00Z", reason: "",
     lines: [{ barcode: "8690000000005", quantity: 1 }], stock_advice: { state: "none", message: "" } },
+  // Dalga 2A aksiyon örnekleri: HB ön onay (409 dener), İdefix ret talebi + ürün ulaştı, Pazarama doğrulanmadı.
+  { id: "mr4", provider: "hepsiburada", order_number: "HB-90001", state: "requested", state_label: "İade talebi", claimed_at: "2026-11-27T11:00:00Z", reason: "Ürünü beğenmedi",
+    status_raw: "AwaitingPreApproval", lines: [{ name: "Seramik Kupa", quantity: 1 }], stock_advice: { state: "none", message: "" } },
+  { id: "mr5", provider: "idefix", order_number: "IDX-5521", state: "requested", state_label: "İade talebi", claimed_at: "2026-11-26T10:00:00Z", reason: "Kusurlu",
+    status_raw: "waiting_vendor_approve", lines: [{ name: "Defter A5", quantity: 3 }], stock_advice: { state: "none", message: "" } },
+  { id: "mr6", provider: "pazarama", order_number: "PZ-771", state: "requested", state_label: "İade talebi", claimed_at: "2026-11-25T10:00:00Z", reason: "",
+    lines: [{ name: "Kalem seti", quantity: 1 }], stock_advice: { state: "none", message: "" } },
 ];
+// Dalga 1B müşteri soruları (mock): bekleyen (acil), onay bekleyen, cevaplanan, yeni "unknown" durumu, cevaplanamayan kanal.
+const mpQuestions = [
+  { id: "q1", provider: "trendyol", provider_label: "Trendyol", kind: "product", question: "Bu kupanın hacmi kaç ml? Bulaşık makinesinde yıkanabilir mi?", customer_name: "Ayşe K.",
+    product: { name: "Seramik Kupa 350 ml", stock_code: "KUPA-01", barcode: "8690000000012", url: "https://www.trendyol.com/" }, created_at: "2026-11-28T07:10:00Z",
+    answer_deadline: "2026-11-28T22:00:00Z", deadline_source: "estimated", remaining_seconds: 5 * 3600, status: "waiting", status_label: "Cevap bekliyor", can_answer: true, rules: { min: 10, max: 2000 }, answer: null, answer_note: "" },
+  { id: "q2", provider: "hepsiburada", provider_label: "Hepsiburada", kind: "order", order_number: "HB-90001", subject: "Kargo", question: "Siparişim ne zaman kargoya verilir?", customer_name: "Mehmet T.",
+    product: null, created_at: "2026-11-27T12:00:00Z", answer_deadline: "2026-11-30T12:00:00Z", deadline_source: "marketplace", remaining_seconds: 2 * 86400 + 3600, status: "waiting", status_label: "Cevap bekliyor",
+    can_answer: true, rules: { min: 0, max: 2000 }, answer: null, answer_note: "Pazaryeri önceki cevabı kabul etmedi: iletişim bilgisi içeriyor. Soruyu yeniden cevaplayın." },
+  { id: "q3", provider: "idefix", provider_label: "İdefix", kind: "product", question: "A5 defter çizgili mi?", customer_name: "Zeynep", product: { name: "Defter A5" }, created_at: "2026-11-26T09:00:00Z",
+    status: "verifying", status_label: "Onay bekleniyor", can_answer: false, rules: { min: 0, max: 1000 }, answer: { text: "Evet, çizgili 80 yaprak.", source: "obihub", by: "Ece Yılmaz", at: "2026-11-26T10:00:00Z", pending: true }, answer_note: "Cevap gönderildi, pazaryeri onayı bekleniyor." },
+  { id: "q4", provider: "trendyol", provider_label: "Trendyol", kind: "product", question: "Beden tablosu var mı?", customer_name: "Can", product: { name: "Pamuklu Tişört M" }, created_at: "2026-11-25T09:00:00Z",
+    status: "answered", status_label: "Cevaplandı", can_answer: false, rules: { min: 10, max: 2000 }, answer: { text: "Ürün görsellerinde beden tablosu bulunuyor.", source: "marketplace", at: "2026-11-25T11:00:00Z" }, answer_note: "" },
+  { id: "q5", provider: "hepsiburada", provider_label: "Hepsiburada", kind: "product", question: "Garanti süresi nedir?", customer_name: "Elif", product: { name: "Termos 500 ml" }, created_at: "2026-11-24T09:00:00Z",
+    status: "unknown", status_label: "Durum doğrulanamadı", can_answer: false, rules: { min: 0, max: 2000 }, answer: null, answer_note: "" },
+];
+// Dalga 2B hakedişler (mock).
+const mpFinance = { jobs: {} };
+// marketplace_return_actions.capabilities sadeleştirilmiş eşi (mock).
+function mpCaps(r) {
+  const act = r.action || {};
+  const c = { support: { trendyol: "supported", hepsiburada: "supported", idefix: "supported" }[r.provider] || (r.provider === "pazarama" ? "unverified" : "unsupported"),
+    note: r.provider === "pazarama" ? "Pazarama panelinden işlem yapın (API belgesi doğrulanmadı)." : "", approve: false, reject: false, reject_mode: null, reject_hint: "",
+    preapprove: false, delivered: false, blocked_reason: "", pending: act.state === "pending", unknown: act.state === "unknown",
+    done: act.state === "done" ? act.type : null, last_error: act.state === "failed" ? act.error : "" };
+  if (c.support !== "supported" || r.state !== "requested") return c;
+  const open = !["pending", "done", "unknown"].includes(act.state);
+  if (r.provider === "trendyol") Object.assign(c, { approve: open, reject: open, reject_mode: "direct" });
+  if (r.provider === "hepsiburada") Object.assign(c, { approve: open, reject: open, reject_mode: "direct", preapprove: open && r.status_raw === "AwaitingPreApproval" && !r.preapproved });
+  if (r.provider === "idefix") Object.assign(c, { approve: open, reject: open, reject_mode: "request", reject_hint: "Ret talebi gönder, kararı İdefix verir.", delivered: open && !r.delivered });
+  return c;
+}
 // Çalışanlar (mock).
 const employees = [
   { id: "emp-1", name: "Ece Yılmaz", title: "Kasiyer", phone: "0532 111 22 33", email: "", iban: "", notes: "", archived: false,
@@ -1534,13 +1572,104 @@ http
     // Pazaryeri iade talepleri (routers/marketplace_returns.py).
     if (path === "/marketplace-returns" && req.method === "GET") {
       const st = url.searchParams.get("state");
-      const items = mpReturns.filter((r) => !st || r.state === st);
+      const items = mpReturns.filter((r) => !st || r.state === st).map((r) => ({ ...r, actions: mpCaps(r) }));
       const summary = { requested: 0, approved: 0, rejected: 0, cancelled: 0, stock_action_needed: 0 };
       for (const r of mpReturns) { summary[r.state] += 1; if (r.stock_advice.state === "suggested") summary.stock_action_needed += 1; }
       return send(res, 200, { items, total: items.length, page: 1, limit: 100, summary });
     }
     if (path === "/marketplace-returns/sync" && req.method === "POST") return send(res, 200, { stores: 2, fetched: 3, new: 0, orders_marked: 0, errors: [] });
     let mrm;
+    if (path === "/marketplace-questions/capabilities" && req.method === "GET")
+      return send(res, 200, { channels: [{ provider: "trendyol", label: "Trendyol", enabled: true, status: "supported", connected: true, sync_error: null },
+        { provider: "hepsiburada", label: "Hepsiburada", enabled: true, status: "supported", connected: true, sync_error: "Hepsiburada soru servisi yetki vermedi; mağaza API anahtarını kontrol edin." },
+        { provider: "idefix", label: "İdefix", enabled: true, status: "supported", connected: true, sync_error: null }, { provider: "n11", label: "N11", enabled: false, status: "unsupported", connected: false }] });
+    if (path === "/marketplace-questions" && req.method === "GET") {
+      const st = url.searchParams.get("status"); const pv = url.searchParams.get("provider"); const qq = (url.searchParams.get("q") || "").toLocaleLowerCase("tr-TR");
+      const page = Number(url.searchParams.get("page") || 1); const limit = Number(url.searchParams.get("limit") || 20);
+      let items = mpQuestions.filter((x) => (!st ? true : st === "waiting" ? ["waiting", "verifying"].includes(x.status) : x.status === st) && (!pv || x.provider === pv)
+        && (!qq || `${x.question} ${x.product?.name || ""} ${x.order_number || ""}`.toLocaleLowerCase("tr-TR").includes(qq)));
+      const total = items.length; items = items.slice((page - 1) * limit, page * limit);
+      const summary = { waiting: 0, verifying: 0, answered: 0, rejected: 0, expired: 0, unknown: 0, total: mpQuestions.length, due_soon: 0, overdue: 0 };
+      for (const x of mpQuestions) { summary[x.status] = (summary[x.status] || 0) + 1; if (x.status === "waiting" && x.remaining_seconds < 86400) summary.due_soon += 1; }
+      return send(res, 200, { items, total, page, limit, total_pages: Math.max(1, Math.ceil(total / limit)), summary });
+    }
+    if (path === "/marketplace-questions/sync" && req.method === "POST") return send(res, 200, { stores: 3, fetched: 5, new: 0, updated: 1, errors: [] });
+    let mqm;
+    if (req.method === "POST" && (mqm = path.match(/^\/marketplace-questions\/([^/]+)\/answer$/))) {
+      const x = mpQuestions.find((y) => y.id === decodeURIComponent(mqm[1]));
+      if (!x) return send(res, 404, { detail: { code: "QUESTION_NOT_FOUND", message: "Soru bulunamadı." } });
+      if (x.status !== "waiting") return send(res, 409, { detail: { code: "QUESTION_NOT_WAITING", message: "Bu soru artık cevap beklemiyor." } });
+      return readBody((body) => {
+        const text = String(body?.text || "").trim();
+        if (/küfür/i.test(text)) return send(res, 422, { detail: { code: "MARKETPLACE_REJECTED", message: `${x.provider_label} cevabı kabul etmedi: uygunsuz içerik` } });
+        if (x.rules.min > 1 && text.length < x.rules.min) return send(res, 422, { detail: { code: "ANSWER_TOO_SHORT", message: `${x.provider_label} cevabı en az ${x.rules.min} karakter olmalı.` } });
+        Object.assign(x, { status: "verifying", status_label: "Onay bekleniyor", can_answer: false, answer: { text, source: "obihub", by: "Deneme Kullanıcı", at: new Date().toISOString(), pending: true } });
+        return send(res, 200, { ...x });
+      });
+    }
+    if (path === "/marketplace-finance/capabilities" && req.method === "GET")
+      return send(res, 200, { channels: [{ provider: "trendyol", label: "Trendyol", enabled: true, status: "supported", connected: true, sync_error: null, last_sync_at: "2026-11-28T08:00:00Z" },
+        { provider: "hepsiburada", label: "Hepsiburada", enabled: true, status: "supported", connected: true, sync_error: null },
+        { provider: "idefix", label: "İdefix", enabled: true, status: "partial", note: "İdefix ödeme bilgisi vermiyor; kayıtlar ObiHub siparişinden türetilir.", connected: true, sync_error: null },
+        { provider: "n11", label: "N11", enabled: false, status: "unsupported", note: "N11 hakediş servisi SOAP; henüz bağlı değil.", connected: true }] });
+    if (path === "/marketplace-finance/summary" && req.method === "GET") {
+      const pv = url.searchParams.get("provider");
+      const totals = [{ currency: "TRY", gross_sales_text: "48250.00", commission_text: "7237.50", returns_text: "1890.00", cargo_text: "2140.00", discount_text: "650.00", other_deductions_minor: 12000, other_deductions_text: "120.00",
+        platform_discount_minor: 30000, platform_discount_text: "300.00", net_text: "36512.50", pending_text: "12400.00", paid_text: "24112.50", unknown_minor: 0 }];
+      if (!pv) totals.push({ currency: "EUR", gross_sales_text: "120.00", commission_text: "18.00", returns_text: "0.00", cargo_text: "0.00", discount_text: "0.00", net_text: "102.00", pending_text: "102.00", paid_text: "0.00", unknown_minor: 0 });
+      return send(res, 200, { totals, payouts: [{ provider: "trendyol", label: "Trendyol", source: "payment_order", ref: "PO-88412", date: "2026-11-20", line_count: 34, amount_text: "18250.40", currency: "TRY" },
+        { provider: "hepsiburada", label: "Hepsiburada", source: "paid_lines", ref: "", date: "2026-11-18", line_count: 12, amount_text: "5862.10", currency: "TRY" }] });
+    }
+    if (path === "/marketplace-finance/lines" && req.method === "GET") {
+      const a = (g, c, k, n) => ({ gross: { minor: g * 100, text: g.toFixed(2) }, commission: { minor: c * 100, text: c.toFixed(2) }, cargo: { minor: k * 100, text: k.toFixed(2) }, net: { minor: n * 100, text: n.toFixed(2) }, paid_amount: { minor: 0, text: "0.00" } });
+      const items = [{ id: "l1", provider: "trendyol", provider_label: "Trendyol", kind: "sale", kind_label: "Satış", type_raw: "Satış", transaction_day: "2026-11-22", order_number: "TY-10421", document_number: "", currency: "TRY", paid: false, amounts: a(450, 67.5, 34.99, 347.51) },
+        { id: "l2", provider: "hepsiburada", provider_label: "Hepsiburada", kind: "return", kind_label: "İade", type_raw: "İade", transaction_day: "2026-11-21", order_number: "HB-88213", currency: "TRY", paid: true, amounts: a(0, 0, 0, -189) },
+        { id: "l3", provider: "trendyol", provider_label: "Trendyol", kind: "payment", kind_label: "Ödeme", type_raw: "Hakediş ödemesi", transaction_day: "2026-11-20", document_number: "PO-88412", currency: "TRY", informational: true, paid: true,
+          amounts: { ...a(0, 0, 0, 0), paid_amount: { minor: 1825040, text: "18250.40" } } }];
+      const page = Number(url.searchParams.get("page") || 1);
+      return send(res, 200, { items: page === 1 ? items : [], total: 3, page, limit: 50, total_pages: 1 });
+    }
+    if (path === "/marketplace-finance/reconciliation" && req.method === "GET") {
+      const st = url.searchParams.get("status") || "";
+      const all = [{ provider: "trendyol", provider_label: "Trendyol", order_number: "TY-10421", order_date: "2026-11-18", currency: "TRY", status: "matched", status_label: "Eşleşti", marketplace: { amount: { text: "450.00" }, net: { text: "347.51" } }, obihub_amount_text: "450.00", diff_minor: 0, diff_text: "0.00" },
+        { provider: "hepsiburada", provider_label: "Hepsiburada", order_number: "HB-90001", order_date: "2026-11-17", currency: "TRY", status: "amount_diff", status_label: "Tutar farkı", note: "Pazaryeri indirim uygulamış", marketplace: { amount: { text: "240.00" }, net: { text: "198.00" } }, obihub_amount_text: "265.00", diff_minor: -2500, diff_text: "-25.00" },
+        { provider: "trendyol", provider_label: "Trendyol", order_number: "TY-99001", order_date: "2026-11-15", currency: "TRY", status: "missing_in_obihub", status_label: "ObiHub'da yok", marketplace: { amount: { text: "129.90" } }, obihub_amount_text: null },
+        { provider: "hepsiburada", provider_label: "Hepsiburada", order_number: "HB-70011", order_date: "2026-10-28", currency: "TRY", status: "missing_in_marketplace", status_label: "Hakediş gelmedi", marketplace: null, obihub_amount_text: "310.00" }];
+      const summary = { total: all.length, matched: 1, amount_diff: 1, missing_in_obihub: 1, missing_in_marketplace: 1 };
+      const items = all.filter((r) => !st || r.status === st);
+      return send(res, 200, { items, total: items.length, page: 1, limit: 50, total_pages: 1, summary, rules: { missing_after_days: 14 } });
+    }
+    if (path === "/marketplace-finance/sync" && req.method === "POST") {
+      const id = `fj${Date.now()}`; mpFinance.jobs[id] = { polls: 0 }; console.log("WRITE finance-sync", id);
+      return send(res, 202, { job_id: id, state: "running", message: "Hakediş eşitlemesi arka planda başladı." });
+    }
+    let mfm;
+    if (req.method === "GET" && (mfm = path.match(/^\/marketplace-finance\/sync\/([^/]+)$/))) {
+      const j = mpFinance.jobs[decodeURIComponent(mfm[1])];
+      if (!j) return send(res, 404, { detail: { code: "JOB_NOT_FOUND", message: "Eşitleme işi bulunamadı." } });
+      j.polls += 1;
+      return send(res, 200, j.polls < 2 ? { state: "running" } : { state: "done", new: 3, errors: [] });
+    }
+    if (path === "/marketplace-returns/reject-reasons" && req.method === "GET") {
+      const pv = url.searchParams.get("provider");
+      const reasons = pv === "trendyol" ? [{ id: "51", label: "Olağan dışı kullanım veya hasar", file_required: true }, { id: "451", label: "Analize alacağım", file_required: false }]
+        : pv === "idefix" ? [{ id: "7", label: "Ürün kullanılmış", file_required: false }] : [{ id: "ProductIsDamaged", label: "Ürün hasarlı geldi", file_required: false }];
+      return send(res, 200, { provider: pv, support: "supported", reasons });
+    }
+    if (req.method === "POST" && (mrm = path.match(/^\/marketplace-returns\/([^/]+)\/(approve|reject|preapprove|delivered)$/))) {
+      const r = mpReturns.find((x) => x.id === decodeURIComponent(mrm[1]));
+      if (!r) return send(res, 404, { detail: "İade kaydı bulunamadı." });
+      const act = mrm[2];
+      if (!mpCaps(r)[act]) return send(res, 409, { detail: "Bu iade için bu işlem şu an yapılamaz." });
+      // HB: ön onay sürerken onay/ret 409 (sunucu metni gösterilmeli).
+      if (r.provider === "hepsiburada" && r.status_raw === "AwaitingPreApproval" && (act === "approve" || act === "reject"))
+        return send(res, 409, { detail: "Hepsiburada ön onay işlemi sürüyor; ürün size ulaşınca onay ya da ret verebilirsiniz." });
+      console.log("WRITE return-action", r.id, act);
+      if (act === "preapprove") { r.preapproved = true; r.status_raw = "AwaitingAction"; }
+      else if (act === "delivered") r.delivered = true;
+      else r.action = { type: act === "reject" && r.provider === "idefix" ? "decline_request" : act, state: "done" };
+      return send(res, 200, { success: true, item: { ...r, actions: mpCaps(r) } });
+    }
     if (req.method === "POST" && (mrm = path.match(/^\/marketplace-returns\/([^/]+)\/dismiss-stock-advice$/))) {
       const r = mpReturns.find((x) => x.id === decodeURIComponent(mrm[1]));
       if (!r) return send(res, 404, { detail: "İade kaydı bulunamadı" });

@@ -120,7 +120,7 @@ export default function MenuScreen() {
               divider
               leading={<IconTile tint={colors.warningBg}><RefreshIcon size={18} color={colors.warning} /></IconTile>}
               title="İade talepleri"
-              subtitle="Trendyol ve Hepsiburada iadeleri, stok önerisi"
+              subtitle="Pazaryeri iadeleri: onay, ret, stok önerisi"
               chevron
               onPress={() => router.push("/marketplace-returns" as Href)}
             />

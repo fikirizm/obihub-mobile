@@ -59,4 +59,82 @@ t("okuma sonucu metni ve uyarı", () => {
   assert.equal(m.alertText(0), "");
   assert.equal(m.alertText(2), "2 iade için stoğa geri alma kararı bekliyor.");
 });
+
+// Dalga 2A: iade aksiyonları (onay / ret / İdefix ret talebi / HB ön onay / İdefix ürün ulaştı). Düğmeleri sunucu `row.actions` belirler.
+t("aksiyon görünümü: desteklenmeyen kanal notu, düğme yok", () => {
+  const v = m.actionView({ provider: "pazarama", actions: { support: "unverified", note: "Pazarama panelinden işlem yapın." } });
+  assert.deepEqual(v.buttons, []);
+  assert.equal(v.support, "API doğrulanmadı");
+  assert.equal(v.note, "Pazarama panelinden işlem yapın.");
+  assert.equal(m.actionView({ provider: "n11", actions: { support: "unsupported", note: "N11 panelinden." } }).support, "API desteklemiyor");
+  assert.equal(m.actionView({ provider: "trendyol" }).support, "");
+});
+t("aksiyon görünümü: düğmeler sırası ve İdefix ret talebi etiketi", () => {
+  const hb = m.actionView({ provider: "hepsiburada", actions: { support: "supported", approve: true, reject: true, preapprove: true, reject_mode: "direct" } });
+  assert.deepEqual(hb.buttons.map((b) => [b.mode, b.label]), [["preapprove", "Ön onay ver"], ["reject", "Reddet"], ["approve", "Onayla"]]);
+  const idx = m.actionView({ provider: "idefix", actions: { support: "supported", approve: true, reject: true, delivered: true, reject_mode: "request", reject_hint: "Ret talebi gönder, kararı İdefix verir." } });
+  assert.deepEqual(idx.buttons.map((b) => b.label), ["Ürün bana ulaştı", "Ret talebi gönder", "Onayla"]);
+  assert.equal(idx.hint, "Ret talebi gönder, kararı İdefix verir.");
+  const none = m.actionView({ provider: "idefix", actions: { support: "supported", reject_mode: "request", reject_hint: "x", blocked_reason: "Satıcı onayı aşamasında değil." } });
+  assert.equal(none.hint, "");
+  assert.equal(none.blocked, "Satıcı onayı aşamasında değil.");
+});
+t("aksiyon görünümü: gönderiliyor, belirsiz, son hata, tamamlandı metni", () => {
+  const p = m.actionView({ provider: "trendyol", actions: { support: "supported", pending: true, approve: false } });
+  assert.equal(p.pending, "İşlem pazaryerine gönderiliyor…");
+  assert.equal(m.actionView({ provider: "trendyol", actions: { support: "supported", last_error: "Trendyol reddetti." } }).error, "Trendyol reddetti.");
+  assert.equal(m.actionView({ provider: "trendyol", actions: { support: "supported", done: "reject" } }).done, "Ret talebi Trendyol'a gönderildi; kararı Trendyol verecek.");
+  assert.equal(m.actionView({ provider: "hepsiburada", actions: { support: "supported", done: "reject" } }).done, "Ret pazaryerine gönderildi.");
+  assert.equal(m.actionView({ provider: "idefix", actions: { support: "supported", done: "decline_request" } }).done, "Ret talebi İdefix'e gönderildi; kararı İdefix verecek.");
+  assert.equal(m.actionView({ provider: "hepsiburada", actions: { support: "supported", done: "approve" } }).done, "Onay pazaryerine gönderildi.");
+  assert.equal(m.actionView({ provider: "hepsiburada", actions: { support: "supported", done: "garip" } }).done, "");
+});
+t("onay metni: her aksiyon geri alınamaz uyarısı taşır", () => {
+  for (const [mode, rm] of [["approve"], ["reject", "direct"], ["reject", "request"], ["preapprove"], ["delivered"]]) {
+    const c = m.confirmCopy(mode, rm);
+    assert.ok(c.title && c.confirmLabel, mode);
+    assert.match(c.message, /geri alınamaz/, mode);
+  }
+  assert.equal(m.confirmCopy("reject", "request").title, "Ret talebi gönderilsin mi?");
+  assert.equal(m.confirmCopy("approve").destructive, false);
+  assert.equal(m.confirmCopy("reject", "direct").destructive, true);
+});
+t("aksiyon yolları ve ret nedenleri yolu", () => {
+  assert.equal(m.actionPath("a/b", "approve"), "/marketplace-returns/a%2Fb/approve");
+  assert.equal(m.actionPath("r1", "preapprove"), "/marketplace-returns/r1/preapprove");
+  assert.equal(m.reasonsPath("trendyol", "r 1"), "/marketplace-returns/reject-reasons?provider=trendyol&return_id=r+1");
+});
+t("ret doğrulaması: neden zorunlu, dosya zorunlu nedende fotoğraf ister", () => {
+  const reasons = [{ id: "51", label: "Hasar", file_required: true }, { id: "451", label: "Analiz", file_required: false }];
+  assert.equal(m.rejectProblem(reasons, "", 0), "Ret nedeni seçin.");
+  assert.equal(m.rejectProblem(reasons, "51", 0), "Bu ret nedeni için fotoğraf ya da belge eklemelisiniz.");
+  assert.equal(m.rejectProblem(reasons, "51", 1), "");
+  assert.equal(m.rejectProblem(reasons, "451", 0), "");
+  assert.equal(m.rejectProblem(reasons, "yok", 0), "Ret nedeni seçin.");
+  assert.equal(m.reasonLabel({ label: "Hasar", file_required: true }), "Hasar (fotoğraf zorunlu)");
+  assert.equal(m.reasonLabel({ label: "Analiz" }), "Analiz");
+});
+t("aksiyon sonucu: belirsiz sonuç bilgi, kanal metni başarı", () => {
+  assert.deepEqual(m.actionResult({ item: { action: { state: "unknown" } } }, "approve", "trendyol", "direct"), { text: "İşlem gönderildi, sonucu pazaryerinden doğrulanıyor.", kind: "info" });
+  assert.equal(m.actionResult({ item: {} }, "reject", "trendyol", "direct").text, "Ret talebi Trendyol'a gönderildi.");
+  assert.equal(m.actionResult({ item: {} }, "reject", "idefix", "request").text, "Ret talebi İdefix'e gönderildi.");
+  assert.deepEqual(m.actionResult({}, "approve", "hepsiburada", "direct"), { text: "İşlem pazaryerine gönderildi.", kind: "success" });
+});
+t("aksiyon hatası: sunucunun Türkçe metni (HB ön onay 409), yoksa yedek", () => {
+  assert.equal(m.actionErrorText({ status: 409, message: "Hepsiburada ön onay işlemi sürüyor; biraz sonra yeniden deneyin." }), "Hepsiburada ön onay işlemi sürüyor; biraz sonra yeniden deneyin.");
+  assert.equal(m.actionErrorText({ status: 500 }), "İşlem pazaryerine gönderilemedi. Biraz sonra yeniden deneyin.");
+  assert.equal(m.actionErrorText({ status: 0, message: "  " }), "İşlem pazaryerine gönderilemedi. Biraz sonra yeniden deneyin.");
+});
+t("satır güncelleme: sunucunun döndürdüğü kayıt yerine yazılır", () => {
+  const data = { items: [{ id: "a", state: "requested", actions: { approve: true } }, { id: "b" }], summary: { requested: 1 } };
+  const d = m.replaceRow(data, { id: "a", state: "approved", actions: { approve: false } });
+  assert.equal(d.items[0].state, "approved");
+  assert.equal(d.items[0].actions.approve, false);
+  assert.equal(d.items[1].id, "b");
+  assert.equal(m.replaceRow(null, { id: "a" }), null);
+});
+t("kanal adları: İdefix ve Pazarama da", () => {
+  assert.match(m.rowView({ provider: "idefix", order_number: "1" }).sub, /^İdefix/);
+  assert.match(m.rowView({ provider: "pazarama", order_number: "1" }).sub, /^Pazarama/);
+});
 console.log(`${n} test geçti`);
