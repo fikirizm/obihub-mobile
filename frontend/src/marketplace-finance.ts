@@ -213,3 +213,7 @@ export const unsupportedOf = (caps: any[], provider: string, soon: Set<string> =
   }
   return provider && c && !c.enabled ? { title: unsupportedLabel(c), note: String(c.note || "") } : null;
 };
+
+// Finans sekmesi (kullanıcı kararı 28 Kas): yalnız bağlı pazaryeri entegrasyonu olan firmada görünür
+// (GET /marketplace-finance/capabilities, connected); okunamazsa gizli. HB "yakında" ise ekran bilgi gösterir.
+export const financeMenuVisible = (caps: any) => (Array.isArray(caps?.channels) ? caps.channels : []).some((c: any) => c?.connected === true);

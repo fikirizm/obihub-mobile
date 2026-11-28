@@ -129,3 +129,15 @@ export function answerMeta(a: any) {
   return [src, day(a.at), a.pending ? "onay bekleniyor" : ""].filter(Boolean).join(" · ");
 }
 export const safeUrl = (v: unknown) => (typeof v === "string" && /^https?:\/\//i.test(v.trim()) ? v.trim() : "");
+
+// Menü > Operasyon (kullanıcı kararı 28 Kas): yalnız soru destekleyen (enabled) ve bağlı bir pazaryeri kanalı olan firmada
+// görünür (GET /marketplace-questions/capabilities); okunamazsa gizli. Rozet: cevap bekleyen + onay bekleyen; süresi 24 saatten
+// az kalan varsa acil (kırmızı). Web: useNavVisibility.js fetchQuestionCounts.
+export function questionsMenu(caps: any, summary: any): { visible: boolean; count: number; urgent: boolean } {
+  const visible = (Array.isArray(caps?.channels) ? caps.channels : []).some((c: any) => c?.connected && c?.enabled);
+  if (!visible) return { visible: false, count: 0, urgent: false };
+  return { visible, count: pendingCount(summary), urgent: num(summary?.due_soon) > 0 };
+}
+export const badgeText = (n: number) => (n > 99 ? "99+" : String(n));
+// Menü rozeti için tek kayıtlık okuma (yalnız summary kullanılır).
+export const countsPath = "/marketplace-questions?status=waiting&limit=1";

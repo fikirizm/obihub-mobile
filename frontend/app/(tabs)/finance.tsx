@@ -3,7 +3,8 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native
 import { router } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canAccess } from "../../src/auth/permissions";
-import { getFinanceOverview } from "../../src/api";
+import { getFinanceOverview, request } from "../../src/api";
+import { capsPath as mfCapsPath, financeMenuVisible } from "../../src/marketplace-finance";
 import { getExpenseModuleEnabled, hasNonBizimhesapIncomingSource } from "../../src/api-gider";
 import { todayIso } from "../../src/finance";
 import { useTheme } from "../../src/theme/ThemeProvider";
@@ -38,9 +39,15 @@ export default function FinanceScreen() {
   // Web Sidebar.js: BizimHesap firmasında gelen faturalar yalnız BenimPOS/Turkcell bağlıysa görünür (bilinene dek gizli).
   const [altIncomingSource, setAltIncomingSource] = useState(false);
   const bizimhesap = accountingProvider === "bizimhesap";
+  // Pazaryeri hakedişleri (kullanıcı kararı 28 Kas): web ile aynı yetki (billing.* ya da reports.view) ve yalnız bağlı
+  // pazaryeri entegrasyonu olan firmada; okunamazsa gizli.
+  const [mfVisible, setMfVisible] = useState(false);
 
   const load = useCallback(async () => {
     if (!token || !financeRead) return;
+    request<any>(mfCapsPath, { method: "GET" }, token)
+      .then((r) => setMfVisible(financeMenuVisible(r)))
+      .catch(() => setMfVisible(false));
     if (billing) {
       getExpenseModuleEnabled(token).then(setExpenseModuleOn);
       if (bizimhesap) hasNonBizimhesapIncomingSource(token).then(setAltIncomingSource).catch(() => setAltIncomingSource(false));
@@ -265,6 +272,17 @@ export default function FinanceScreen() {
               subtitle="Dönem sonucu, kaynaklar ve gider kategorileri"
               chevron
               onPress={() => router.push("/income-expense")}
+            />
+          ) : null}
+          {financeRead && mfVisible ? (
+            <ListRow
+              testID="finance-marketplace"
+              divider
+              leading={<IconTile tint={colors.amberSoft}><TagIcon size={18} color={colors.amber} /></IconTile>}
+              title="Pazaryeri hakedişleri"
+              subtitle="Komisyon, kesintiler, net hakediş ve mutabakat"
+              chevron
+              onPress={() => router.push("/marketplace-finance" as any)}
             />
           ) : null}
         </Card>

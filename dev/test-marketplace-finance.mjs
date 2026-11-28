@@ -151,4 +151,12 @@ t("yakında kanalın satırları listelerden süzülür", () => {
   assert.deepEqual(m.withoutSoon([{ provider: "trendyol" }, { provider: "hepsiburada" }], soon), [{ provider: "trendyol" }]);
   assert.deepEqual(m.withoutSoon(null, soon), []);
 });
+
+// Finans sekmesi (kullanıcı kararı 28 Kas): yalnız pazaryeri entegrasyonu olan firmada; okunamazsa gizli.
+t("menü görünürlüğü: bağlı pazaryeri kanalı", () => {
+  assert.equal(m.financeMenuVisible({ channels: [{ provider: "hepsiburada", enabled: false, connected: true }] }), true);
+  assert.equal(m.financeMenuVisible({ channels: [{ provider: "trendyol", enabled: true, connected: false }] }), false);
+  assert.equal(m.financeMenuVisible(null), false);
+  assert.equal(m.financeMenuVisible({}), false);
+});
 console.log(`${n} test geçti`);

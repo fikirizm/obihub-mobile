@@ -1,6 +1,6 @@
 // Pazaryeri Hakedişleri (Dalga 2B, SALT OKUNUR; web /panel/finans/pazaryeri-hakedisleri). Komisyon, kargo, iade kesintileri,
 // net hakediş, ödemeler ve ObiHub siparişleriyle mutabakat. Muhasebe kaydı oluşturmaz.
-// NOT (28 Kas 2026): menüye bağlanmadı; yeri kullanıcı kararını bekliyor (PM önerisi Finans sekmesi altı).
+// Finans sekmesi > İşlemler (kullanıcı kararı 28 Kas): billing.* ya da reports.view + bağlı pazaryeri kanalı ((tabs)/finance.tsx).
 // Kurallar ve para biçimi: src/marketplace-finance.ts (tutarlar sunucudan ondalık metin; para birimleri toplanmaz).
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";

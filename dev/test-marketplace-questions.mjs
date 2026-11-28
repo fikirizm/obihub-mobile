@@ -105,4 +105,16 @@ t("güvenli bağlantı: yalnız http(s)", () => {
   assert.equal(m.safeUrl("javascript:alert(1)"), "");
   assert.equal(m.safeUrl(null), "");
 });
+
+// Menü > Operasyon (kullanıcı kararı 28 Kas): yalnız soru destekleyen pazaryeri entegrasyonu olan firmada; okunamazsa gizli.
+t("menü görünürlüğü ve rozet", () => {
+  const caps = { channels: [{ provider: "trendyol", enabled: true, connected: true }, { provider: "n11", enabled: false, connected: true }] };
+  assert.deepEqual(m.questionsMenu(caps, { waiting: 2, verifying: 1, due_soon: 1 }), { visible: true, count: 3, urgent: true });
+  assert.deepEqual(m.questionsMenu(caps, null), { visible: true, count: 0, urgent: false });
+  assert.equal(m.questionsMenu({ channels: [{ provider: "n11", enabled: false, connected: true }, { provider: "trendyol", enabled: true, connected: false }] }, {}).visible, false);
+  assert.equal(m.questionsMenu(null, { waiting: 5 }).visible, false);
+  assert.equal(m.questionsMenu(null, { waiting: 5 }).count, 0);
+  assert.equal(m.badgeText(120), "99+");
+  assert.equal(m.badgeText(7), "7");
+});
 console.log(`${n} test geçti`);

@@ -5,6 +5,7 @@ import { useAuth } from "../../src/auth/AuthProvider";
 import { getTrialStatus, request } from "../../src/api";
 import { dealersMenuVisible, pendingBadge } from "../../src/dealer";
 import { hepsiJetVisible } from "../../src/hepsijet-ui";
+import { badgeText, capsPath as mqCapsPath, countsPath as mqCountsPath, questionsMenu } from "../../src/marketplace-questions";
 import { useNotifications } from "../../src/notifications/store";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, type } from "../../src/theme/tokens";
@@ -66,6 +67,27 @@ export default function MenuScreen() {
       };
     }, [token, canDealers])
   );
+  // Müşteri Soruları (kullanıcı kararı 28 Kas): Satışlar yetkisi (web SALES_POS) ve soru destekleyen bağlı pazaryeri
+  // kanalı olan firmada; rozet = cevap bekleyen + onay bekleyen (24 saatten az kalan varsa kırmızı). Okunamazsa gizli.
+  const [questions, setQuestions] = useState({ visible: false, count: 0, urgent: false });
+  const canQuestions = canAccess(user, "orders");
+  useFocusEffect(
+    useCallback(() => {
+      if (!token || !canQuestions) return setQuestions({ visible: false, count: 0, urgent: false });
+      let alive = true;
+      request<any>(mqCapsPath, { method: "GET" }, token)
+        .then(async (caps) => {
+          const base = questionsMenu(caps, null);
+          if (!base.visible) return alive && setQuestions(base);
+          const list = await request<any>(mqCountsPath, { method: "GET" }, token).catch(() => null);
+          if (alive) setQuestions(questionsMenu(caps, list?.summary));
+        })
+        .catch(() => alive && setQuestions({ visible: false, count: 0, urgent: false }));
+      return () => {
+        alive = false;
+      };
+    }, [token, canQuestions])
+  );
   const { colors } = useTheme();
   const { unread } = useNotifications();
   const { confirm } = useFeedback();
@@ -123,6 +145,24 @@ export default function MenuScreen() {
               subtitle="Pazaryeri iadeleri: onay, ret, stok önerisi"
               chevron
               onPress={() => router.push("/marketplace-returns" as Href)}
+            />
+          ) : null}
+          {canQuestions && questions.visible ? (
+            <ListRow
+              testID="menu-questions"
+              divider
+              leading={<IconTile tint={colors.infoBg}><MailIcon size={18} color={colors.info} /></IconTile>}
+              title="Müşteri Soruları"
+              subtitle="Pazaryeri soruları; cevabınız pazaryerine gider"
+              trailing={
+                questions.count > 0 ? (
+                  <View testID="menu-questions-badge" style={[styles.countPill, { backgroundColor: questions.urgent ? colors.error : colors.primary }]}>
+                    <Text style={[type.caption, { color: "#FFFFFF", fontWeight: "700" }]}>{badgeText(questions.count)}</Text>
+                  </View>
+                ) : undefined
+              }
+              chevron
+              onPress={() => router.push("/marketplace-questions" as Href)}
             />
           ) : null}
           {canAccess(user, "settings") ? (

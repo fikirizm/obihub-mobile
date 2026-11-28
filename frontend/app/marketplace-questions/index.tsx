@@ -1,6 +1,6 @@
 // Müşteri Soruları (Dalga 1B; web /panel/e-ticaret/musteri-sorulari). Trendyol, Hepsiburada ve İdefix soruları tek listede.
 // Sekmeler Cevap bekleyen · Cevaplanan · Tümü; kanal süzgeci, arama, sayfalama ("Daha fazla"), "Şimdi eşitle".
-// NOT (28 Kas 2026): menüye bağlanmadı; yeri kullanıcı kararını bekliyor (PM önerisi Menü > Operasyon, bekleyen sayı rozetiyle).
+// Menü > Operasyon (kullanıcı kararı 28 Kas): soru destekleyen bağlı kanal + Satışlar yetkisi; rozet bekleyen sayı (menu.tsx).
 // Kurallar: src/marketplace-questions.ts.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
