@@ -76,7 +76,7 @@ function orderGroup(o) {
 Object.assign(orders[4], { parasut_invoice_id: "inv1", invoice_number: "OBI2026000123" });
 orders[7].status = "deleted";
 // Faz A: ObiHub web mağaza siparişi (havale bekleniyor) en üstte; onay: POST /settings/website/transfers/{id}/confirm.
-orders.unshift({ ...orders[1], return_request: null, id: "ow1", channel: "website", integration_id: "website:u1", channel_order_id: "OWabc123", customer_name: "Ayşe Yılmaz",
+orders.unshift({ ...orders[1], return_request: null, id: "ow1", channel: "website", integration_id: "website:u1", channel_order_id: "OWabc123", customer_name: "Ayşe Yılmaz", dealer_customer_id: "c1", dealer_group_id: "g1",
   status: "pending", payment_status: "awaiting_transfer", payment_method: "bank_transfer", shipping_fee: 49.9, total_amount: 1249.9,
   created_at: new Date().toISOString(), order_date: new Date().toISOString(),
   invoice_details: { kind: "company", same_as_shipping: true, company_name: "Örnek Ticaret A.Ş.", tax_office: "Kadıköy", tax_number: "1234567890" },
@@ -1700,6 +1700,11 @@ http
       if (!party) return send(res, 404, { detail: "Müşteri bulunamadı" });
       party.archived = ca[2] === "archive"; console.log("WRITE ARCHIVE", path); return send(res, 200, { ok: true, archived: party.archived });
     }
+    // B2B faz 1-2: web üyeleri ve bayi grupları.
+    if (path === "/customers/website-members")
+      return send(res, 200, { items: [{ id: "wm1", email: "elif@ornek.test", name: "Elif Kaya" }, { id: "wm2", email: "bayi@akdeniz.test", name: "Akdeniz Bisiklet" }] });
+    if (path === "/settings/website/dealers/groups")
+      return send(res, 200, { items: [{ id: "g1", name: "Altın Bayiler", active: true, price_list_id: "pl1" }, { id: "g2", name: "Eski Grup", active: false }] });
     let cm; // c5
     if ((cm = path.match(/^\/customers\/([^/]+)$/))) {
       const party = parties.find((p) => p.id === decodeURIComponent(cm[1]));
@@ -1708,7 +1713,7 @@ http
       if (req.method === "DELETE" && Math.abs(party.balance) > 0.004) return send(res, 409, { detail: { code: "CUSTOMER_HAS_BALANCE", message: "Bu carinin açık bakiyesi var; bakiye kapanmadan silinemez." } });
       if (req.method === "DELETE" && party.has_activity) return send(res, 409, { code: "CUSTOMER_HAS_ACTIVITY", detail: "Hesap hareketi olan cari silinemez; bakiyesi sıfır olsa da faturaları ve tahsilatları bu kartta durur. Kartı silmek yerine arşivleyin." });
       if (req.method === "DELETE") { parties.splice(parties.indexOf(party), 1); console.log("WRITE DELETE", path); return send(res, 200, { ok: true }); }
-      if (req.method === "PUT") return readBody((b) => { if ("opening_balance" in b) console.log("UYARI: opening_balance gönderildi"); Object.assign(party, b); send(res, 200, party); });
+      if (req.method === "PUT") return readBody((b) => { if ("opening_balance" in b) console.log("UYARI: opening_balance gönderildi"); console.log("WRITE PUT customer", JSON.stringify(b)); if (b.website_dealer === true && !b.website_member_id && !party.website_member_id) return send(res, 422, { code: "DEALER_MEMBER_INVALID", detail: "Bayi için doğrulanmış bir web sitesi üyesi seçin." }); Object.assign(party, b); send(res, 200, party); });
     }
     if ((cm = path.match(/^\/customers\/([^/]+)\/orders$/)))
       return send(res, 200, { items: orders.slice(0, 3).map((o, i) => ({ id: o.id, channel_order_id: o.channel_order_id, channel: o.channel, status: o.status, total_amount: o.total_amount, currency: "TRY", order_date: o.order_date, ...(i === 0 ? { invoice_number: "OBI2026101" } : i === 1 ? { parasut_invoice_id: 98765 } : {}) })), total: 3 });

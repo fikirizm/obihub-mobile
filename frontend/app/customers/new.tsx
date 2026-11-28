@@ -31,6 +31,8 @@ import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
 import { SectionTitle } from "../../src/ui/ListRow";
+import { DealerSection, type DealerState } from "../../src/components/DealerSection";
+import { dealerMessage, dealerPatch, dealerWarning } from "../../src/dealer";
 
 const ROLE_OPTIONS = [
   { value: "customer", label: "Müşteri" },
@@ -84,6 +86,11 @@ export default function NewPartyScreen() {
     "receivable",
   );
   const [notes, setNotes] = useState("");
+  // B2B faz 1-2: web sitesi bayisi. Yalnız değişen alanlar gönderilir (dealerPatch); kartın fiyat listesi mobilde düzenlenmez, uyarı için okunur.
+  const EMPTY_DEALER: DealerState = { on: false, memberId: "", memberEmail: "", groupId: "", groupName: "" };
+  const [dealer, setDealer] = useState<DealerState>(EMPTY_DEALER);
+  const dealerOrig = useRef<DealerState>(EMPTY_DEALER);
+  const [priceListId, setPriceListId] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
@@ -114,6 +121,16 @@ export default function NewPartyScreen() {
         setCity(String(c?.city || ""));
         setIban(String(c?.iban || ""));
         setNotes(String(c?.notes || ""));
+        const d: DealerState = {
+          on: c?.website_dealer === true,
+          memberId: String(c?.website_member_id || ""),
+          memberEmail: String(c?.website_member_email || ""),
+          groupId: String(c?.website_dealer_group_id || ""),
+          groupName: String(c?.website_dealer_group_name || ""),
+        };
+        dealerOrig.current = d;
+        setDealer(d);
+        setPriceListId(String(c?.price_list_id || ""));
         setEditState("ready");
       })
       .catch(() => live && setEditState("error"));
@@ -173,6 +190,12 @@ export default function NewPartyScreen() {
       });
       if (!ok || sending.current) return;
     }
+    const toFields = (d: DealerState) => ({ website_dealer: d.on, website_member_id: d.memberId, website_dealer_group_id: d.groupId });
+    const dPatch = dealerPatch(toFields(dealerOrig.current), toFields(dealer));
+    if (Object.keys(dPatch).length && dealerWarning(dealer.on, priceListId, dealer.groupId)) {
+      toast(dealerWarning(dealer.on, priceListId, dealer.groupId) as string, "error");
+      return;
+    }
     sending.current = true;
     setBusy(true);
     try {
@@ -191,7 +214,8 @@ export default function NewPartyScreen() {
           city,
           iban,
           notes,
-        });
+        }, dPatch);
+        dealerOrig.current = dealer;
         toast("Cari güncellendi", "success");
         router.back();
         return;
@@ -210,7 +234,7 @@ export default function NewPartyScreen() {
         iban,
         opening_balance: opening,
         notes,
-      });
+      }, dPatch);
       toast("Cari kaydedildi", "success");
       router.back();
     } catch (e: any) {
@@ -221,7 +245,7 @@ export default function NewPartyScreen() {
           "error",
         );
       } else {
-        toast(e?.message || "Cari kaydedilemedi.", "error");
+        toast(dealerMessage(e, "Cari kaydedilemedi."), "error");
       }
     } finally {
       sending.current = false;
@@ -480,6 +504,11 @@ export default function NewPartyScreen() {
               multiline
               maxLength={300}
             />
+          </View>
+
+          <SectionTitle title="Web sitesi" />
+          <View style={styles.fields}>
+            <DealerSection token={token} value={dealer} onChange={setDealer} cardEmail={email} priceListId={priceListId} />
             {uncertain ? (
               <Text
                 testID="party-uncertain"

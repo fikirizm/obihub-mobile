@@ -47,6 +47,7 @@ import {
 import { EmptyState } from "../../src/components/EmptyState";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { returnBadge } from "../../src/recurring";
+import { dealerOrderBadge } from "../../src/dealer";
 import { PlatformLogo } from "../../src/components/PlatformLogo";
 import {
   AlertIcon,
@@ -667,7 +668,9 @@ export default function OrderDetail() {
           {/* Rozet başlık satırında müşteri adını daralttığı için kartın altında ayrı satırda gösterilir. */}
           <View style={styles.heroStatusRow}>
             <Text style={styles.heroStatusLabel}>Durum</Text>
-            <View style={styles.heroStatusBadge}>
+            <View style={[styles.heroStatusBadge, { flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }]}>
+              {/* B2B: bayinin web siparişi (dealer_customer_id). */}
+              {dealerOrderBadge(order) ? <StatusBadge label={dealerOrderBadge(order)!} kind="info" size="sm" /> : null}
               <StatusBadge label={displayOrderStatus(order, provider)} kind={kind} size="sm" />
             </View>
           </View>

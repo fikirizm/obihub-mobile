@@ -127,7 +127,8 @@ export type PartyCreateInput = {
   notes?: string;
 };
 
-export async function createParty(token: string, input: PartyCreateInput) {
+// extra: B2B bayi alanları (src/dealer.ts dealerPatch; yalnız değişenler).
+export async function createParty(token: string, input: PartyCreateInput, extra: Record<string, unknown> = {}) {
   const t = (v?: string) => (v || "").trim();
   const body = {
     contact_role: input.contact_role,
@@ -150,7 +151,7 @@ export async function createParty(token: string, input: PartyCreateInput) {
     notes: t(input.notes),
     contact_person: { name: "", email: "", phone: "", notes: "" },
   };
-  return request<Party>("/customers", { method: "POST", body: JSON.stringify(body) }, token);
+  return request<Party>("/customers", { method: "POST", body: JSON.stringify({ ...body, ...extra }) }, token);
 }
 
 // ---------------------------------------------------------------------------
@@ -243,7 +244,7 @@ export async function getParty(token: string, id: string) {
 }
 
 // PUT /customers/{id}: yalnız gönderilen alanlar güncellenir. Açılış bakiyesi mobilde düzenlenmez (cari bakiyesini değiştirir).
-export async function updateParty(token: string, id: string, input: Omit<PartyCreateInput, "opening_balance">) {
+export async function updateParty(token: string, id: string, input: Omit<PartyCreateInput, "opening_balance">, extra: Record<string, unknown> = {}) {
   const t = (v?: string) => (v || "").trim();
   const body = {
     contact_role: input.contact_role,
@@ -259,7 +260,7 @@ export async function updateParty(token: string, id: string, input: Omit<PartyCr
     iban: t(input.iban),
     notes: t(input.notes),
   };
-  return request<Party>(`/customers/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }, token);
+  return request<Party>(`/customers/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ ...body, ...extra }) }, token);
 }
 
 // Yumuşak silme: cari listeden kalkar, hareketleri korunur.
