@@ -49,4 +49,54 @@ t("sipariş: bayi siparişi rozeti", () => {
   assert.equal(m.dealerOrderBadge({ dealer_customer_id: "c1" }), "Bayi siparişi");
   assert.equal(m.dealerOrderBadge({ channel: "website" }), null);
 });
+// ---- Faz 2: Web Bayileri ----
+const APP = { id: "a1", status: "pending", member_id: "m1", member_email: "Bayi@Ornek.com", company_title: "Örnek Ltd.", tax_kind: "vkn", tax_number: "1234567890" };
+t("onay varsayılanı (güvenlik §5.3): üye kartı ya da e-postası birebir eşleşen kart; yoksa yeni cari", () => {
+  const sMember = [{ customer_id: "c1", match: "member", website_dealer_group_id: "g1" }, { customer_id: "c2", match: "tax_number", email: "x@y.test" }];
+  assert.deepEqual(m.defaultChoice(APP, sMember), { mode: "existing", customerId: "c1", groupId: "g1" });
+  const sEmail = [{ customer_id: "c2", match: "tax_number", email: "muh@ornek.com" }, { customer_id: "c3", match: "email", email: "bayi@ornek.com", website_dealer_group_id: null }];
+  assert.deepEqual(m.defaultChoice(APP, sEmail), { mode: "existing", customerId: "c3", groupId: "" });
+  assert.deepEqual(m.defaultChoice(APP, [{ customer_id: "c2", match: "tax_number", email: "muh@ornek.com" }]), { mode: "new", customerId: "", groupId: "" });
+  assert.equal(m.newAllowed(sMember), false);
+  assert.equal(m.newAllowed(sEmail), true);
+});
+t("öneri etiketi ve uyarılar: başka üyeye bağlı seçilemez; e-postası eşleşmeyen vergi no önerisi; grup farkı", () => {
+  assert.equal(m.suggestionLabel({ match: "member" }), "Bu üyenin mevcut bayi kartı");
+  assert.equal(m.suggestionLabel({ match: "tax_number" }), "Vergi numarası eşleşiyor");
+  assert.equal(m.suggestionLabel({ match: "email" }), "E-posta eşleşiyor");
+  assert.equal(m.suggestionLabel({ match: "tax_number", bound_to_other_member: true }), "Başka bir web üyesine bağlı");
+  assert.equal(m.choiceWarning(APP, { customer_id: "c2", match: "tax_number", email: "muh@ornek.com" }, ""), "Vergi numarası başvuranın beyanıdır; bu kartın e-postası başvuranın e-postasıyla eşleşmiyor. Kartın bu firmaya ait olduğundan emin olun.");
+  assert.equal(m.choiceWarning(APP, { customer_id: "c3", match: "email", email: "bayi@ornek.com", website_dealer_group_id: "g1" }, ""), "Bu kart şu an bir bayi grubunda. Grup seçmeden onaylarsanız kart gruptan çıkar.");
+  assert.equal(m.choiceWarning(APP, { customer_id: "c3", match: "email", email: "bayi@ornek.com", website_dealer_group_id: "g1" }, "g1"), null);
+});
+t("onay ve ret gövdeleri; gerekçede bağlantı yok", () => {
+  assert.deepEqual(m.approveBody({ mode: "existing", customerId: "c1", groupId: "g1" }), { group_id: "g1", customer: { mode: "existing", customer_id: "c1" } });
+  assert.deepEqual(m.approveBody({ mode: "new", customerId: "", groupId: "" }), { group_id: null, customer: { mode: "new" } });
+  assert.equal(m.rejectProblem("Bakınız www.ornek.com"), "Gerekçeye bağlantı eklenemez.");
+  assert.equal(m.rejectProblem("x".repeat(501)), "Gerekçe en çok 500 karakter olabilir.");
+  assert.equal(m.rejectProblem(" Belgeler eksik "), null);
+});
+t("davet gövdesi ve doğrulama", () => {
+  assert.equal(m.inviteProblem({ email: "kotu", mode: "new", name: "Ab" }), "Geçerli bir e-posta adresi girin.");
+  assert.equal(m.inviteProblem({ email: "a@b.co", mode: "new", name: "A" }), "Cari adı 2–200 karakter olmalı.");
+  assert.equal(m.inviteProblem({ email: "a@b.co", mode: "new", name: "Abc", taxKind: "vkn", taxNumber: "123" }), "Vergi kimlik numarasını kontrol edin.");
+  assert.equal(m.inviteProblem({ email: "a@b.co", mode: "existing", customerId: "" }), "Davet edilecek cari kartını seçin.");
+  assert.equal(m.inviteProblem({ email: "a@b.co", mode: "existing", customerId: "c1" }), null);
+  assert.deepEqual(m.inviteBody({ email: " A@B.co ", groupId: "g1", mode: "existing", customerId: "c1" }), { email: "a@b.co", group_id: "g1", customer: { mode: "existing", customer_id: "c1" } });
+  assert.deepEqual(m.inviteBody({ email: "a@b.co", groupId: "", mode: "new", name: " Örnek ", taxKind: "tckn", taxNumber: "10000000146", taxOffice: "", phone: "0532" }),
+    { email: "a@b.co", group_id: null, customer: { mode: "new", name: "Örnek", tax_kind: "tckn", tax_number: "10000000146", tax_office: "", phone: "0532" } });
+  assert.equal(m.inviteResultText({ created: false }), "Bu davet zaten bekliyor.");
+  assert.equal(m.inviteResultText({ created: true, linked: true }), "Üye doğrulanmış olduğu için bayi hesabı hemen açıldı.");
+  assert.equal(m.inviteResultText({ created: true, linked: false }), "Davet e-postası gönderildi.");
+});
+t("durum etiketleri ve özet", () => {
+  assert.deepEqual(m.inviteStatus("pending"), { label: "Bekliyor", kind: "warning" });
+  assert.deepEqual(m.inviteStatus("accepted"), { label: "Kabul edildi", kind: "success" });
+  assert.deepEqual(m.inviteStatus("zzz"), { label: "zzz", kind: "neutral" });
+  assert.deepEqual(m.cardStatus({ status: "suspended" }), { label: "Askıda", kind: "neutral" });
+  assert.deepEqual(m.cardStatus({ status: "active", priced: false }), { label: "Fiyat kaynağı yok", kind: "error" });
+  assert.deepEqual(m.cardStatus({ status: "active", priced: true }), { label: "Etkin", kind: "success" });
+  assert.equal(m.pendingBadge({ pending_applications: 3 }), 3);
+  assert.equal(m.pendingBadge(null), 0);
+});
 console.log(`${n} test geçti`);

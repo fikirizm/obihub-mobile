@@ -85,3 +85,140 @@ export function groupOptions(groups: unknown, currentId: string, currentName: st
 }
 
 export const dealerOrderBadge = (o: any): string | null => (o?.dealer_customer_id ? "Bayi siparişi" : null);
+
+// ---- Faz 2: Web Bayileri ekranı (sözleşme §5.1–§5.5) ----
+export type Suggestion = {
+  customer_id: string;
+  name?: string;
+  tax_no?: string;
+  email?: string;
+  match?: "member" | "tax_number" | "email" | string;
+  bound_to_other_member?: boolean;
+  website_dealer_group_id?: string | null;
+  website_dealer_group_name?: string | null;
+  price_list_name?: string | null;
+  price_list_currency?: string | null;
+};
+export type Choice = { mode: "existing" | "new"; customerId: string; groupId: string };
+
+const lower = (v: unknown) =>
+  String(v || "")
+    .trim()
+    .toLowerCase();
+
+// Güvenlik: vergi no beyandır; mevcut kart yalnız üyenin kartı (match: member) ya da e-postası birebir eşleşen kartsa ön seçilir.
+export function defaultChoice(app: any, suggestions: Suggestion[]): Choice {
+  const list = (Array.isArray(suggestions) ? suggestions : []).filter((x) => x && x.customer_id && !x.bound_to_other_member);
+  const mail = lower(app?.member_email);
+  const pick = list.find((x) => x.match === "member") || list.find((x) => mail && lower(x.email) === mail);
+  return pick
+    ? { mode: "existing", customerId: pick.customer_id, groupId: String(pick.website_dealer_group_id || "") }
+    : { mode: "new", customerId: "", groupId: "" };
+}
+// Üyenin mevcut bayi kartı varken "yeni cari" kapalı (seçilse 409 DEALER_MEMBER_TAKEN).
+export const newAllowed = (suggestions: Suggestion[]) => !(Array.isArray(suggestions) && suggestions.some((x) => x?.match === "member"));
+
+export function suggestionLabel(x: Suggestion): string {
+  if (x?.bound_to_other_member) return "Başka bir web üyesine bağlı";
+  if (x?.match === "member") return "Bu üyenin mevcut bayi kartı";
+  if (x?.match === "tax_number") return "Vergi numarası eşleşiyor";
+  if (x?.match === "email") return "E-posta eşleşiyor";
+  return "Öneri";
+}
+
+export function choiceWarning(app: any, sel: Suggestion | null | undefined, groupId: string): string | null {
+  if (!sel) return null;
+  if (sel.match === "tax_number" && lower(sel.email) !== lower(app?.member_email))
+    return "Vergi numarası başvuranın beyanıdır; bu kartın e-postası başvuranın e-postasıyla eşleşmiyor. Kartın bu firmaya ait olduğundan emin olun.";
+  const cur = String(sel.website_dealer_group_id || "");
+  if (cur && cur !== groupId)
+    return groupId
+      ? "Bu kart başka bir bayi grubunda; onayla seçtiğiniz gruba taşınır."
+      : "Bu kart şu an bir bayi grubunda. Grup seçmeden onaylarsanız kart gruptan çıkar.";
+  return null;
+}
+
+export function approveBody(c: Choice) {
+  return { group_id: c.groupId || null, customer: c.mode === "existing" ? { mode: "existing", customer_id: c.customerId } : { mode: "new" } };
+}
+export function rejectProblem(reason: string): string | null {
+  const r = String(reason || "").trim();
+  if (r.length > 500) return "Gerekçe en çok 500 karakter olabilir.";
+  if (/(https?:\/\/|www\.)/i.test(r)) return "Gerekçeye bağlantı eklenemez.";
+  return null;
+}
+
+const tcknValid = (v: string) => {
+  if (!/^[1-9]\d{10}$/.test(v)) return false;
+  const d = v.split("").map(Number);
+  const d10 = ((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10;
+  const t10 = (d10 + 10) % 10;
+  return t10 === d[9] && d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
+};
+export type InviteForm = {
+  email: string;
+  groupId?: string;
+  mode: "existing" | "new";
+  customerId?: string;
+  name?: string;
+  taxKind?: "vkn" | "tckn" | "";
+  taxNumber?: string;
+  taxOffice?: string;
+  phone?: string;
+};
+export function inviteProblem(f: InviteForm): string | null {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(f.email || "").trim())) return "Geçerli bir e-posta adresi girin.";
+  if (f.mode === "existing") return f.customerId ? null : "Davet edilecek cari kartını seçin.";
+  const n = String(f.name || "").trim();
+  if (n.length < 2 || n.length > 200) return "Cari adı 2–200 karakter olmalı.";
+  const tn = String(f.taxNumber || "").trim();
+  if (tn && f.taxKind === "vkn" && !/^\d{10}$/.test(tn)) return DEALER_TEXT.INVALID_TAX_NUMBER;
+  if (tn && f.taxKind === "tckn" && !tcknValid(tn)) return DEALER_TEXT.INVALID_TAX_NUMBER;
+  return null;
+}
+export function inviteBody(f: InviteForm) {
+  const base = {
+    email: String(f.email || "")
+      .trim()
+      .toLowerCase(),
+    group_id: f.groupId || null,
+  };
+  if (f.mode === "existing") return { ...base, customer: { mode: "existing", customer_id: f.customerId } };
+  const tn = String(f.taxNumber || "").trim();
+  return {
+    ...base,
+    customer: {
+      mode: "new",
+      name: String(f.name || "").trim(),
+      tax_kind: tn ? f.taxKind || null : null,
+      tax_number: tn,
+      tax_office: String(f.taxOffice || "").trim(),
+      phone: String(f.phone || "").trim(),
+    },
+  };
+}
+export function inviteResultText(r: any): string {
+  if (r?.created === false) return "Bu davet zaten bekliyor.";
+  if (r?.linked) return "Üye doğrulanmış olduğu için bayi hesabı hemen açıldı.";
+  return "Davet e-postası gönderildi.";
+}
+
+type Kind = "success" | "warning" | "error" | "info" | "neutral";
+const INVITE: Record<string, [string, Kind]> = {
+  pending: ["Bekliyor", "warning"],
+  accepted: ["Kabul edildi", "success"],
+  cancelled: ["İptal edildi", "neutral"],
+  expired: ["Süresi doldu", "neutral"],
+  failed: ["Başarısız", "error"],
+  preparing: ["Hazırlanıyor", "info"],
+};
+export const inviteStatus = (s: string) => {
+  const v = INVITE[String(s || "")];
+  return v ? { label: v[0], kind: v[1] } : { label: String(s || "-"), kind: "neutral" as Kind };
+};
+export function cardStatus(c: any): { label: string; kind: Kind } {
+  if (c?.status === "suspended") return { label: "Askıda", kind: "neutral" };
+  if (c?.priced === false) return { label: "Fiyat kaynağı yok", kind: "error" };
+  return { label: "Etkin", kind: "success" };
+}
+export const pendingBadge = (summary: any) => Math.max(0, Math.trunc(Number(summary?.pending_applications) || 0));

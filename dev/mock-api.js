@@ -1700,6 +1700,40 @@ http
       if (!party) return send(res, 404, { detail: "Müşteri bulunamadı" });
       party.archived = ca[2] === "archive"; console.log("WRITE ARCHIVE", path); return send(res, 200, { ok: true, archived: party.archived });
     }
+    // B2B faz 2: Web Bayileri (özet, başvurular, bayi kartları, davetler).
+    if (!state.b2b) state.b2b = {
+      apps: [{ id: "a1", status: "pending", member_id: "m1", member_email: "bayi@akdeniz.test", member_name: "Ayşe Kaya", company_title: "Akdeniz Bisiklet Ltd. Şti.", tax_kind: "vkn", tax_number: "1234567890", tax_office: "Kadıköy", contact_name: "Ayşe Kaya", phone: "05321234567", note: "Yıllık 200 bisiklet alımı planlıyoruz.", created_at: "2026-11-27T09:00:00Z",
+        suggestions: [{ customer_id: "c2", name: "Akdeniz Bisiklet", tax_no: "1234567890", email: "muhasebe@akdeniz.test", match: "tax_number", bound_to_other_member: false, price_list_id: "pl9", price_list_name: "Toptan +%5", price_list_currency: "TRY", website_dealer_group_id: null }] }],
+      cards: [{ customer_id: "c1", name: "Elif Kaya", tax_no: "11111111111", member_email: "elif@ornek.test", group_id: "g1", group_name: "Altın Bayiler", group_active: true, status: "active", priced: true },
+        { customer_id: "c3", name: "Kuzey Spor", member_email: "kuzey@spor.test", group_id: null, group_name: null, status: "suspended", priced: false }],
+      invites: [{ id: "i1", email: "yeni@bayi.test", group_id: "g1", group_name: "Altın Bayiler", customer_id: "c4", customer_name: "Yeni Bayi Ltd.", status: "pending", expires_at: "2026-12-12T10:00:00Z", created_at: "2026-11-28T10:00:00Z", resend_count: 0 }],
+    };
+    if (path === "/settings/website/dealers/summary")
+      return send(res, 200, { pending_applications: state.b2b.apps.filter((a) => a.status === "pending").length, pending_invites: state.b2b.invites.filter((i) => i.status === "pending").length, dealers: state.b2b.cards.length, groups: 2, can_manage_groups: true, can_manage_dealers: true, can_read_people: true, b2b_mode: "mixed", store_methods: ["paytr"] });
+    if (path === "/settings/website/dealers/applications") return send(res, 200, { items: state.b2b.apps.filter((a) => a.status === (url.searchParams.get("status") || "pending") || url.searchParams.get("status") === "all") });
+    let dm;
+    if ((dm = path.match(/^\/settings\/website\/dealers\/applications\/([^/]+)$/))) { const a = state.b2b.apps.find((x) => x.id === dm[1]); return a ? send(res, 200, a) : send(res, 404, { code: "DEALER_APPLICATION_NOT_FOUND", detail: "Başvuru bulunamadı." }); }
+    if (req.method === "POST" && (dm = path.match(/^\/settings\/website\/dealers\/applications\/([^/]+)\/(approve|reject)$/)))
+      return readBody((b) => {
+        const a = state.b2b.apps.find((x) => x.id === dm[1]);
+        if (!a) return send(res, 404, { code: "DEALER_APPLICATION_NOT_FOUND", detail: "Başvuru bulunamadı." });
+        if (a.status !== "pending") return send(res, 409, { code: "DEALER_APPLICATION_DECIDED", detail: "Bu başvuru zaten sonuçlandırıldı." });
+        console.log("WRITE dealer", dm[2], JSON.stringify(b));
+        if (dm[2] === "approve" && b.customer?.mode === "new" && !b.group_id) return send(res, 422, { code: "DEALER_PRICE_LIST_REQUIRED", detail: "Bayi için kartta fiyat listesi ya da fiyat kaynağı olan aktif bir bayi grubu seçilmeli." });
+        a.status = dm[2] === "approve" ? "approved" : "rejected";
+        if (a.status === "approved") state.b2b.cards.unshift({ customer_id: b.customer?.customer_id || "c9", name: a.company_title, member_email: a.member_email, group_id: b.group_id, group_name: b.group_id ? "Altın Bayiler" : null, status: "active", priced: true });
+        send(res, 200, { application: a });
+      });
+    if (path === "/settings/website/dealers/cards") return send(res, 200, { items: state.b2b.cards });
+    if (path === "/settings/website/dealers/invites" && req.method === "GET") return send(res, 200, { items: state.b2b.invites });
+    if (path === "/settings/website/dealers/invites" && req.method === "POST")
+      return readBody((b) => { console.log("WRITE dealer invite", JSON.stringify(b)); const iv = { id: "i" + (state.b2b.invites.length + 1), email: b.email, group_id: b.group_id, group_name: b.group_id ? "Altın Bayiler" : null, customer_name: b.customer?.name || "Cari", status: "pending", expires_at: "2026-12-12T10:00:00Z", created_at: new Date().toISOString(), resend_count: 0 }; state.b2b.invites.unshift(iv); send(res, 200, { invite: iv, created: true, linked: false }); });
+    if (req.method === "POST" && (dm = path.match(/^\/settings\/website\/dealers\/invites\/([^/]+)\/(cancel|resend)$/))) {
+      const iv = state.b2b.invites.find((x) => x.id === dm[1]);
+      if (!iv || iv.status !== "pending") return send(res, 409, { code: "DEALER_INVITE_NOT_PENDING", detail: "Bu davet artık beklemede değil." });
+      if (dm[2] === "resend") return send(res, 429, { code: "DEALER_INVITE_RESEND_TOO_SOON", detail: "Daveti yeniden göndermek için biraz bekleyin." });
+      iv.status = "cancelled"; console.log("WRITE dealer invite cancel", iv.id); return send(res, 200, { invite: iv });
+    }
     // B2B faz 1-2: web üyeleri ve bayi grupları.
     if (path === "/customers/website-members")
       return send(res, 200, { items: [{ id: "wm1", email: "elif@ornek.test", name: "Elif Kaya" }, { id: "wm2", email: "bayi@akdeniz.test", name: "Akdeniz Bisiklet" }] });
