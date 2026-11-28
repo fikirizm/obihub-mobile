@@ -9,6 +9,8 @@ import { request } from "../../src/api";
 import {
   capNotes,
   capsPath,
+  soonProviders,
+  withoutSoon,
   dayText,
   financeChannels,
   financeIssues,
@@ -34,7 +36,7 @@ import {
   type Range,
 } from "../../src/marketplace-finance";
 import { EmptyState } from "../../src/components/EmptyState";
-import { AlertIcon, InboxIcon } from "../../src/components/Icons";
+import { AlertIcon, ClockIcon, InboxIcon } from "../../src/components/Icons";
 import { OptionPicker } from "../../src/components/OptionPicker";
 import { FormSkeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
@@ -47,6 +49,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { Card } from "../../src/ui/ListRow";
 
+const registryPath = "/integrations/capabilities";
 const errText = (e: any, fb: string) => (typeof e?.message === "string" && e.message.trim()) || fb;
 
 export default function MarketplaceFinanceScreen() {
@@ -59,6 +62,7 @@ export default function MarketplaceFinanceScreen() {
   const [tab, setTab] = useState<string>("lines");
   const [recon, setRecon] = useState("");
   const [caps, setCaps] = useState<any[]>([]);
+  const [registry, setRegistry] = useState<any>(null);
   const [summary, setSummary] = useState<any>(null);
   const [summaryError, setSummaryError] = useState("");
   const [list, setList] = useState<{ items: any[]; page: number; totalPages: number; summary?: any; rules?: any } | null>(null);
@@ -83,12 +87,18 @@ export default function MarketplaceFinanceScreen() {
     request<any>(capsPath, { method: "GET" }, token)
       .then((r) => alive.current && setCaps(Array.isArray(r?.channels) ? r.channels : []))
       .catch(() => {});
+    // Yetenek kaydı (HB hakedişi "yakında" vb.); okunamazsa yalnız finans kanal satırına bakılır.
+    request<any>(registryPath, { method: "GET" }, token)
+      .then((r) => alive.current && setRegistry(r))
+      .catch(() => {});
   }, [token]);
   useEffect(loadCaps, [loadCaps]);
-  const unsupported = unsupportedOf(caps, provider);
+  const soon = soonProviders(caps, registry);
+  const unsupported = unsupportedOf(caps, provider, soon);
+  const blocked = Boolean(unsupported);
 
   useEffect(() => {
-    if (!token || unsupported) return;
+    if (!token || blocked) return;
     let on = true;
     setSummaryError("");
     request<any>(summaryPath(range, provider), { method: "GET" }, token)
@@ -98,7 +108,7 @@ export default function MarketplaceFinanceScreen() {
     return () => {
       on = false;
     };
-  }, [token, range, provider, nonce, unsupported]);
+  }, [token, range, provider, nonce, blocked]);
 
   const loadList = useCallback(
     async (page = 1) => {
@@ -122,10 +132,10 @@ export default function MarketplaceFinanceScreen() {
     [token, tab, range, provider, recon]
   );
   useEffect(() => {
-    if (unsupported) return;
+    if (blocked) return;
     setList(null);
     loadList(1);
-  }, [loadList, nonce, unsupported]);
+  }, [loadList, nonce, blocked]);
 
   const watch = useCallback(
     (jobId: string) => {
@@ -167,12 +177,13 @@ export default function MarketplaceFinanceScreen() {
     }
   };
 
-  const channels = financeChannels(caps);
-  const issues = financeIssues(caps);
-  const notes = provider ? [] : capNotes(caps);
+  const channels = financeChannels(caps, soon);
+  const issues = financeIssues(caps, soon);
+  const notes = provider ? [] : capNotes(caps, soon);
   const selectedPartial = caps.find((c) => c?.provider === provider && c?.status === "partial");
   const totals: any[] = Array.isArray(summary?.totals) ? summary.totals : [];
-  const payouts: any[] = Array.isArray(summary?.payouts) ? summary.payouts : [];
+  const payouts: any[] = withoutSoon(summary?.payouts, soon);
+  const rows: any[] = list ? withoutSoon(list.items, soon) : [];
 
   const Amounts = ({ rows, main, negative }: { rows: [string, string][]; main?: [string, string]; negative?: boolean }) => (
     <View style={styles.amounts}>
@@ -214,7 +225,7 @@ export default function MarketplaceFinanceScreen() {
     }
     if (list === null) return <FormSkeleton fields={3} label="Yükleniyor" />;
     if (listError) return <EmptyState icon={<AlertIcon size={30} color={colors.error} />} title={tab === "lines" ? "Hareketler yüklenemedi" : "Mutabakat yüklenemedi"} description={listError} actionLabel="Tekrar dene" onAction={() => loadList(1)} />;
-    if (!list.items.length)
+    if (!rows.length)
       return tab === "lines" ? (
         <EmptyState icon={<InboxIcon size={30} color={colors.textTertiary} />} title="Bu dönemde hakediş hareketi yok" description="Kayıtlar pazaryerinde teslimattan sonra oluşur. Yeni kayıtlar için Şimdi eşitle'ye dokunun." />
       ) : (
@@ -224,7 +235,7 @@ export default function MarketplaceFinanceScreen() {
           description="Mutabakat, pazaryeri hakediş kayıtlarını ObiHub'daki siparişlerle sipariş numarası üzerinden karşılaştırır."
         />
       );
-    return list.items.map((it, i) => {
+    return rows.map((it, i) => {
       const v = tab === "lines" ? lineView(it) : reconView(it);
       const lv = tab === "lines" ? (v as ReturnType<typeof lineView>) : null;
       return (
@@ -247,7 +258,7 @@ export default function MarketplaceFinanceScreen() {
       <StackHeader
         title="Hakedişler"
         subtitle={`${dayText(range.from)} – ${dayText(range.to)}`}
-        right={<Button testID="finance-sync" size="sm" variant="secondary" label={syncing ? "Eşitleniyor…" : "Şimdi eşitle"} busy={syncing} disabled={syncing || Boolean(unsupported)} onPress={sync} />}
+        right={blocked ? undefined : <Button testID="finance-sync" size="sm" variant="secondary" label={syncing ? "Eşitleniyor…" : "Şimdi eşitle"} busy={syncing} disabled={syncing} onPress={sync} />}
       />
       <ScrollView
         contentContainerStyle={{ paddingBottom: spacing.huge }}
@@ -290,7 +301,11 @@ export default function MarketplaceFinanceScreen() {
         </View>
 
         {unsupported ? (
-          <EmptyState icon={<AlertIcon size={30} color={colors.textTertiary} />} title={unsupported.title} description={unsupported.note} />
+          <EmptyState
+            icon={unsupported.soon ? <ClockIcon size={30} color={colors.primary} /> : <AlertIcon size={30} color={colors.textTertiary} />}
+            title={unsupported.title}
+            description={unsupported.note}
+          />
         ) : (
           <>
             <View style={[styles.block, { marginBottom: spacing.sm }]}>

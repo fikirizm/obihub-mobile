@@ -170,24 +170,46 @@ export function jobResult(job: any): { text: string; kind: "success" | "error" }
 }
 export const startText = (r: any) => (r?.job_id ? "" : String(r?.message || "Hakediş okunabilecek bağlı pazaryeri yok."));
 
+// "Yakında" kanallar (28 Kas: HB hakedişi bu yayında kapalı). Kural yetenek kaydından okunur, sabit kod yok:
+// GET /integrations/capabilities → items[].capabilities.finance ya da /marketplace-finance/capabilities kanal satırı;
+// açık işaret status "coming_soon" ya da coming_soon true. (implemented:false'tan çıkarım yapılmaz: kayıtta eski notlar var.)
+const isSoon = (c: any) => Boolean(c) && (c.status === "coming_soon" || c.coming_soon === true);
+export function soonProviders(financeCaps: any, registry: any): Set<string> {
+  const out = new Set<string>();
+  for (const c of Array.isArray(financeCaps) ? financeCaps : []) if (c?.provider && isSoon(c)) out.add(String(c.provider));
+  for (const it of Array.isArray(registry?.items) ? registry.items : []) if (it?.provider && isSoon(it?.capabilities?.finance)) out.add(String(it.provider));
+  return out;
+}
+export const soonText = (label: string) => `${label} hakediş özeti hazırlanıyor.`;
+export const withoutSoon = (rows: any, soon: Set<string>) => (Array.isArray(rows) ? rows : []).filter((r: any) => !soon.has(String(r?.provider || "")));
+const NONE = new Set<string>();
+
 const unsupportedLabel = (c: any) => (c?.status === "unsupported" ? "Pazaryeri API'si desteklemiyor" : "Henüz desteklenmiyor");
-export function financeChannels(caps: any[]) {
+export function financeChannels(caps: any[], soon: Set<string> = NONE) {
   const list = Array.isArray(caps) ? caps : [];
   const anyConnected = list.some((c) => c?.connected);
   return [
     { id: "", label: "Tüm kanallar" },
-    ...list.filter((c) => (anyConnected ? c?.connected : c?.enabled)).map((c) => ({ id: String(c.provider), label: c.enabled ? String(c.label) : `${c.label} — ${unsupportedLabel(c)}` })),
+    ...list
+      .filter((c) => (anyConnected ? c?.connected : c?.enabled || soon.has(c?.provider)))
+      .map((c) => ({ id: String(c.provider), label: soon.has(c.provider) ? `${c.label} — hazırlanıyor` : c.enabled ? String(c.label) : `${c.label} — ${unsupportedLabel(c)}` })),
   ];
 }
-export const financeIssues = (caps: any[]) => (Array.isArray(caps) ? caps : []).filter((c) => c?.connected && c?.enabled && c?.sync_error).map((c) => `${c.label}: ${c.sync_error}`);
-export function capNotes(caps: any[]) {
-  const list = Array.isArray(caps) ? caps : [];
+export const financeIssues = (caps: any[], soon: Set<string> = NONE) =>
+  (Array.isArray(caps) ? caps : []).filter((c) => c?.connected && c?.enabled && c?.sync_error && !soon.has(c.provider)).map((c) => `${c.label}: ${c.sync_error}`);
+export function capNotes(caps: any[], soon: Set<string> = NONE) {
+  const list = (Array.isArray(caps) ? caps : []).filter((c) => c?.connected);
   return [
-    ...list.filter((c) => c?.connected && c?.status === "partial").map((c) => `${c.label}: ${c.note || ""}`.trim()),
-    ...list.filter((c) => c?.connected && !c?.enabled).map((c) => `${c.label}: ${unsupportedLabel(c)}.${c.note ? ` ${c.note}` : ""}`),
+    ...list.filter((c) => soon.has(c.provider)).map((c) => soonText(String(c.label || providerLabel(c.provider)))),
+    ...list.filter((c) => !soon.has(c.provider) && c?.status === "partial").map((c) => `${c.label}: ${c.note || ""}`.trim()),
+    ...list.filter((c) => !soon.has(c.provider) && !c?.enabled).map((c) => `${c.label}: ${unsupportedLabel(c)}.${c.note ? ` ${c.note}` : ""}`),
   ];
 }
-export const unsupportedOf = (caps: any[], provider: string) => {
+export const unsupportedOf = (caps: any[], provider: string, soon: Set<string> = NONE): { title: string; note: string; soon?: boolean } | null => {
   const c = (Array.isArray(caps) ? caps : []).find((x) => x?.provider === provider);
+  if (provider && soon.has(provider)) {
+    const label = String(c?.label || providerLabel(provider));
+    return { title: `${label} hakediş özeti hazırlanıyor`, note: `${label} hakedişleri yakında burada görünecek.`, soon: true };
+  }
   return provider && c && !c.enabled ? { title: unsupportedLabel(c), note: String(c.note || "") } : null;
 };

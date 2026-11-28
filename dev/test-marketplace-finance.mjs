@@ -115,4 +115,40 @@ t("kanal notları: kısmi ve desteklenmeyen bağlı kanallar, eşitleme hatalar�
   assert.deepEqual(m.financeIssues(caps), ["Trendyol: Yetki yok."]);
   assert.deepEqual(m.financeChannels(caps).map((o) => o.label), ["Tüm kanallar", "Trendyol", "İdefix", "N11 — Pazaryeri API'si desteklemiyor"]);
 });
+
+// HB hakedişi "yakında" (28 Kas PM): kural yetenek kaydından okunur (GET /integrations/capabilities finance
+// ya da /marketplace-finance/capabilities); sabit kod yok. Açık işaret: status "coming_soon" ya da coming_soon true.
+t("yakında kanallar: iki kaynaktan da, yalnız açık işaretle", () => {
+  const reg = { items: [{ provider: "hepsiburada", label: "Hepsiburada", capabilities: { finance: { status: "coming_soon", implemented: false, note: "" } } },
+    { provider: "trendyol", label: "Trendyol", capabilities: { finance: { status: "supported", implemented: false, note: "ObiHub'da yok." } } }] };
+  assert.deepEqual([...m.soonProviders([], reg)], ["hepsiburada"]);
+  assert.deepEqual([...m.soonProviders([{ provider: "hepsiburada", coming_soon: true }], null)], ["hepsiburada"]);
+  assert.deepEqual([...m.soonProviders([{ provider: "idefix", status: "coming_soon" }], { items: [{ provider: "x", capabilities: { finance: { coming_soon: true } } }] })].sort(), ["idefix", "x"]);
+  assert.equal(m.soonProviders(null, null).size, 0);
+  assert.equal(m.soonText("Hepsiburada"), "Hepsiburada hakediş özeti hazırlanıyor.");
+});
+t("yakında kanal: seçenek etiketi, not; hata ve 'desteklenmiyor' notu çıkmaz", () => {
+  const caps = [{ provider: "trendyol", label: "Trendyol", enabled: true, connected: true },
+    { provider: "hepsiburada", label: "Hepsiburada", enabled: false, connected: true, status: "supported", sync_error: "Eski hata" }];
+  const soon = new Set(["hepsiburada"]);
+  assert.deepEqual(m.financeChannels(caps, soon).map((o) => o.label), ["Tüm kanallar", "Trendyol", "Hepsiburada — hazırlanıyor"]);
+  assert.deepEqual(m.capNotes(caps, soon), ["Hepsiburada hakediş özeti hazırlanıyor."]);
+  assert.deepEqual(m.financeIssues(caps, soon), []);
+  // Bağlı değilse de not çıkmaz; seçenekte de görünmez.
+  assert.deepEqual(m.capNotes([{ provider: "hepsiburada", label: "Hepsiburada", connected: false }], soon), []);
+});
+t("yakında kanal seçilince: tutar/eşitleme yok, bilgi görünümü", () => {
+  const caps = [{ provider: "hepsiburada", label: "Hepsiburada", enabled: true, connected: true }];
+  const soon = new Set(["hepsiburada"]);
+  assert.deepEqual(m.unsupportedOf(caps, "hepsiburada", soon), { title: "Hepsiburada hakediş özeti hazırlanıyor", note: "Hepsiburada hakedişleri yakında burada görünecek.", soon: true });
+  assert.equal(m.unsupportedOf(caps, "", soon), null);
+  assert.equal(m.unsupportedOf(caps, "hepsiburada", new Set()), null);
+  // Kayıtta olmayan kanal da yetenek kaydından bilinir.
+  assert.equal(m.unsupportedOf([], "hepsiburada", soon).soon, true);
+});
+t("yakında kanalın satırları listelerden süzülür", () => {
+  const soon = new Set(["hepsiburada"]);
+  assert.deepEqual(m.withoutSoon([{ provider: "trendyol" }, { provider: "hepsiburada" }], soon), [{ provider: "trendyol" }]);
+  assert.deepEqual(m.withoutSoon(null, soon), []);
+});
 console.log(`${n} test geçti`);

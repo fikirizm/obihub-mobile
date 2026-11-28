@@ -1607,9 +1607,14 @@ http
         return send(res, 200, { ...x });
       });
     }
+    // Yetenek kaydı (registry): HB hakedişi bu yayında "yakında" (28 Kas PM).
+    if (path === "/integrations/capabilities" && req.method === "GET")
+      return send(res, 200, { keys: [{ key: "finance", label: "Hakediş ve komisyon" }], items: [
+        { provider: "trendyol", label: "Trendyol", capabilities: { finance: { status: "supported", implemented: true, partial: false, note: "" } } },
+        { provider: "hepsiburada", label: "Hepsiburada", capabilities: { finance: { status: "coming_soon", implemented: false, partial: false, note: "Hakediş özeti hazırlanıyor." } } }] });
     if (path === "/marketplace-finance/capabilities" && req.method === "GET")
       return send(res, 200, { channels: [{ provider: "trendyol", label: "Trendyol", enabled: true, status: "supported", connected: true, sync_error: null, last_sync_at: "2026-11-28T08:00:00Z" },
-        { provider: "hepsiburada", label: "Hepsiburada", enabled: true, status: "supported", connected: true, sync_error: null },
+        { provider: "hepsiburada", label: "Hepsiburada", enabled: false, status: "supported", connected: true, sync_error: "Eski eşitleme hatası" },
         { provider: "idefix", label: "İdefix", enabled: true, status: "partial", note: "İdefix ödeme bilgisi vermiyor; kayıtlar ObiHub siparişinden türetilir.", connected: true, sync_error: null },
         { provider: "n11", label: "N11", enabled: false, status: "unsupported", note: "N11 hakediş servisi SOAP; henüz bağlı değil.", connected: true }] });
     if (path === "/marketplace-finance/summary" && req.method === "GET") {
