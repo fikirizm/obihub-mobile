@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { EdocProviderCard } from "../../src/components/EdocProviderCard";
+import { BizimHesapTransferCard } from "../../src/components/BizimHesapTransferCard";
+import { transferView } from "../../src/bizimhesap-transfer";
 import { edocErrorText, edocProviderView } from "../../src/edoc-provider";
 import { ClassChips } from "../../src/components/ClassChips";
 import { useClassNames } from "../../src/classification-store";
@@ -616,6 +618,22 @@ export default function LocalInvoiceDetailScreen() {
         {edocProviderView(inv) ? (
           <SafeAnimatedView entering={FadeInDown.delay(70).duration(380)}>
             <EdocProviderCard view={edocProviderView(inv)!} busy={busy} onRefresh={onCheckEdoc} onResend={onResendEdoc} />
+          </SafeAnimatedView>
+        ) : null}
+
+        {transferView(inv) ? (
+          <SafeAnimatedView entering={FadeInDown.delay(70).duration(380)}>
+            <BizimHesapTransferCard
+              view={transferView(inv)!}
+              token={token}
+              invoiceId={inv.id}
+              label={[inv.invoice_number || "Fatura", inv.customer_name].filter(Boolean).join(" · ")}
+              mayWrite={mayWrite}
+              onChanged={(msg) => {
+                toast(msg, "success");
+                load();
+              }}
+            />
           </SafeAnimatedView>
         ) : null}
 

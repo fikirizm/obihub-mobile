@@ -102,7 +102,7 @@ const TEXTS: Record<string, string> = {
   INVOICE_OFFICIALIZED: "Resmileşmiş fatura silinemez; iptal ya da iade oluşturun.",
   INVOICE_SENT_TO_PARASUT: "Fatura Paraşüt'e gönderilmiş; silinemez. İptal ya da iade oluşturun.",
   INVOICE_OFFICIALIZING: "Fatura şu an resmileştiriliyor; işlem bitince tekrar deneyin.",
-  INVOICE_OFFICIALIZE_UNCERTAIN: "Resmileştirme sonucu belirsiz; Paraşüt'te doğrulanana kadar fatura silinemez.",
+  INVOICE_OFFICIALIZE_UNCERTAIN: "Resmileştirme sonucu belirsiz; bağlı programda (Paraşüt ya da BizimHesap) doğrulanana kadar fatura silinemez.",
   QUOTE_CONVERTED_LOCKED: "Faturaya çevrilmiş teklif değiştirilemez.",
   INVOICE_NOT_EDITABLE: "Bu fatura artık düzenlenemez.",
   NOT_SHAREABLE: "Bu belge türü e-posta ile paylaşılmaz; yalnız satış faturası ve teklif paylaşılır.",

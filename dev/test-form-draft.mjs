@@ -53,4 +53,16 @@ t("firma/kullanıcı değişince başka kapsamın taslakları silinecek anahtarl
   assert.deepEqual(m.staleKeys(keys, null), ["obihub.taslak.v1:u1:u1:sales", "obihub.taslak.v1:u1:u2:sales", "obihub.taslak.v1:c9:u2:product"]);
 });
 
+t("BizimHesap geçişi: selected_company_id kalkınca aynı kullanıcının taslakları yeni kapsama taşınır (eski firm_id anahtardan çıkar)", () => {
+  const u = { id: "u1" };
+  const keys = ["obihub.taslak.v1:FIRM-SECRET:u1:sales", "obihub.taslak.v1:FIRM-SECRET:u1:product", "obihub.taslak.v1:FIRM-SECRET:u9:sales", "obihub.taslak.v1:u1:u1:product", "baska"];
+  assert.deepEqual(m.draftMigrations(keys, u), [["obihub.taslak.v1:FIRM-SECRET:u1:sales", "obihub.taslak.v1:u1:u1:sales"], ["obihub.taslak.v1:FIRM-SECRET:u1:product", null]]);
+  const mem = { id: "u2", owner_id: "u1", role: "member", email: "a@b.test" };
+  assert.deepEqual(m.draftMigrations(["obihub.taslak.v1:F:u2~a@b.test:sales"], mem), [["obihub.taslak.v1:F:u2~a@b.test:sales", "obihub.taslak.v1:u1:u2~a@b.test:sales"]]);
+});
+t("Paraşüt şirketi seçili kullanıcıda (company_id var) geçiş yapılmaz; kullanıcı yoksa yok", () => {
+  assert.deepEqual(m.draftMigrations(["obihub.taslak.v1:old:u1:sales"], { id: "u1", selected_company_id: "p2", company_id: "p2" }), []);
+  assert.deepEqual(m.draftMigrations(["obihub.taslak.v1:old:u1:sales"], null), []);
+});
+
 console.log(`\n${n} test geçti`);

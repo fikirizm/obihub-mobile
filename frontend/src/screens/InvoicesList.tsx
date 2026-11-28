@@ -33,6 +33,7 @@ export function InvoicesList({ source = "parasut" }: { source?: "parasut" | "biz
   const [isOffline, setIsOffline] = useState(false);
   const [totalOnServer, setTotalOnServer] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [unsupported, setUnsupported] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [selectedMonth, setSelectedMonth] = useState<string>(() => {
     const d = new Date();
@@ -52,6 +53,7 @@ export function InvoicesList({ source = "parasut" }: { source?: "parasut" | "biz
     }
     try {
       const res = await getAccountingInvoices(token, source);
+      setUnsupported("unsupported" in res && res.unsupported ? res.unsupported : null);
       const invoices = res.invoices;
       setList(invoices);
       setTotalOnServer(res.total);
@@ -147,6 +149,21 @@ export function InvoicesList({ source = "parasut" }: { source?: "parasut" | "biz
   const query = search.trim();
   const pendingCount = monthTotals.count - monthTotals.officialized;
   const officialRatio = monthTotals.count > 0 ? monthTotals.officialized / monthTotals.count : 0;
+
+  // BizimHesap Yayın B: BizimHesap fatura listesi vermez; ObiHub satış faturaları listesine yönlendirilir (web InvoicesPage gibi).
+  if (!loading && unsupported) {
+    return (
+      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.list} testID="invoices-screen">
+        <EmptyState
+          icon={<ReceiptIcon size={30} color={colors.primary} />}
+          title="Satış faturaları ObiHub'da"
+          description={unsupported}
+          actionLabel="Satış faturalarını aç"
+          onAction={() => router.replace("/local-invoices")}
+        />
+      </ScrollView>
+    );
+  }
 
   // İstek başarısız ve gösterilecek kayıt yok: sıfırlı özet ve "fatura yok" yerine hata gösterilir.
   if (!loading && loadError && list.length === 0) {

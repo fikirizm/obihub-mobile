@@ -74,3 +74,26 @@ export function formatDraftTime(at: number, now = Date.now()): string {
 export function staleKeys(keys: string[], keepPrefix: string | null): string[] {
   return keys.filter((k) => k.startsWith(DRAFT_PREFIX) && !(keepPrefix && k.startsWith(keepPrefix)));
 }
+
+// BizimHesap Yayın A (28 Kas 2026): BizimHesap firmasında /auth/me artık selected_company_id / company_id döndürmüyor (firm_id sırdır).
+// Kapsam bir kez değişir; aynı kullanıcının (aynı `who`) eski kapsamdaki taslakları silinmeden yeni kapsama taşınır — eski anahtardaki
+// firm_id de böylece dosya adından çıkar. Yalnız şirket kimliği olmayan kullanıcıda (Paraşüt şirket değişimi taşınmaz, silinir).
+// Dönüş: [eski, yeni] çiftleri; hedefte zaten taslak varsa yeni = null (eski yalnız silinir).
+export function draftMigrations(keys: string[], user: UserLike): [string, string | null][] {
+  const dest = tenantPrefix(user);
+  if (!dest || user?.selected_company_id || user?.company_id) return [];
+  const who = `:${whoOf(user)}:`;
+  const have = new Set(keys);
+  const out: [string, string | null][] = [];
+  for (const k of keys) {
+    if (!k.startsWith(DRAFT_PREFIX) || k.startsWith(dest)) continue;
+    const rest = k.slice(DRAFT_PREFIX.length);
+    const at = rest.indexOf(who);
+    if (at <= 0 || rest.slice(0, at).includes(":")) continue;
+    const kind = rest.slice(at + who.length);
+    if (!kind) continue;
+    const to = `${dest}${kind}`;
+    out.push([k, have.has(to) ? null : to]);
+  }
+  return out;
+}

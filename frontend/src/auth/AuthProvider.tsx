@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { clearDrafts } from "../draft-store";
+import { clearDrafts, migrateDrafts } from "../draft-store";
 import { tenantPrefix } from "../form-draft";
 import { clearClassificationCache } from "../classification-store";
 import { setAppBadge } from "../notifications/badge";
@@ -450,9 +450,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // KABUK-2: firma ya da kullanıcı değişince (başka hesapla giriş) önceki kapsamın taslakları silinir.
+  // BizimHesap firmasında kapsam bir kez değişir (selected_company_id kalktı): aynı kullanıcının taslakları önce taşınır, sonra temizlenir.
   const draftScope = tenantPrefix(user as any);
+  const draftUser = useRef(user);
+  draftUser.current = user;
   useEffect(() => {
-    if (draftScope) clearDrafts(draftScope).catch(() => {});
+    if (draftScope)
+      migrateDrafts(draftUser.current as any)
+        .catch(() => {})
+        .then(() => clearDrafts(draftScope))
+        .catch(() => {});
     // Kategori/etiket adları firmaya özeldir: kapsam değişince (çıkış dahil) önbellek temizlenir.
     clearClassificationCache();
   }, [draftScope]);

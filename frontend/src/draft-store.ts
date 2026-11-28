@@ -2,7 +2,7 @@
 // localStorage. Her erişim try/catch içinde: depolama yoksa form taslaksız çalışır. Kurallar: src/form-draft.ts.
 import { Platform } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
-import { DRAFT_PREFIX, staleKeys } from "./form-draft";
+import { DRAFT_PREFIX, draftMigrations, staleKeys } from "./form-draft";
 
 const web = Platform.OS === "web";
 const dir = `${FileSystem.documentDirectory ?? ""}obihub_drafts/`;
@@ -75,4 +75,17 @@ export async function clearDrafts(keepPrefix: string | null = null): Promise<voi
   if (!keepPrefix) epoch += 1;
   const keys = staleKeys(await allKeys(), keepPrefix);
   await Promise.all(keys.map(removeDraft));
+}
+
+// BizimHesap Yayın A: kapsam (selected_company_id kalktığı için) bir kez değişir; aynı kullanıcının taslakları silinmeden taşınır.
+// Taşıma bitmeden clearDrafts çağrılmamalı (çağıran sırayla bekler).
+export async function migrateDrafts(user: Parameters<typeof draftMigrations>[1]): Promise<void> {
+  const moves = draftMigrations(await allKeys(), user);
+  for (const [from, to] of moves) {
+    if (to) {
+      const text = await readDraftText(from);
+      if (text != null && !(await writeDraftText(to, text))) continue;
+    }
+    await removeDraft(from);
+  }
 }

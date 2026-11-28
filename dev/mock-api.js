@@ -373,7 +373,7 @@ http
     }
     if (url.pathname === "/__mode") {
       for (const k in remembered) delete remembered[k];
-      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
+      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
       return send(res, 200, state);
     }
     console.log(req.method, path, JSON.stringify(state));
@@ -708,6 +708,9 @@ http
       { id: "i3", name: "Hepsiburada", provider: "hepsiburada", kind: "marketplace", status: "success", auto_sync_status: "auth_failed", last_sync_error_kind: "auth" },
       { id: "i4", name: "Amazon TR", provider: "amazon", kind: "marketplace", status: "success", stock_push_block: amazonBlock() },
     ]);
+    // BizimHesap Yayın B: fatura listesi yok, dürüst supported:false.
+    if (path === "/bizimhesap/invoices")
+      return send(res, 200, { invoices: [], total: 0, page: 1, per_page: 100, supported: false, message: "BizimHesap fatura listesini dışarıya vermiyor. BizimHesap'a aktarılan faturalarınız dahil satış faturalarınızı ObiHub'daki Satış Faturaları listesinde görebilirsiniz." });
     if (path === "/parasut/invoices")
       return send(res, 200, { invoices: Array.from({ length: 6 }, (_, i) => ({
         id: `inv${i}`, invoice_no: `OBI2026${String(100 + i)}`, issue_date: new Date(Date.now() - i * 86400000).toISOString().slice(0, 10),
@@ -2085,6 +2088,25 @@ http
     let lcm;
     // 25 Kas EDM: başarısız gönderimin yeniden gönderimi (aynı resmî numara, yeni ETTN; sonuç sorgulanana kadar edoc_resend_ettn).
     let rsm;
+    // BizimHesap Yayın A (/__mode?bh=1): li4 aktarımı sonucu belirsiz; bizimhesap-resolve oluştu/oluşmadı.
+    if (state.bh && state.bh !== "0" && !state.bhSeeded) {
+      state.bhSeeded = true;
+      const li4 = localInvoices.find((x) => x.id === "li4");
+      Object.assign(li4, { bizimhesap_state: "uncertain", bizimhesap_error: "TIMEOUT", officialize_lock: { provider: "bizimhesap", phase: "creating", at: "2026-11-28T08:00:00Z" } });
+    }
+    let bhm;
+    if (req.method === "POST" && (bhm = path.match(/^\/local-invoices\/([^/]+)\/bizimhesap-resolve$/)))
+      return readBody((b) => {
+        const inv = localInvoices.find((x) => x.id === bhm[1]);
+        if (!inv) return send(res, 404, { detail: "Fatura bulunamadı" });
+        if (inv.bizimhesap_state !== "uncertain") return send(res, 409, { code: "BIZIMHESAP_NOT_UNCERTAIN", detail: "Bu faturanın BizimHesap aktarımı belirsiz durumda değil; işaretlenecek bir şey yok." });
+        if (b.guid && !/^[A-Za-z0-9_-]{1,128}$/.test(b.guid)) return send(res, 400, { code: "BIZIMHESAP_GUID_INVALID", detail: "BizimHesap fatura kimliği geçersiz: yalnız harf, rakam, - ve _ (en çok 128 karakter)." });
+        console.log("WRITE bizimhesap-resolve", inv.id, JSON.stringify(b));
+        delete inv.officialize_lock; delete inv.bizimhesap_error;
+        if (b.outcome === "created") Object.assign(inv, { bizimhesap_state: "transferred", bizimhesap_invoice_guid: b.guid || null, bizimhesap_transferred_at: new Date().toISOString(), bizimhesap_verified_manually: true, bizimhesap_invoice_url: "https://bizimhesap.com/web/fatura" });
+        else delete inv.bizimhesap_state;
+        send(res, 200, { ok: true, state: b.outcome === "created" ? "transferred" : "not_transferred", bizimhesap_invoice_guid: b.guid || null, message: b.outcome === "created" ? "BizimHesap'a aktarıldı olarak işaretlendi." : "BizimHesap'ta oluşmadı olarak işaretlendi; faturayı yeniden gönderebilirsiniz." });
+      });
     if (req.method === "POST" && (rsm = path.match(/^\/local-invoices\/([^/]+)\/edoc-resend$/))) {
       const inv = localInvoices.find((x) => x.id === rsm[1]);
       if (!inv || inv.edoc_provider !== "edm_efatura") return send(res, 404, { detail: "Fatura bulunamadı" });

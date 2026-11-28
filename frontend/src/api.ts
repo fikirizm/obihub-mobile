@@ -988,9 +988,16 @@ export async function getAccountingInvoices(token: string, source: "parasut" | "
       rows: (Array.isArray(payload?.invoices) ? payload.invoices : []) as Invoice[],
       total: Number(payload?.total ?? 0),
       remote: String(payload?.source || "").startsWith("remote:"),
+      unsupported:
+        payload?.supported === false
+          ? String(payload?.message || "").trim() ||
+            "BizimHesap fatura listesini dışarıya vermiyor. BizimHesap'a aktarılan faturalarınız dahil satış faturalarınızı ObiHub'daki Satış Faturaları listesinde görebilirsiniz."
+          : null,
     };
   };
   const first = await fetchPage(1);
+  // BizimHesap Yayın B: BizimHesap fatura listesi vermez; sunucu `supported:false` + Türkçe yönlendirme döndürür (sahte liste yok).
+  if (first.unsupported) return { invoices: [] as Invoice[], total: 0, unsupported: first.unsupported };
   const invoices = [...first.rows];
   const total = Math.max(first.total, invoices.length);
   const seen = new Set(invoices.map((i) => String(i.id)));
@@ -999,7 +1006,7 @@ export async function getAccountingInvoices(token: string, source: "parasut" | "
     // Dörderli gruplar hâlinde paralel çekilir.
     const pages = [page, page + 1, page + 2, page + 3].filter((p) => (p - 1) * perPage < Math.min(total, max));
     if (pages.length === 0) break;
-    const batch = await Promise.all(pages.map((p) => fetchPage(p).catch(() => ({ rows: [] as Invoice[], total: 0, remote: false }))));
+    const batch = await Promise.all(pages.map((p) => fetchPage(p).catch(() => ({ rows: [] as Invoice[], total: 0, remote: false, unsupported: null }))));
     let added = 0;
     batch.forEach((b) =>
       b.rows.forEach((r) => {
