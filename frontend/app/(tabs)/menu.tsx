@@ -262,7 +262,7 @@ export default function MenuScreen() {
         </Card>
 
         <Text style={[type.caption, { color: colors.textTertiary, textAlign: "center", marginTop: spacing.xl, paddingHorizontal: spacing.xl }]}>
-          Entegrasyon kurulumu ve paket işlemleri web panelinden yapılır.
+          Entegrasyon kurulumu web panelinden yapılır.
         </Text>
       </ScrollView>
     </View>

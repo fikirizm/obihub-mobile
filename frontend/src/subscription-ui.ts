@@ -1,12 +1,11 @@
 // Abonelik ekranı kuralları (saf modül; birim testi dev/test-subscription-ui.mjs).
 // PM 13 Kas 2026: yenileme dönemi bitişe 14 gün kala açılır. Mobilde ödeme alınmaz; App Store kuralı gereği
-// ödeme bağlantısı ya da fiyat çağrısı YOK, yalnız bilgi metni.
+// ödeme bağlantısı ya da fiyat çağrısı YOK, yalnız bilgi metni. PM 28 Kas: alan adı ya da web'e yönlendiren cümle de yok (3.1.1/3.1.3).
 // Sözleşme (docs/mobil-oturum-icin-notlar.md): GET /billing/trial-status → renewal {kind, phase, can_renew, window_days,
 // days_left, expires_at}; usage / limits {products, orders_monthly, integrations}. renewal yoksa (eski sunucu) expires_at'ten.
 
 export const RENEWAL_WINDOW_DAYS = 14;
 const DAY = 86400000;
-const WEB_TEXT = "Yenilemeyi app.obihub.app üzerinden yapabilirsiniz.";
 
 export type RenewalNotice = { title: string; body: string; tone: "info" | "warning" | "error" };
 
@@ -16,11 +15,11 @@ type Status = { expires_at?: string | null; subscription_status?: string | null;
 function windowNotice(trial: boolean, days: number, endsToday: boolean): RenewalNotice {
   const who = trial ? "Deneme sürenizin" : "Aboneliğinizin";
   const when = endsToday ? `${trial ? "Deneme süreniz" : "Aboneliğiniz"} bugün sona eriyor.` : `${who} bitmesine ${days} gün kaldı.`;
-  return { title: trial ? "Deneme süreniz bitiyor" : "Yenileme dönemi açıldı", body: `${when} ${WEB_TEXT}`, tone: days <= 3 ? "warning" : "info" };
+  return { title: trial ? "Deneme süreniz bitiyor" : "Yenileme dönemi açıldı", body: when, tone: days <= 3 ? "warning" : "info" };
 }
 
 function expiredNotice(trial: boolean): RenewalNotice {
-  return { title: trial ? "Deneme süreniz doldu" : "Aboneliğinizin süresi doldu", body: WEB_TEXT, tone: "error" };
+  return { title: trial ? "Deneme süreniz doldu" : "Aboneliğinizin süresi doldu", body: trial ? "Deneme süreniz sona erdi." : "Abonelik süreniz sona erdi.", tone: "error" };
 }
 
 export function renewalNotice(s: Status, now = Date.now()): RenewalNotice | null {

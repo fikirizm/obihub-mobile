@@ -2,6 +2,7 @@
 // GET /public/plans → packages (ya da plans) [{key, name, badge, description, features[{label, included}], limits{…}, sort_order, visible}].
 // Anahtarlar starter · plus · pro · premium (kurumsal listede yok); eski growth → pro, enterprise → premium.
 // App Store: uygulama içinde satın alma, fiyat ya da ödeme yönlendirmesi YOK (PM 13 Kas kuralı); fiyat ve kurucu sayacı okunmaz.
+// PM 28 Kas: alan adı, bağlantı ya da "web'den yönetin" cümlesi de yok.
 
 export function normalizePlanKey(plan: unknown): string {
   const p = String(plan || "")
@@ -67,5 +68,3 @@ export function plansView(resp: any, currentPlan: unknown): PlanCard[] {
       };
     });
 }
-
-export const MANAGE_TEXT = "Paket değişikliği ve ödemeler obihub.app üzerinden yönetilir.";

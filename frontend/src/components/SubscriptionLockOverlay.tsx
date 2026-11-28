@@ -9,7 +9,7 @@ import { ClockIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
 
 // Aboneliği kilitli hesapta her veri çağrısı 403 döner. Boş ekranlar yerine nedenini gösterir.
-// Abonelik işlemleri web panelden yapılır; uygulama içinde satın alma sunulmaz.
+// Uygulama içinde satın alma sunulmaz; dışarı yönlendiren cümle de yok (App Store 3.1.1/3.1.3, PM 28 Kas).
 export function SubscriptionLockOverlay() {
   const { token, subscriptionLock, retrySubscription, logout } = useAuth();
   const { colors, shadows } = useTheme();
@@ -50,9 +50,6 @@ export function SubscriptionLockOverlay() {
           Abonelik erişimi kapalı
         </Text>
         <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
-        <Text style={[styles.hint, { color: colors.textTertiary }]}>
-          Aboneliğinizi ObiHub web panelinden yönetebilirsiniz.
-        </Text>
 
         <PressableScale
           testID="subscription-lock-retry"

@@ -27,7 +27,7 @@ t("bitişe 14 günden fazla varsa bilgi yok", () => {
 t("14 gün ve altı: kalan gün + web'den yenileme bilgisi", () => {
   const r = m.renewalNotice({ expires_at: new Date(NOW + 14 * day).toISOString(), subscription_status: "active" }, NOW);
   assert.equal(r.title, "Yenileme dönemi açıldı");
-  assert.equal(r.body, "Aboneliğinizin bitmesine 14 gün kaldı. Yenilemeyi app.obihub.app üzerinden yapabilirsiniz.");
+  assert.equal(r.body, "Aboneliğinizin bitmesine 14 gün kaldı.");
   assert.equal(r.tone, "info");
   const r2 = m.renewalNotice({ expires_at: new Date(NOW + 2 * day + 3600000).toISOString(), subscription_status: "trial" }, NOW);
   assert.match(r2.body, /3 gün kaldı/);
@@ -38,7 +38,7 @@ t("14 gün ve altı: kalan gün + web'den yenileme bilgisi", () => {
 t("süresi dolmuş: uyarı, yine yalnız bilgi", () => {
   const r = m.renewalNotice({ expires_at: new Date(NOW - day).toISOString(), subscription_status: "expired" }, NOW);
   assert.equal(r.title, "Aboneliğinizin süresi doldu");
-  assert.equal(r.body, "Yenilemeyi app.obihub.app üzerinden yapabilirsiniz.");
+  assert.equal(r.body, "Abonelik süreniz sona erdi.");
   assert.equal(r.tone, "error");
 });
 t("metinde ödeme bağlantısı, fiyat ya da satın alma çağrısı yok", () => {
@@ -59,7 +59,7 @@ const R = (renewal, extra = {}) => ({ subscription_status: "active", expires_at:
 t("renewal varsa phase'e göre: window → göster (days_left sunucudan), none → gizle, suspended → gösterme", () => {
   const w = m.renewalNotice(R({ kind: "subscription", phase: "window", days_left: 9, window_days: 14 }), NOW);
   assert.equal(w.title, "Yenileme dönemi açıldı");
-  assert.equal(w.body, "Aboneliğinizin bitmesine 9 gün kaldı. Yenilemeyi app.obihub.app üzerinden yapabilirsiniz.");
+  assert.equal(w.body, "Aboneliğinizin bitmesine 9 gün kaldı.");
   assert.equal(w.tone, "info");
   assert.equal(m.renewalNotice(R({ kind: "subscription", phase: "window", days_left: 2 }), NOW).tone, "warning");
   assert.match(m.renewalNotice(R({ kind: "subscription", phase: "window", days_left: 0 }), NOW).body, /bugün sona eriyor/);
@@ -68,12 +68,12 @@ t("renewal varsa phase'e göre: window → göster (days_left sunucudan), none �
 });
 t("renewal expired → kırmızı; deneme hesabında metin denemeye göre", () => {
   const e = m.renewalNotice(R({ kind: "subscription", phase: "expired", days_left: 0 }), NOW);
-  assert.deepEqual([e.title, e.body, e.tone], ["Aboneliğinizin süresi doldu", "Yenilemeyi app.obihub.app üzerinden yapabilirsiniz.", "error"]);
+  assert.deepEqual([e.title, e.body, e.tone], ["Aboneliğinizin süresi doldu", "Abonelik süreniz sona erdi.", "error"]);
   const te = m.renewalNotice(R({ kind: "trial", phase: "expired", days_left: 0 }), NOW);
   assert.equal(te.title, "Deneme süreniz doldu");
   const tw = m.renewalNotice(R({ kind: "trial", phase: "window", days_left: 4 }), NOW);
   assert.equal(tw.title, "Deneme süreniz bitiyor");
-  assert.match(tw.body, /^Deneme sürenizin bitmesine 4 gün kaldı\. Yenilemeyi app\.obihub\.app/);
+  assert.match(tw.body, /^Deneme sürenizin bitmesine 4 gün kaldı\.$/);
 });
 t("renewal'da da ödeme bağlantısı / fiyat yok", () => {
   for (const r of [{ kind: "subscription", phase: "window", days_left: 5, can_renew: true }, { kind: "trial", phase: "expired", days_left: 0, can_renew: true }]) {
@@ -123,5 +123,11 @@ t("sonraki dönem paketi: ödenmemiş / ödenmiş metni, limit fazlası satırla
 t("planName: enterprise → Premium (paket-yapisi 28 Kas)", () => {
   assert.equal(m.planName("enterprise"), "Premium");
   assert.equal(m.planName("plus"), "Plus");
+});
+t("App Store 3.1.1/3.1.3 (PM 28 Kas): bildirim metinlerinde alan adı ya da web'e yönlendirme yok", () => {
+  const all = [m.renewalNotice({ renewal: { kind: "trial", phase: "window", days_left: 2 } }), m.renewalNotice({ renewal: { kind: "trial", phase: "expired" } }),
+    m.renewalNotice({ renewal: { kind: "subscription", phase: "window", days_left: 0 } })].map((x) => x.title + " " + x.body).join(" ");
+  assert.doesNotMatch(all, /obihub\.app|web|üzerinden/i);
+  assert.equal(m.renewalNotice({ renewal: { kind: "trial", phase: "expired" } }).body, "Deneme süreniz sona erdi.");
 });
 console.log(`\n${n} test geçti`);

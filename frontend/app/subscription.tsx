@@ -3,7 +3,7 @@ import { FormSkeleton } from "../src/components/Skeleton";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../src/auth/AuthProvider";
 import { getPublicPlans, getTrialStatus, getUsageSummary } from "../src/api";
-import { MANAGE_TEXT, plansView, type PlanCard } from "../src/plans-ui";
+import { plansView, type PlanCard } from "../src/plans-ui";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../src/theme/tokens";
 import { formatDate } from "../src/utils";
@@ -15,7 +15,7 @@ import type { TrialStatus, UsageSummary } from "../src/types";
 
 const STATUS_LABELS: Record<string, string> = { active: "Etkin", trial: "Deneme", expired: "Süresi doldu", suspended: "Duraklatıldı", cancelled: "İptal edildi" };
 
-// Abonelik yalnızca görüntülenir; satın alma ve paket değişikliği web panelinden yapılır.
+// Abonelik yalnızca görüntülenir; uygulama içinde satın alma, fiyat ya da dışarı yönlendiren cümle yok (App Store 3.1.1/3.1.3).
 export default function SubscriptionScreen() {
   const { token } = useAuth();
   const { colors } = useTheme();
@@ -182,7 +182,6 @@ export default function SubscriptionScreen() {
             </>
           ) : null}
 
-          <Text style={[type.caption, { color: colors.textTertiary, marginHorizontal: spacing.lg, marginTop: spacing.md }]}>{MANAGE_TEXT}</Text>
         </ScrollView>
       )}
     </View>

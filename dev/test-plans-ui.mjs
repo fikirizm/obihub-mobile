@@ -53,7 +53,7 @@ t("dizi adı plans da kabul; boş / bozuk yanıt", () => {
   assert.deepEqual(m.plansView(null, "pro"), []);
   assert.deepEqual(m.plansView({ packages: "x" }, "pro"), []);
 });
-t("bilgi metni (App Store: satın alma yok)", () => {
-  assert.equal(m.MANAGE_TEXT, "Paket değişikliği ve ödemeler obihub.app üzerinden yönetilir.");
+t("yönlendiren not yok (PM 28 Kas: App Store 3.1.1/3.1.3)", () => {
+  assert.equal("MANAGE_TEXT" in m, false);
 });
 console.log(`${n} test geçti`);
