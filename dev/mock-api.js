@@ -373,7 +373,7 @@ http
     }
     if (url.pathname === "/__mode") {
       for (const k in remembered) delete remembered[k];
-      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
+      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
       return send(res, 200, state);
     }
     console.log(req.method, path, JSON.stringify(state));
@@ -1709,7 +1709,7 @@ http
       invites: [{ id: "i1", email: "yeni@bayi.test", group_id: "g1", group_name: "Altın Bayiler", customer_id: "c4", customer_name: "Yeni Bayi Ltd.", status: "pending", expires_at: "2026-12-12T10:00:00Z", created_at: "2026-11-28T10:00:00Z", resend_count: 0 }],
     };
     if (path === "/settings/website/dealers/summary")
-      return send(res, 200, { pending_applications: state.b2b.apps.filter((a) => a.status === "pending").length, pending_invites: state.b2b.invites.filter((i) => i.status === "pending").length, dealers: state.b2b.cards.length, groups: 2, can_manage_groups: true, can_manage_dealers: true, can_read_people: true, b2b_mode: "mixed", store_methods: ["paytr"] });
+      return send(res, 200, { pending_applications: state.b2b.apps.filter((a) => a.status === "pending").length, pending_invites: state.b2b.invites.filter((i) => i.status === "pending").length, dealers: state.b2b.cards.length, groups: 2, can_manage_groups: true, can_manage_dealers: true, can_read_people: true, b2b_mode: state.b2bMode || "mixed", store_methods: ["paytr"] });
     if (path === "/settings/website/dealers/applications") return send(res, 200, { items: state.b2b.apps.filter((a) => a.status === (url.searchParams.get("status") || "pending") || url.searchParams.get("status") === "all") });
     let dm;
     if ((dm = path.match(/^\/settings\/website\/dealers\/applications\/([^/]+)$/))) { const a = state.b2b.apps.find((x) => x.id === dm[1]); return a ? send(res, 200, a) : send(res, 404, { code: "DEALER_APPLICATION_NOT_FOUND", detail: "Başvuru bulunamadı." }); }

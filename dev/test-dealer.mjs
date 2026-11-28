@@ -99,4 +99,14 @@ t("durum etiketleri ve özet", () => {
   assert.equal(m.pendingBadge({ pending_applications: 3 }), 3);
   assert.equal(m.pendingBadge(null), 0);
 });
+t("menü görünürlüğü (kullanıcı kararı 28 Kas: yalnız B2B özelliği olan firmada): b2b_mode off değil ya da plan_features.b2b_enabled; okunamazsa gizli", () => {
+  assert.equal(m.dealersMenuVisible({ b2b_mode: "mixed" }, null), true);
+  assert.equal(m.dealersMenuVisible({ b2b_mode: "dealers_only" }, null), true);
+  assert.equal(m.dealersMenuVisible({ b2b_mode: "off" }, null), false);
+  assert.equal(m.dealersMenuVisible({ b2b_mode: "off" }, { b2b_enabled: true }), true);
+  assert.equal(m.dealersMenuVisible({ b2b_mode: "off" }, { b2b_enabled: false }), false);
+  assert.equal(m.dealersMenuVisible(null, { b2b_enabled: true }), false);
+  assert.equal(m.dealersMenuVisible({}, null), false);
+  assert.equal(m.dealersMenuVisible(null, null), false);
+});
 console.log(`${n} test geçti`);

@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
-import { request } from "../../src/api";
+import { getTrialStatus, request } from "../../src/api";
+import { dealersMenuVisible, pendingBadge } from "../../src/dealer";
 import { hepsiJetVisible } from "../../src/hepsijet-ui";
 import { useNotifications } from "../../src/notifications/store";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, type } from "../../src/theme/tokens";
-import { BellIcon, ChartIcon, LogoutIcon, MailIcon, PackageIcon, PhoneIcon, RefreshIcon, SettingsIcon, SparkleIcon, TruckIcon, WalletIcon } from "../../src/components/Icons";
+import { BellIcon, ChartIcon, UserIcon, LogoutIcon, MailIcon, PackageIcon, PhoneIcon, RefreshIcon, SettingsIcon, SparkleIcon, TruckIcon, WalletIcon } from "../../src/components/Icons";
 import { canAccess, canManage, canSeeReceipts, canSell } from "../../src/auth/permissions";
 import { TabHeader } from "../../src/ui/Header";
 import { useFeedback } from "../../src/ui/Feedback";
@@ -45,6 +46,25 @@ export default function MenuScreen() {
         alive = false;
       };
     }, [token])
+  );
+  // Web Bayileri (kullanıcı kararı 28 Kas): yalnız B2B özelliği olan firmada (src/dealer dealersMenuVisible); okunamazsa gizli.
+  // Bekleyen başvuru sayısı rozet. Okuma yetkisi customers.* ya da settings.* (sunucu K19 ile aynı).
+  const [dealers, setDealers] = useState<{ visible: boolean; pending: number }>({ visible: false, pending: 0 });
+  const canDealers = canAccess(user, "customers") || canAccess(user, "settings");
+  useFocusEffect(
+    useCallback(() => {
+      if (!token || !canDealers) return setDealers({ visible: false, pending: 0 });
+      let alive = true;
+      Promise.all([
+        request<any>("/settings/website/dealers/summary", { method: "GET" }, token).catch(() => null),
+        getTrialStatus(token).catch(() => null),
+      ]).then(([summary, trial]) => {
+        if (alive) setDealers({ visible: dealersMenuVisible(summary, (trial as any)?.plan_features), pending: pendingBadge(summary) });
+      });
+      return () => {
+        alive = false;
+      };
+    }, [token, canDealers])
   );
   const { colors } = useTheme();
   const { unread } = useNotifications();
@@ -208,6 +228,29 @@ export default function MenuScreen() {
           </>
         ) : null}
 
+        {dealers.visible ? (
+          <>
+            <SectionTitle title="Müşteriler" />
+            <Card style={styles.block}>
+              <ListRow
+                testID="menu-dealers"
+                leading={<IconTile tint={colors.primarySoft}><UserIcon size={18} color={colors.primary} /></IconTile>}
+                title="Web Bayileri"
+                subtitle="Bayi başvuruları, davetler ve bayi kartları"
+                trailing={
+                  dealers.pending > 0 ? (
+                    <View testID="menu-dealers-badge" style={[styles.countPill, { backgroundColor: colors.primary }]}>
+                      <Text style={[type.caption, { color: "#FFFFFF", fontWeight: "700" }]}>{dealers.pending > 99 ? "99+" : String(dealers.pending)}</Text>
+                    </View>
+                  ) : undefined
+                }
+                chevron
+                onPress={() => router.push("/dealers" as Href)}
+              />
+            </Card>
+          </>
+        ) : null}
+
         {/* PM kararı 25 Kas (web hesap menüsüyle uyum): Ayarlar · Abonelik · Destek Taleplerim · Bildirimler · Çıkış yap.
             Görünüm ayrı satır değil (tema düğmesi üst çubukta); mobilde ödeme olmadığı için ad "Abonelik". */}
         <SectionTitle title="Hesap" />
@@ -269,4 +312,4 @@ export default function MenuScreen() {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { flex: 1 }, block: { marginHorizontal: spacing.lg } });
+const styles = StyleSheet.create({ wrap: { flex: 1 }, block: { marginHorizontal: spacing.lg }, countPill: { minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11, alignItems: "center", justifyContent: "center" } });

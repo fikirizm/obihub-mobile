@@ -222,3 +222,13 @@ export function cardStatus(c: any): { label: string; kind: Kind } {
   return { label: "Etkin", kind: "success" };
 }
 export const pendingBadge = (summary: any) => Math.max(0, Math.trunc(Number(summary?.pending_applications) || 0));
+
+// Menü > Müşteriler > Web Bayileri görünürlüğü (kullanıcı kararı 28 Kas 2026: yalnız B2B özelliği olan firmada). Sinyal: özetteki
+// mağaza B2B modu "off" değil ya da paket hakkı (GET /billing/trial-status → plan_features.b2b_enabled, paket-yapisi). Özet
+// okunamazsa (yetki yok / uç yok / ağ) gizli: ekran zaten açılamaz. Not: web kenar menüsü yalnız yetkiye bakar (B2B koşulu yok).
+export function dealersMenuVisible(summary: any, planFeatures: any): boolean {
+  if (!summary || typeof summary !== "object") return false;
+  const mode = typeof summary.b2b_mode === "string" ? summary.b2b_mode : "";
+  if (mode && mode !== "off") return true;
+  return planFeatures?.b2b_enabled === true;
+}
