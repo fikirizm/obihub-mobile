@@ -133,14 +133,18 @@ export default function WebStoreScreen() {
                         <StatusBadge label={r.state} kind={r.tone === "neutral" ? "info" : r.tone} size="sm" />
                       </View>
                       <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${formatDate(r.createdAt)} · ${r.code}`}</Text>
-                      {r.note ? <Text style={[type.caption, { color: r.tone === "error" ? colors.error : colors.textSecondary }]}>{r.note}</Text> : null}
+                      {r.notes.map((n) => (
+                        <Text key={n.text} style={[type.caption, { color: n.tone === "error" ? colors.error : colors.textSecondary }]} selectable>
+                          {n.text}
+                        </Text>
+                      ))}
                     </View>
                   ))
                 ) : (
                   <ListRow title="Henüz web ödemesi yok" />
                 )}
               </Card>
-              <Text style={[type.caption, styles.block, { color: colors.textTertiary }]}>Havale onayı sipariş detayından yapılır. Tema, kampanya, teslimat ve ödeme ayarları web panelindedir.</Text>
+              <Text style={[type.caption, styles.block, { color: colors.textTertiary }]}>Havale onayı sipariş detayından yapılır. Canlı ödeme almadan önce PayTR test modunda bir deneme yapın. Tema, kampanya, teslimat ve ödeme ayarları web panelindedir.</Text>
             </>
           ) : null}
         </ScrollView>

@@ -814,7 +814,8 @@ http
     }
     if (path === "/settings/website/payment-monitor") return send(res, 200, { items: [
       { id: "ow1aaaaaaaa", state: "awaiting_transfer", total: "1249.90", test_mode: false, created_at: new Date().toISOString(), review_reason: null, needs_attention: false },
-      { id: "c2bbbbbbbbb", state: "completed", total: "349.00", test_mode: false, created_at: new Date(Date.now() - 864e5).toISOString(), review_reason: null, needs_attention: false },
+      { id: "c2bbbbbbbbb", state: "completed", total: "349.00", test_mode: false, created_at: new Date(Date.now() - 864e5).toISOString(), review_reason: null, needs_attention: false, extra_payments: [{ merchant_oid: "OWc2bbbbbbbbbR1", amount: "349.00" }] },
+      { id: "f4ddddddddd", state: "failed", total: "59.00", test_mode: false, created_at: new Date(Date.now() - 1.5 * 864e5).toISOString(), failure_reason: "PAYTR_TEST_MODE", extra_payments: [] },
       { id: "c3ccccccccc", state: "payment_review", total: "99.00", test_mode: true, created_at: new Date(Date.now() - 2 * 864e5).toISOString(), review_reason: "AMOUNT_MISMATCH", needs_attention: false } ] });
     if (path === "/settings/website/members") return send(res, 200, { revision: 1, enabled: true, email_available: true, member_count: 12 });
     // Faz A M10: ürünün ObiHub web sitesi durumu ve tek ürün gönderme.

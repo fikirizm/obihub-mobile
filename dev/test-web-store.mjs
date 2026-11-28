@@ -40,6 +40,19 @@ t("ödeme izleme satırları (web WebsitePaymentsPanel durumları)", () => {
   assert.equal(rows[2].state, "weird"); assert.equal(rows[2].tone, "neutral");
   assert.equal(m.monitorRows({ items: [{ id: "y", state: "paid", total: "1", needs_attention: true, created_at: "" }] })[0].note, "Sipariş işleme kontrol edilmeli; ödeme yeniden alınmamalı.");
 });
+t("fazla tahsilat (iki ödeme ekranından ödendi) iade kodlarıyla; PayTR test modu açıklaması (web 27 Kas)", () => {
+  const oid = "OW" + "a".repeat(32);
+  const rows = m.monitorRows({ items: [
+    { id: "a".repeat(32), state: "completed", total: "225.00", created_at: "2026-11-27T08:00:00Z", extra_payments: [{ merchant_oid: oid + "R1", amount: "225.00" }, { merchant_oid: oid + "R2", amount: "10" }] },
+    { id: "b".repeat(32), state: "failed", total: "99.00", created_at: "2026-11-27T08:01:00Z", failure_reason: "PAYTR_TEST_MODE", extra_payments: [] },
+    { id: "c1", state: "payment_review", review_reason: "AMOUNT_MISMATCH", total: "1", created_at: "", extra_payments: [{ merchant_oid: "X", amount: "1" }] } ] });
+  assert.deepEqual(rows[0].notes, [{ tone: "error", text: `Fazla tahsilat: bu sipariş ikinci bir ödeme ekranından da ödendi; sipariş bir kez işlendi. Fazla tutarı PayTR panelinden iade edin: ${oid}R1 (225.00 TL), ${oid}R2 (10 TL)` }]);
+  assert.equal(rows[0].tone, "success"); // durum rozeti durumdan; uyarı kırmızı notta
+  assert.equal(rows[0].note, rows[0].notes[0].text);
+  assert.deepEqual(rows[1].notes, [{ tone: "info", text: "PayTR hesabı test modunda olduğu için sipariş oluşturulmadı, karttan ücret alınmadı." }]);
+  assert.equal(rows[1].tone, "error");
+  assert.equal(rows[2].notes.length, 2);
+});
 t("özet metinleri", () => {
   assert.equal(m.publicationText({ is_published: true }), "Mağaza yayında; müşteriler ürünleri görüp sipariş verebilir.");
   assert.equal(m.publicationText({ is_published: false, message: "Yakında buradayız" }), "Mağaza kapalı; ziyaretçiler \"Yakında buradayız\" sayfasını görür.");
