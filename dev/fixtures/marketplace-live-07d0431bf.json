@@ -1,0 +1,233 @@
+{
+ "source": "obihub2027/main 07d0431bf (canlı pazaryeri yayını); marketplace_questions.capabilities(), marketplace_finance.capabilities(), /integrations/capabilities finance+questions",
+ "questions_caps": [
+  {
+   "provider": "trendyol",
+   "label": "Trendyol",
+   "status": "supported",
+   "enabled": true,
+   "answer_min": 10,
+   "answer_max": 2000,
+   "note": "Cevap en az 10, en çok 2000 karakter. Süre 3 iş günü (ObiHub tahmini)."
+  },
+  {
+   "provider": "hepsiburada",
+   "label": "Hepsiburada",
+   "status": "unverified",
+   "enabled": true,
+   "answer_min": 1,
+   "answer_max": 2000,
+   "note": "Hepsiburada panelinden 'Satıcıya soru sorulabilsin mi?' API yetkisi açılmalı. Canlı adres henüz doğrulanmadı."
+  },
+  {
+   "provider": "idefix",
+   "label": "İdefix",
+   "status": "supported",
+   "enabled": true,
+   "answer_min": 1,
+   "answer_max": 2000,
+   "note": "Ürün ve sipariş soruları ayrı gelir."
+  },
+  {
+   "provider": "n11",
+   "label": "N11",
+   "status": "unsupported",
+   "enabled": false,
+   "answer_min": 0,
+   "answer_max": 0,
+   "note": "N11 soruları yalnız eski SOAP servisinde; ObiHub'da henüz yok."
+  },
+  {
+   "provider": "pazarama",
+   "label": "Pazarama",
+   "status": "unverified",
+   "enabled": false,
+   "answer_min": 0,
+   "answer_max": 0,
+   "note": "Pazarama soru API'si belgesi doğrulanamadı; ObiHub'da henüz yok."
+  },
+  {
+   "provider": "amazon",
+   "label": "Amazon",
+   "status": "unsupported",
+   "enabled": false,
+   "answer_min": 0,
+   "answer_max": 0,
+   "note": "Pazaryeri API'si desteklemiyor: Amazon alıcı mesajlarını API ile vermiyor."
+  }
+ ],
+ "finance_caps": [
+  {
+   "provider": "trendyol",
+   "label": "Trendyol",
+   "coming_soon": false,
+   "status": "supported",
+   "enabled": true,
+   "note": "Cari hesap ekstresi (satış, iade, indirim, komisyon, kargo, ödeme emirleri). Kayıtlar teslimattan sonra oluşur."
+  },
+  {
+   "provider": "hepsiburada",
+   "label": "Hepsiburada",
+   "coming_soon": true,
+   "status": "coming_soon",
+   "enabled": false,
+   "note": "Hepsiburada hakediş özeti hazırlanıyor."
+  },
+  {
+   "provider": "idefix",
+   "label": "İdefix",
+   "coming_soon": false,
+   "status": "partial",
+   "enabled": true,
+   "note": "Yalnız sipariş kalemi komisyonu ve hakedişi; ödeme ve kesinti bilgisi İdefix API'sinde yok."
+  },
+  {
+   "provider": "n11",
+   "label": "N11",
+   "coming_soon": false,
+   "status": "unsupported",
+   "enabled": false,
+   "note": "Pazaryeri API'si desteklemiyor: N11 hakediş ve cari hareket vermiyor."
+  },
+  {
+   "provider": "amazon",
+   "label": "Amazon",
+   "coming_soon": false,
+   "status": "unsupported",
+   "enabled": false,
+   "note": "Pazaryeri API'si desteklemiyor: Amazon finans verisi için Finance and Accounting rolü gerekir."
+  },
+  {
+   "provider": "pazarama",
+   "label": "Pazarama",
+   "coming_soon": false,
+   "status": "unverified",
+   "enabled": false,
+   "note": "Pazarama ödeme anlaşması API'si doğrulanamadı; ObiHub'da henüz yok."
+  }
+ ],
+ "registry": {
+  "items": [
+   {
+    "provider": "trendyol",
+    "label": "Trendyol",
+    "capabilities": {
+     "finance": {
+      "status": "supported",
+      "implemented": true,
+      "partial": false,
+      "coming_soon": false,
+      "note": "Cari hesap ekstresi: satış, iade, komisyon, kargo, ödeme emirleri; salt okunur mutabakat."
+     },
+     "questions": {
+      "status": "supported",
+      "implemented": true,
+      "partial": false,
+      "coming_soon": false,
+      "note": "Çekme, cevaplama ve bildirim."
+     }
+    }
+   },
+   {
+    "provider": "hepsiburada",
+    "label": "Hepsiburada",
+    "capabilities": {
+     "finance": {
+      "status": "coming_soon",
+      "implemented": false,
+      "partial": false,
+      "coming_soon": true,
+      "note": "Hepsiburada hakediş özeti hazırlanıyor."
+     },
+     "questions": {
+      "status": "supported",
+      "implemented": true,
+      "partial": false,
+      "coming_soon": false,
+      "note": "Çekme, cevaplama ve bildirim (Satıcıya Sor yetkisi gerekir)."
+     }
+    }
+   },
+   {
+    "provider": "n11",
+    "label": "N11",
+    "capabilities": {
+     "finance": {
+      "status": "unsupported",
+      "implemented": false,
+      "partial": false,
+      "coming_soon": false,
+      "note": "N11 API'si hakediş/komisyon verisi sunmuyor."
+     },
+     "questions": {
+      "status": "supported",
+      "implemented": false,
+      "partial": false,
+      "coming_soon": false,
+      "note": "Yalnız SOAP; ObiHub'da yok."
+     }
+    }
+   },
+   {
+    "provider": "idefix",
+    "label": "Idefix",
+    "capabilities": {
+     "finance": {
+      "status": "supported",
+      "implemented": true,
+      "partial": true,
+      "coming_soon": false,
+      "note": "Yalnız sipariş satırında komisyon ve hakediş var."
+     },
+     "questions": {
+      "status": "supported",
+      "implemented": true,
+      "partial": false,
+      "coming_soon": false,
+      "note": "Ürün ve sipariş soruları: çekme ve cevaplama."
+     }
+    }
+   },
+   {
+    "provider": "amazon",
+    "label": "Amazon",
+    "capabilities": {
+     "finance": {
+      "status": "unsupported",
+      "implemented": false,
+      "partial": false,
+      "coming_soon": false,
+      "note": "Finance and Accounting rolü olmadan kullanılamıyor."
+     },
+     "questions": {
+      "status": "unsupported",
+      "implemented": false,
+      "partial": false,
+      "coming_soon": false,
+      "note": "Alıcı mesaj kutusu Amazon API'sinde yok."
+     }
+    }
+   },
+   {
+    "provider": "pazarama",
+    "label": "Pazarama",
+    "capabilities": {
+     "finance": {
+      "status": "unverified",
+      "implemented": false,
+      "partial": false,
+      "coming_soon": false,
+      "note": "Resmî API belgesi doğrulanamadı."
+     },
+     "questions": {
+      "status": "unverified",
+      "implemented": false,
+      "partial": false,
+      "coming_soon": false,
+      "note": "Resmî API belgesi doğrulanamadı."
+     }
+    }
+   }
+  ]
+ }
+}
