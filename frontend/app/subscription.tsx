@@ -3,7 +3,7 @@ import { FormSkeleton } from "../src/components/Skeleton";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../src/auth/AuthProvider";
 import { getPublicPlans, getTrialStatus, getUsageSummary } from "../src/api";
-import { plansView, type PlanCard } from "../src/plans-ui";
+import { currentPlanKey, featureRows, founderBadge, planLabel, plansView, type PlanCard } from "../src/plans-ui";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../src/theme/tokens";
 import { formatDate } from "../src/utils";
@@ -49,7 +49,11 @@ export default function SubscriptionScreen() {
   // D2-C: web'de seçilen sonraki dönem paketi (salt okunur).
   const next = nextPlanView((trial as any)?.next_plan);
   // Paket kataloğu: salt okuma, fiyatsız (App Store); mevcut paket işaretli.
-  const cards: PlanCard[] = plansView(plans, trial?.is_trial ? "trial" : trial?.plan);
+  const t: any = trial;
+  const cards: PlanCard[] = plansView(plans, trial?.is_trial ? "trial" : currentPlanKey(t));
+  // Paket yapısı (28 Kas): firmanın etkin hakları ve Kurucu Firma rozeti (fiyat kilidi tarihi/fiyat gösterilmez).
+  const rights = featureRows(t?.plan_features);
+  const founder = founderBadge(t?.founder);
   const tone = notice?.tone === "error" ? colors.error : notice?.tone === "warning" ? colors.warning : colors.info;
   const toneBg = notice?.tone === "error" ? colors.errorBg : notice?.tone === "warning" ? colors.warningBg : colors.infoBg;
 
@@ -74,7 +78,8 @@ export default function SubscriptionScreen() {
           ) : null}
           <SectionTitle title="Paket" />
           <Card style={styles.block}>
-            <ListRow title="Paket" trailing={<Value>{trial?.is_trial ? "Deneme" : planName(trial?.plan)}</Value>} />
+            <ListRow title="Paket" trailing={<Value>{trial?.is_trial ? "Deneme" : t?.plan_key ? planLabel(t.plan_key) : planName(trial?.plan)}</Value>} />
+            {founder ? <ListRow divider title="Üyelik" trailing={<Value tone={colors.primary}>{founder}</Value>} /> : null}
             <ListRow divider title="Durum" trailing={<Value>{STATUS_LABELS[String(trial?.subscription_status)] || trial?.subscription_status || "-"}</Value>} />
             {trial?.expires_at ? <ListRow divider title="Bitiş tarihi" trailing={<Value>{formatDate(trial.expires_at)}</Value>} /> : null}
             {typeof days === "number" ? (
@@ -135,6 +140,22 @@ export default function SubscriptionScreen() {
                     </View>
                   );
                 })}
+              </Card>
+            </>
+          ) : null}
+
+          {rights.length ? (
+            <>
+              <SectionTitle title="Paketinizdeki haklar" />
+              <Card style={styles.block}>
+                <View testID="plan-rights" style={styles.planBody}>
+                  {rights.map(([k, v]) => (
+                    <View key={k} style={styles.limitRow}>
+                      <Text style={[type.footnote, { color: colors.textSecondary, flex: 1 }]}>{k}</Text>
+                      <Text style={[type.footnote, tabular, { color: v === "Yok" ? colors.textTertiary : colors.textPrimary, fontWeight: "600" }]}>{v}</Text>
+                    </View>
+                  ))}
+                </View>
               </Card>
             </>
           ) : null}

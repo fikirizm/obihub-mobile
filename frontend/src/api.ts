@@ -50,6 +50,7 @@ export function setSessionHandlers(handlers: SessionHandlers) {
 
 const STATUS_MESSAGES: Record<number, string> = {
   401: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.",
+  402: "Paketinizin sınırına ulaşıldı.",
   403: "Bu işlem için yetkiniz bulunmuyor.",
   404: "İstenen kayıt bulunamadı.",
   429: "Çok fazla istek gönderildi. Lütfen biraz bekleyin.",

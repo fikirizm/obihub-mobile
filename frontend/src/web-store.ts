@@ -9,6 +9,12 @@ export const reservationBody = (s: any, on: boolean) => ({ expected_revision: Nu
 
 export function storeError(e: { status?: number; code?: string; message?: string } | null | undefined): { text: string; reload: boolean } {
   if (e?.code === "REVISION_CHANGED") return { text: "Ayarlar başka bir yerde değişti; güncel hali yüklendi. Gerekirse yeniden deneyin.", reload: true };
+  // Paket kapısı (PLAN_FEATURE_LOCKED 403 / PLAN_LIMIT_REACHED 402): sunucunun Türkçe metni; web_action_* gösterilmez (App Store 3.1.1).
+  const code = String(e?.code || "");
+  if (code === "PLAN_FEATURE_LOCKED" || code === "PLAN_LIMIT_REACHED" || Number(e?.status) === 402) {
+    const pm = typeof e?.message === "string" ? e.message.trim() : "";
+    return { text: pm && !/^Sunucu hatası/.test(pm) ? pm : "Paketinizin sınırına ulaşıldı.", reload: false };
+  }
   if (Number(e?.status) === 403) return { text: "Bu ayarı yalnız firma sahibi değiştirebilir.", reload: false };
   const m = typeof e?.message === "string" ? e.message.trim() : "";
   if (m && !/^Sunucu hatası/.test(m) && m !== e?.code) return { text: m, reload: false };

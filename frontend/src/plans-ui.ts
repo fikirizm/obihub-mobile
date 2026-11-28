@@ -68,3 +68,48 @@ export function plansView(resp: any, currentPlan: unknown): PlanCard[] {
       };
     });
 }
+
+// ---- Firmanın kendi paketi: GET /billing/trial-status → plan_key, plan_features, founder (paket-yapisi 28 Kas) ----
+const FEATURE_ROWS: [string, string, "n" | "b" | "min"][] = [
+  ["max_integrations", "Entegrasyon", "n"],
+  ["max_products", "Ürün", "n"],
+  ["max_orders_monthly", "Aylık sipariş", "n"],
+  ["max_warehouses", "Depo", "n"],
+  ["max_pos_registers", "POS kasası", "n"],
+  ["max_print_devices", "Uzaktan yazdırma cihazı", "n"],
+  ["max_team", "Ekip üyesi", "n"],
+  ["max_b2b_dealers", "B2B bayi", "n"],
+  ["max_b2b_groups", "B2B bayi grubu", "n"],
+  ["ai_daily_enrich", "Günlük AI ürün metni", "n"],
+  ["ai_daily_image", "Günlük AI görsel", "n"],
+  ["obi_daily_chat", "Günlük Obi sohbeti", "n"],
+  ["order_poll_minutes", "Sipariş çekme aralığı", "min"],
+  ["sms_enabled", "SMS", "b"],
+  ["product_stock_sync_enabled", "Kanallara stok ve fiyat gönderimi", "b"],
+  ["website_enabled", "Web mağaza", "b"],
+  ["b2b_enabled", "B2B bayi portalı", "b"],
+  ["custom_theme_included", "Özel tema", "b"],
+  ["auto_officialize", "Otomatik resmileştirme", "b"],
+];
+export function featureRows(f: any): [string, string][] {
+  if (!f || typeof f !== "object") return [];
+  const out: [string, string][] = [];
+  for (const [k, label, kind] of FEATURE_ROWS) {
+    if (!(k in f)) continue;
+    const v = f[k];
+    if (kind === "b") {
+      if (typeof v === "boolean") out.push([label, v ? "Var" : "Yok"]);
+    } else if (v === null) out.push([label, kind === "min" ? "Anlık" : "Sınırsız"]);
+    else if (Number.isFinite(Number(v))) {
+      const n = Number(v);
+      out.push([label, kind === "min" ? `${thousands(n)} dk` : n === 0 ? "Yok" : thousands(n)]);
+    }
+  }
+  return out;
+}
+// Kurucu Firma: yalnız rozet. Fiyat kilidi tarihi ve fiyat mobilde gösterilmez (App Store 3.1.1).
+export const founderBadge = (f: any): string | null => (f && typeof f === "object" && f.price_lock_until ? "Kurucu Firma" : null);
+export function currentPlanKey(t: any): string {
+  if (!t || typeof t !== "object") return "";
+  return normalizePlanKey(t.plan_key || t.plan || t.subscription_plan_legacy || "");
+}

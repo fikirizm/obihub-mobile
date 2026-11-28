@@ -2747,6 +2747,11 @@ http
       const d = state.subDays != null && state.subDays !== "" && !susp ? Number(state.subDays) : 23;
       const exp = new Date(Date.now() + d * 86400000).toISOString();
       const body = { plan: "pro", is_trial: false, billing_cycle: "monthly", expires_at: exp, days_left: Math.max(0, Math.ceil(d)), subscription_status: susp ? "suspended" : d < 0 ? "expired" : "active" };
+      // Paket yapısı (28 Kas): plan_key, plan_features, founder (fiyat/tarih mobilde gösterilmez).
+      Object.assign(body, { plan_key: "pro", subscription_plan_legacy: "growth", founder: { cohort_id: "2026-12", tier: "standard", price_lock_until: "2028-12-01T00:00:00+03:00", setup_free: true },
+        plan_features: { max_integrations: null, max_orders_monthly: null, max_products: 50000, max_warehouses: 5, max_print_devices: 3, max_pos_registers: 2, max_b2b_dealers: 100, max_b2b_groups: 10,
+          order_poll_minutes: 5, ai_daily_enrich: 200, ai_daily_image: 50, obi_daily_chat: 100, max_team: 10, max_api_calls_daily: 50000,
+          sms_enabled: true, product_stock_sync_enabled: true, website_enabled: true, b2b_enabled: true, custom_theme_included: false, auto_officialize: true } });
       if (state.subOld !== "1") {
         Object.assign(body, {
           renewal: { kind: "subscription", phase: susp ? "suspended" : d < 0 ? "expired" : d <= 14 ? "window" : "none", can_renew: !susp, window_days: 14, days_left: Math.max(0, Math.floor(d)), expires_at: exp },

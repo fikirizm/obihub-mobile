@@ -56,4 +56,21 @@ t("dizi adı plans da kabul; boş / bozuk yanıt", () => {
 t("yönlendiren not yok (PM 28 Kas: App Store 3.1.1/3.1.3)", () => {
   assert.equal("MANAGE_TEXT" in m, false);
 });
+t("abonelik plan_features: haklar listesi (null=Sınırsız, 0=Yok, bool Var/Yok); bilinmeyen alan atlanır", () => {
+  const rows = m.featureRows({ max_integrations: null, max_products: 1000, max_warehouses: 1, max_print_devices: 0, order_poll_minutes: 15,
+    sms_enabled: false, website_enabled: true, max_api_calls_daily: 5000, gizli_alan: 3 });
+  assert.deepEqual(rows, [["Entegrasyon", "Sınırsız"], ["Ürün", "1.000"], ["Depo", "1"], ["Uzaktan yazdırma cihazı", "Yok"], ["Sipariş çekme aralığı", "15 dk"], ["SMS", "Yok"], ["Web mağaza", "Var"]]);
+  assert.deepEqual(m.featureRows(null), []);
+});
+t("kurucu firma: yalnız rozet; fiyat kilidi tarihi/fiyat gösterilmez", () => {
+  assert.equal(m.founderBadge({ cohort_id: "2026-12", tier: "standard", price_lock_until: "2028-12-01T00:00:00Z" }), "Kurucu Firma");
+  assert.equal(m.founderBadge({ tier: "premium", price_lock_until: "x" }), "Kurucu Firma");
+  assert.equal(m.founderBadge(null), null);
+});
+t("mevcut paket: plan_key öncelikli, yoksa plan / legacy", () => {
+  assert.equal(m.currentPlanKey({ plan_key: "pro", plan: "growth" }), "pro");
+  assert.equal(m.currentPlanKey({ plan: "enterprise" }), "premium");
+  assert.equal(m.currentPlanKey({ is_trial: true, plan: "trial", plan_key: "trial" }), "trial");
+  assert.equal(m.currentPlanKey(null), "");
+});
 console.log(`${n} test geçti`);
