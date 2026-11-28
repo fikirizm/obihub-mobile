@@ -447,7 +447,7 @@ export type ExpenseInvoice = {
   status?: string;
 };
 
-export type IncomingSource = "parasut" | "benimpos" | "turkcell-efatura";
+export type IncomingSource = "parasut" | "turkcell-efatura" | "trendyol-efaturam" | "edm-efatura";
 
 export type IncomingInvoice = {
   id: string;

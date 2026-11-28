@@ -356,12 +356,13 @@ export async function downloadInbox(token: string, provider: string, keys: strin
 }
 
 // Web Sidebar.js + useNavVisibility.incomingSourceConnected: BizimHesap firmasında gelen fatura menüsü yalnız
-// BenimPOS ya da Turkcell e-Fatura bağlıysa görünür. Okunamazsa kapalı (web ile aynı).
+// BenimPOS, Turkcell e-Fatura, Trendyol E-Faturam ya da EDM e-Fatura bağlıysa görünür. Okunamazsa kapalı (web ile aynı).
 export async function hasNonBizimhesapIncomingSource(token: string): Promise<boolean> {
-  const cfg = await request<any>("/settings/accounting", { method: "GET" }, token).catch(() => null);
+  const get = (path: string) => request<any>(path, { method: "GET" }, token).catch(() => null);
+  const cfg = await get("/settings/accounting");
   if (cfg?.benimpos?.connected === true) return true;
-  const tc = await request<any>("/turkcell-efatura/status", { method: "GET" }, token).catch(() => null);
-  return Boolean(tc?.connected);
+  const [tc, ty, edm] = await Promise.all([get("/turkcell-efatura/status"), get("/trendyol-efaturam/status"), get("/edm-efatura/status")]);
+  return Boolean(tc?.connected || ty?.connected || edm?.connected);
 }
 
 // ---------------------------------------------------------------------------

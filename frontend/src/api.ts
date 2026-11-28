@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import { incomingSources } from "./incoming-source";
+import { boxRows, inboxListPath, incomingSources, pdfPath } from "./incoming-source";
 // Premium ObiHub API client targeting api.obihub.app/api by default.
 // Override via EXPO_PUBLIC_OBIHUB_API_URL env if needed.
 
@@ -1048,22 +1048,29 @@ export async function getParasutExpenseInvoices(token: string, page = 1) {
 // Gelen e-faturalar (Faz 4)
 // ---------------------------------------------------------------------------
 
-// Web paneliyle aynı sıra: kayıtlı kaynak, etkin muhasebe programı, ilk bağlı kaynak. BizimHesap ve BenimPOS gelen faturayı desteklemez.
-export async function resolveIncomingSource(token: string): Promise<{ source: IncomingSource | null; connected: IncomingSource[]; benimposOnly: boolean }> {
-  const [acc, turkcell, saved] = await Promise.all([
-    request<any>("/settings/accounting", { method: "GET" }, token).catch(() => null),
-    request<any>("/turkcell-efatura/status", { method: "GET" }, token).catch(() => null),
-    request<any>("/settings/incoming-einvoice-source", { method: "GET" }, token).catch(() => null),
+// Web IncomingEInvoicesPage ile aynı kural (src/incoming-source, birim testli): tek kaynak `incoming_einvoice_source`; birden fazla
+// bağlıyken kayıt geçerli değilse seçim istenir. Turkcell / Trendyol E-Faturam / EDM e-Fatura / Paraşüt listelenir; BizimHesap ve BenimPOS desteklemez.
+export async function resolveIncomingSource(token: string) {
+  const get = (path: string) => request<any>(path, { method: "GET" }, token).catch(() => null);
+  const [acc, turkcell, trendyol, edm, saved] = await Promise.all([
+    get("/settings/accounting"),
+    get("/turkcell-efatura/status"),
+    get("/trendyol-efaturam/status"),
+    get("/edm-efatura/status"),
+    get("/settings/incoming-einvoice-source"),
   ]);
-  // Faz A M7: BenimPOS gelen e-fatura kaynağı değil (sunucu boş döner); kural ./incoming-source (saf, birim testli).
-  return incomingSources(acc, turkcell, saved);
+  return incomingSources(acc, { turkcell, trendyol, edm }, saved);
 }
 
 export async function getIncomingInvoices(token: string, source: IncomingSource, page = 1) {
   const perPage = 30;
-  if (source === "turkcell-efatura") {
-    const d = await request<any>(`/turkcell-efatura/inbox?page=${page}&page_size=${perPage}`, { method: "GET" }, token);
-    return paged<IncomingInvoice>(d, "items", page, perPage);
+  const box = inboxListPath(source, page, perPage);
+  if (box) {
+    const d = await request<any>(box, { method: "GET" }, token);
+    if (source === "turkcell-efatura") return paged<IncomingInvoice>(d, "items", page, perPage);
+    const items = boxRows(d) as IncomingInvoice[];
+    const total = Number(d?.totalCount ?? d?.total ?? 0);
+    return { items, total, hasMore: total ? page * perPage < total : items.length >= perPage };
   }
   if (source === "parasut") {
     // Sunucu "total" olarak Paraşüt'teki gerçek toplamı değil, o ana dek önbelleğe yazdığı satır sayısını döndürür ve
@@ -1074,16 +1081,13 @@ export async function getIncomingInvoices(token: string, source: IncomingSource,
     const res = paged<IncomingInvoice>(d, "invoices", page, perPage);
     return { ...res, hasMore: res.items.length >= perPage };
   }
-  const d = await request<any>(`/${source}/incoming-e-invoices?page=${page}&per_page=${perPage}`, { method: "GET" }, token);
-  return paged<IncomingInvoice>(d, "invoices", page, perPage);
+  return { items: [] as IncomingInvoice[], total: 0, hasMore: false };
 }
 
-// PDF yalnızca Paraşüt ve Turkcell kaynaklarında vardır.
-export async function getIncomingInvoicePdf(token: string, source: IncomingSource, id: string) {
-  const path =
-    source === "turkcell-efatura"
-      ? `/turkcell-efatura/inbox/${encodeURIComponent(id)}/pdf`
-      : `/parasut/incoming-e-invoices/${encodeURIComponent(id)}/pdf`;
+// PDF: Paraşüt, Turkcell, Trendyol E-Faturam, EDM e-Fatura.
+export async function getIncomingInvoicePdf(token: string, source: string, id: string) {
+  const path = pdfPath(source, id);
+  if (!path) throw new Error("Bu kaynakta fatura görüntüsü yok.");
   const d = await request<{ data_base64?: string; data?: string }>(path, { method: "GET" }, token);
   return d?.data_base64 || d?.data || "";
 }

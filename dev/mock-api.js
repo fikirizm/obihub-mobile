@@ -373,7 +373,7 @@ http
     }
     if (url.pathname === "/__mode") {
       for (const k in remembered) delete remembered[k];
-      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
+      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
       return send(res, 200, state);
     }
     console.log(req.method, path, JSON.stringify(state));
@@ -2568,10 +2568,19 @@ http
     if (path === "/parasut/expense-invoices")
       return send(res, 200, { invoices: [{ id: "x1", invoice_no: "GF-88", supplier_name: "Tedarikçi A.Ş.", issue_date: "2026-11-03", due_date: "2026-11-18", gross_total: 9400, currency: "TRL", status: "unpaid" }], total: 1, page: 1, per_page: 30 });
     if (path === "/turkcell-efatura/status") return send(res, 200, { connected: false });
-    if (path === "/settings/incoming-einvoice-source") return send(res, 200, { source: null });
+    // /__mode?edm=1: BizimHesap + EDM e-Fatura, kayıtlı kaynak EDM; edm=pick: kayıt yok (seçim istenir).
+    if (path === "/edm-efatura/status") return send(res, 200, { connected: Boolean(state.edm && state.edm !== "0") });
+    if (path === "/trendyol-efaturam/status") return send(res, 200, { connected: false });
+    if (path === "/settings/incoming-einvoice-source") return send(res, 200, { source: state.edm === "1" ? "edm-efatura" : null });
+    if (state.edm && path === "/edm-efatura/inbox" && req.method === "GET")
+      return send(res, 200, { totalCount: 2, items: [
+        { ettn: "edm-ettn-1", invoiceNumber: "EDM2026000000123", senderName: "Akdeniz Bisiklet Parça Ltd.", senderVkn: "1234567890", issueDate: "2026-11-27", payableAmount: 14820.5, status: "RECEIVE - WAIT_APPLICATION_RESPONSE", import_status: "none" },
+        { ettn: "edm-ettn-2", invoiceNumber: "EDM2026000000119", senderName: "Türk Telekom A.Ş.", senderVkn: "8760047870", issueDate: "2026-11-25", payableAmount: 1249.9, status: "RECEIVE - SUCCEED", import_status: "none" },
+      ] });
+    if (state.edm && /^\/edm-efatura\/inbox\/[^/]+\/pdf$/.test(path)) return send(res, 200, { data_base64: "JVBERi0xLjQKJSVFT0YK" });
     // --- Dalga 3 / C1: İçeri Al (quick import). in1 önizlenebilir; in2 zaten alınmış (durum-önce kapısı).
     if (path === "/incoming-invoices/quick-import/capability")
-      return ["parasut", "turkcell-efatura"].includes(url.searchParams.get("provider")) ? send(res, 200, { enabled: true, preview: true, confirm: true, wizard: true, workspace: true, provider: url.searchParams.get("provider") }) : send(res, 404, { detail: "Not Found" });
+      return ["parasut", "turkcell-efatura", "edm-efatura"].includes(url.searchParams.get("provider")) ? send(res, 200, { enabled: true, preview: true, confirm: true, wizard: true, workspace: true, provider: url.searchParams.get("provider") }) : send(res, 404, { detail: "Not Found" });
     if (path === "/incoming-invoices/quick-import/expense-categories")
       return send(res, 200, { items: [{ id: "sys", name: "Gelen fatura gideri", system: true }, { id: "c1", name: "Kargo giderleri", system: false }, { id: "c2", name: "Ambalaj", system: false }] });
     let qm; // c1

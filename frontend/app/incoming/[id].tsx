@@ -1,13 +1,14 @@
 // Dalga 3 / C1 — gelen e-fatura "İçeri Al". Web: components/QuickImportWorkspace.jsx (tek ekran, tek soru + dolu form).
 // Akış: (durum-önce kapısı) → önizleme (gider olarak) → kullanıcı kararları (tedarikçi, satır türü/ürün, stok + depo, vade,
 // kategori) → her kararda yeni önizleme → Kaydet (son başarılı önizlemenin özetleriyle) → sonuç. PDF de bu ekrandan açılır.
-// Parametreler: id (liste satırı kimliği), provider (parasut | turkcell-efatura), status (import_status), reimportable, title.
+// Parametreler: id (liste satırı kimliği), provider (parasut | turkcell-efatura | trendyol-efaturam | edm-efatura), status (import_status), reimportable, title.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canManage } from "../../src/auth/permissions";
 import { getIncomingInvoicePdf, request } from "../../src/api";
+import { pdfPath } from "../../src/incoming-source";
 import { applyPlan, planIndexes } from "../../src/incoming-plan";
 import { getUiCapabilities, respondInbox } from "../../src/api-gider";
 import { getPickableAccounts } from "../../src/api";
@@ -498,7 +499,7 @@ export default function IncomingImportScreen() {
     if (!token || pdfBusy) return;
     setPdfBusy(true);
     try {
-      const data = await getIncomingInvoicePdf(token, provider as any, String(params.pdf || id));
+      const data = await getIncomingInvoicePdf(token, String(provider), String(params.pdf || id));
       if (!data) throw new Error("Fatura görüntüsü alınamadı.");
       await openBase64Pdf(data, `gelen-fatura-${doc.number || id}`);
     } catch (e: any) {
@@ -508,7 +509,7 @@ export default function IncomingImportScreen() {
     }
   };
   const pdfButton =
-    provider === "parasut" || provider === "turkcell-efatura" ? (
+    pdfPath(String(provider), String(params.pdf || id)) ? (
       <Button testID="import-pdf" size="sm" variant="secondary" label="Faturayı görüntüle" icon={<DownloadIcon size={16} color={colors.textPrimary} />} busy={pdfBusy} onPress={openPdf} />
     ) : null;
 

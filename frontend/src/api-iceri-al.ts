@@ -3,13 +3,14 @@
 // Sunucu: backend/routers/quick_import.py. Her seçim yeni önizleme ister; kayıt yalnız son BAŞARILI önizlemenin özetleriyle yapılır.
 import { request } from "./api";
 
-export type QuickImportProvider = "parasut" | "turkcell-efatura";
+export type QuickImportProvider = "parasut" | "turkcell-efatura" | "trendyol-efaturam" | "edm-efatura";
 
 // GET /incoming-invoices/quick-import/capability?provider= → {enabled, preview, confirm, wizard, workspace, ...}; kapalıysa 404.
 export type QuickImportCapability = { enabled: boolean; confirm: boolean };
 
 export async function getQuickImportCapability(token: string, provider: string): Promise<QuickImportCapability | null> {
-  if (provider !== "parasut" && provider !== "turkcell-efatura") return null;
+  // src/incoming-source isQuickImportProvider ile aynı küme (sunucu QUICK_IMPORT_PROVIDERS).
+  if (!["parasut", "turkcell-efatura", "trendyol-efaturam", "edm-efatura"].includes(provider)) return null;
   try {
     const d = await request<any>(`/incoming-invoices/quick-import/capability?provider=${encodeURIComponent(provider)}`, { method: "GET" }, token);
     if (d?.enabled !== true || d?.preview !== true) return null;

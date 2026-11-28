@@ -9,7 +9,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { getIncomingInvoicePdf, getIncomingInvoices, resolveIncomingSource } from "../../src/api";
-import { BENIMPOS_TEXT, NO_SOURCE_TEXT } from "../../src/incoming-source";
+import { NO_SOURCE_TEXT, REQUIRED_TEXT, SOURCE_LABELS, unsupportedText, type Unsupported } from "../../src/incoming-source";
 import { archiveInbox, downloadInbox, getIncomingInbox, getUiCapabilities, InboxUnavailable, type InboxMeta } from "../../src/api-gider";
 import { getQuickImportCapability } from "../../src/api-iceri-al";
 import { acceptGate } from "../../src/api-iceri-al";
@@ -25,7 +25,6 @@ import { formatDate, formatMoney } from "../../src/utils";
 import type { StatusKind } from "../../src/utils";
 import { CheckIcon, InboxIcon } from "../../src/components/Icons";
 import { EmptyState } from "../../src/components/EmptyState";
-import { FadeInDown, SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { OrderCardSkeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
@@ -38,7 +37,6 @@ import { RowCard } from "../../src/ui/RowCard";
 import { SearchField } from "../../src/ui/SearchField";
 import type { IncomingInvoice, IncomingSource } from "../../src/types";
 
-const SOURCE_LABELS: Record<IncomingSource, string> = { parasut: "Paraşüt", benimpos: "BenimPOS", "turkcell-efatura": "Turkcell e-Fatura" };
 
 const IMPORT_STATUS: Record<string, { label: string; kind: StatusKind }> = {
   none: { label: "İşlenmedi", kind: "warning" },
@@ -53,9 +51,9 @@ export default function IncomingInvoicesScreen() {
   const { colors } = useTheme();
   const { toast } = useFeedback();
   const [resolving, setResolving] = useState(true);
-  const [connected, setConnected] = useState<IncomingSource[]>([]);
   const [source, setSource] = useState<IncomingSource | null>(null);
-  const [benimposOnly, setBenimposOnly] = useState(false);
+  const [required, setRequired] = useState(false);
+  const [unsupported, setUnsupported] = useState<Unsupported | null>(null);
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null);
   const [importOn, setImportOn] = useState(false);
   const mayWrite = canManage(user, "billing");
@@ -84,9 +82,9 @@ export default function IncomingInvoicesScreen() {
     Promise.all([resolveIncomingSource(token), getUiCapabilities(token)])
       .then(([r, caps]) => {
         inboxOn.current = caps.inboxRead === true;
-        setConnected(r.connected);
         setSource(r.source);
-        setBenimposOnly(r.benimposOnly);
+        setRequired(r.required);
+        setUnsupported(r.unsupported);
       })
       .catch(() => undefined)
       .finally(() => setResolving(false));
@@ -122,7 +120,7 @@ export default function IncomingInvoicesScreen() {
   useEffect(() => {
     setSelected([]);
   }, [view, q, source]);
-  const hasPdf = source === "parasut" || source === "turkcell-efatura";
+  const hasPdf = Boolean(source);
   const caps = meta?.capabilities || {};
   const canArchive = inboxServed && mayWrite && caps.archive !== false;
   const canDownload = inboxServed && caps.download !== false && source === "parasut";
@@ -224,20 +222,11 @@ export default function IncomingInvoicesScreen() {
       ) : !source ? (
         <EmptyState
           icon={<InboxIcon size={30} color={colors.amber} />}
-          title={benimposOnly ? "BenimPOS gelen e-fatura kaynağı değil" : "Gelen fatura kaynağı yok"}
-          description={benimposOnly ? BENIMPOS_TEXT : NO_SOURCE_TEXT}
+          title={required ? "Gelen e-Fatura kaynağı seçilmeli" : unsupported ? `${SOURCE_LABELS[unsupported]} gelen e-fatura kaynağı değil` : "Gelen fatura kaynağı yok"}
+          description={required ? REQUIRED_TEXT : unsupported ? unsupportedText(unsupported) : NO_SOURCE_TEXT}
         />
       ) : (
         <>
-          {connected.length > 1 ? (
-            <SafeAnimatedView entering={FadeInDown.duration(380)}>
-              <ChipRow>
-                {connected.map((s) => (
-                  <Chip key={s} label={SOURCE_LABELS[s]} selected={s === source} onPress={() => setSource(s)} />
-                ))}
-              </ChipRow>
-            </SafeAnimatedView>
-          ) : null}
           {inboxServed || inboxOn.current ? (
             <>
               <ChipRow>
