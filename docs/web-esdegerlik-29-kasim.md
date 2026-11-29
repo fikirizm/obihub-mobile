@@ -16,7 +16,7 @@
 | 5 | Ürün alış ve satış geçmişi | ProductDetailPage (stockReports.js) | /products/:id/purchases, /products/:id/sales | Kısmi | Orta | S | Sırada |
 | 6 | Ürün detayında entegrasyon işi durumu | ProductDetailPage.js | /integration-jobs?… (+retry) | Kısmi: genel iş listesi var | Orta | S | Sırada |
 | 7 | Destek talebini kapatma ve puanlama | SupportTicketsPage.js | /support/tickets/:id/close, /rating, /support/summary | Kısmi | Orta | S | Sırada |
-| 8 | Obi'ye Sor (yapay zekâ sohbeti) | ObiAskPage.jsx | /obi/status, /obi/conversations | Yok | Orta | M | Gezinme yeri sorulacak |
+| 8 | Obi'ye Sor (yapay zekâ sohbeti) | ObiAskPage.jsx | /obi/status, /obi/conversations | Yok | Orta | M | **Bitti (Panel kartı + Menü)** |
 | 9 | Ürünü kanala gönderme | ProductDetailPage.js | /products/:id/create-channel-product + kategori, marka, özellik uçları | Yok | Orta | L | Devir notu: mobilde yalnız sonuç/durum |
 | 10 | Ekip yönetimi (davet, rol, çıkar) | UsersPage.jsx | /team/members, /team/invites | Yok | Düşük–Orta | M | |
 | 11 | Profil: e-posta değiştirme | settings/ProfilePage.jsx | /auth/email-change/* | Yok | Düşük | S | |
