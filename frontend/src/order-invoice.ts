@@ -6,21 +6,26 @@ type Order = Record<string, any>;
 const MARKETS = ["trendyol", "hepsiburada", "pazarama", "idefix"];
 const isClosed = (o: Order) => ["cancelled", "deleted"].includes(String(o?.status || "").toLowerCase());
 // Hepsiburada'nın "fatura eksik" listesi KARGOYA VERİLEN paketleri kapsar: listede olmamak yalnız bu durumlarda fatura kanıtıdır
-// (web orderModel HB_INVOICE_EVIDENCE_STATUSES, PM 29 Kas). Bekleyen / hazırlanan HB siparişi faturasız sayılır (Faturalandır).
+// (web orderModel HB_INVOICE_EVIDENCE_STATUSES / isChannelInvoiced, PM 29 Kas 1bba8d0da). hb_invoice_missing üç değerli:
+// true = listede, false = liste okundu ve sipariş yok, null = bilinmiyor (çıkarım YOK). Çıkarılan durum ayrı etiket, eylemsiz.
 const HB_INVOICE_EVIDENCE_STATUSES = new Set(["shipped", "delivered", "completed", "returned", "refunded"]);
 const hasAny = (o: Order) => Boolean(o?.local_invoice_id || o?.invoice_number || o?.parasut_invoice_id || o?.bizimhesap_invoice_guid);
+export const CHANNEL_INVOICED_LABEL = "Hepsiburada'da faturalı";
+export const isChannelInvoiced = (o: Order, channel: string) =>
+  !hasAny(o) && channel === "hepsiburada" && HB_INVOICE_EVIDENCE_STATUSES.has(String(o?.status || "").toLowerCase()) && o?.hb_invoice_missing === false;
+// "Faturalandır" (sunucu invoice=pending ile aynı): HB'de yalnız kanalın "fatura eksik" işareti; diğerlerinde gerçek fatura yokluğu.
+const needsInvoice = (o: Order, channel: string) => !isClosed(o) && (channel === "hepsiburada" ? o?.hb_invoice_missing === true : !hasAny(o));
 
 export function orderInvoiceState(o: Order, channel: string) {
   const real = hasAny(o);
   const cancelledInvoice = Boolean(o?.local_invoice_id) && o?.invoice_state === "cancelled";
   const closed = isClosed(o);
-  const hbInferred = channel === "hepsiburada" && HB_INVOICE_EVIDENCE_STATUSES.has(String(o?.status || "").toLowerCase()) && o?.hb_invoice_missing !== true;
-  const invoiced = (real && !cancelledInvoice) || hbInferred;
+  const invoiced = (real && !cancelledInvoice) || isChannelInvoiced(o, channel);
   return {
     hasInvoice: real,
     invoiced,
     // Fatura yoksa, hata aldıysa ya da iptal edildiyse (sipariş iptal değilken) yeniden "Faturalandır".
-    canCreate: !closed && (!real || cancelledInvoice || Boolean(o?.invoice_error && !o?.local_invoice_id)),
+    canCreate: !closed && (cancelledInvoice || Boolean(o?.invoice_error && !o?.local_invoice_id) || (!real && needsInvoice(o, channel))),
     canOpen: Boolean(o?.local_invoice_id || o?.parasut_invoice_id || o?.parasut_invoice_url),
     // Pazaryerine iletme: ObiHub ya da Paraşüt faturası varken; resmileşmemişse sunucu 409 INVOICE_NOT_OFFICIAL döner.
     canShare: MARKETS.includes(channel) && Boolean(o?.parasut_invoice_id || o?.local_invoice_id),
@@ -29,7 +34,7 @@ export function orderInvoiceState(o: Order, channel: string) {
 }
 
 export type Badge = { label: string; tone: "warning" | "error" | "info" | "success" | "neutral"; action: "create" | "retry" | "officialize" | "open" | null; detail: string };
-export function invoiceBadge(o: Order): Badge {
+export function invoiceBadge(o: Order, channel = ""): Badge {
   const st = String(o?.invoice_state || "");
   if (o?.local_invoice_id) {
     if (st === "issued") return { label: "Kesildi · Resmileşmedi", tone: "info", action: "officialize", detail: "" };
@@ -41,8 +46,9 @@ export function invoiceBadge(o: Order): Badge {
     return { label: "Kesildi", tone: "info", action: "open", detail: "" };
   }
   if (o?.parasut_invoice_id || o?.invoice_number || o?.bizimhesap_invoice_guid) return { label: "Paraşüt'te kesildi", tone: "success", action: o?.parasut_invoice_id || o?.parasut_invoice_url ? "open" : null, detail: "" };
+  if (isChannelInvoiced(o, channel)) return { label: CHANNEL_INVOICED_LABEL, tone: "success", action: null, detail: "" };
   if (o?.invoice_error) return { label: "Fatura hatası", tone: "error", action: isClosed(o) ? null : "retry", detail: String(o.invoice_error.message || "") };
-  if (isClosed(o)) return { label: "Fatura yok", tone: "neutral", action: null, detail: "" };
+  if (!needsInvoice(o, channel)) return { label: "Fatura yok", tone: "neutral", action: null, detail: "" };
   return { label: "Fatura bekliyor", tone: "warning", action: "create", detail: "" };
 }
 

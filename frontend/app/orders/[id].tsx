@@ -578,7 +578,7 @@ export default function OrderDetail() {
     : "-";
   const cargoError = Boolean(order.cargo_error_message) && String(order.cargo_status || "") === "error";
   const inv = orderInvoiceState(order, channel);
-  const badge = invoiceBadge(order);
+  const badge = invoiceBadge(order, channel);
   const invNo = displayNumber(order);
   const attention = attentionText(order);
   const closedOrder = ["cancelled", "deleted"].includes(String(order.status || "").toLowerCase());
@@ -740,7 +740,7 @@ export default function OrderDetail() {
             {primary === "invoice" ? (
               <Button
                 testID="invoice-create-btn"
-                label={invoiceBadge(order).action === "retry" ? "Faturayı tekrar dene" : "Faturalandır"}
+                label={badge.action === "retry" ? "Faturayı tekrar dene" : "Faturalandır"}
                 icon={<FileTextIcon size={18} color="#FFFFFF" />}
                 busy={invoiceBusy}
                 onPress={handleCreateInvoice}

@@ -128,17 +128,43 @@ t("25 Kas EDM: test ortamı faturası pazaryerine gönderilmez (409 EDOC_TEST_MO
 });
 
 // PM 29 Kas (web 69ab162e2): HB'de kanal çıkarımı ("fatura eksik" listesinde yok = faturalı) yalnız kargoya verilmiş durumlarda.
-t("HB: bekleyen/hazırlanan faturasız sipariş faturalı sayılmaz; kargoda/teslimde çıkarım geçerli", () => {
+// PM 29 Kas (web 1bba8d0da): hb_invoice_missing üç değerli (true | false | null=bilinmiyor). Çıkarım yalnız === false + kargo durumu.
+t("HB: kanal çıkarımı yalnız hb_invoice_missing === false ve kargoya verilmiş durumda", () => {
   for (const status of ["pending", "open", "processing", "picking", "ready_to_ship", "new"]) {
-    const s = m.orderInvoiceState({ status }, "hepsiburada");
-    assert.equal(s.invoiced, false, status);
-    assert.equal(s.canCreate, true, status);
+    for (const flag of [undefined, null, false]) assert.equal(m.orderInvoiceState({ status, hb_invoice_missing: flag }, "hepsiburada").invoiced, false, `${status}/${flag}`);
   }
   for (const status of ["shipped", "delivered", "completed", "returned", "refunded"]) {
-    assert.equal(m.orderInvoiceState({ status }, "hepsiburada").invoiced, true, status);
+    assert.equal(m.orderInvoiceState({ status, hb_invoice_missing: false }, "hepsiburada").invoiced, true, status);
+    assert.equal(m.orderInvoiceState({ status, hb_invoice_missing: null }, "hepsiburada").invoiced, false, status);
+    assert.equal(m.orderInvoiceState({ status }, "hepsiburada").invoiced, false, status);
     assert.equal(m.orderInvoiceState({ status, hb_invoice_missing: true }, "hepsiburada").invoiced, false, status);
   }
   assert.equal(m.orderInvoiceState({ status: "pending", local_invoice_id: "l1" }, "hepsiburada").invoiced, true);
-  assert.equal(m.orderInvoiceState({ status: "shipped" }, "trendyol").invoiced, false);
+  assert.equal(m.orderInvoiceState({ status: "shipped", hb_invoice_missing: false }, "trendyol").invoiced, false);
+});
+
+t("HB: Faturalandır yalnız hb_invoice_missing === true (hata ve iptal fatura hariç)", () => {
+  const c = (o) => m.orderInvoiceState(o, "hepsiburada").canCreate;
+  assert.equal(c({ status: "shipped", hb_invoice_missing: true }), true);
+  assert.equal(c({ status: "pending", hb_invoice_missing: true }), true);
+  for (const flag of [undefined, null, false]) assert.equal(c({ status: "pending", hb_invoice_missing: flag }), false, String(flag));
+  assert.equal(c({ status: "pending", invoice_error: { message: "x" } }), true);
+  assert.equal(c({ status: "pending", local_invoice_id: "l", invoice_state: "cancelled" }), true);
+  assert.equal(c({ status: "cancelled", hb_invoice_missing: true }), false);
+  assert.equal(m.orderInvoiceState({ status: "pending" }, "trendyol").canCreate, true);
+});
+
+t("HB rozeti: çıkarılan durum ayrı etiket, dokunulamaz; bilinmiyorsa eylem yok", () => {
+  const b = (o, ch = "hepsiburada") => { const x = m.invoiceBadge(o, ch); return [x.label, x.tone, x.action]; };
+  assert.equal(m.CHANNEL_INVOICED_LABEL, "Hepsiburada'da faturalı");
+  assert.deepEqual(b({ status: "shipped", hb_invoice_missing: false }), ["Hepsiburada'da faturalı", "success", null]);
+  assert.deepEqual(b({ status: "shipped", hb_invoice_missing: true }), ["Fatura bekliyor", "warning", "create"]);
+  assert.deepEqual(b({ status: "shipped", hb_invoice_missing: null }), ["Fatura yok", "neutral", null]);
+  assert.deepEqual(b({ status: "pending" }), ["Fatura yok", "neutral", null]);
+  assert.deepEqual(b({ status: "shipped", hb_invoice_missing: false, parasut_invoice_id: "p" }), ["Paraşüt'te kesildi", "success", "open"]);
+  assert.deepEqual(b({ status: "shipped", hb_invoice_missing: false, local_invoice_id: "l", invoice_state: "official" }), ["Resmileşti", "success", "open"]);
+  assert.deepEqual(b({ status: "pending", invoice_error: { message: "x" } }), ["Fatura hatası", "error", "retry"]);
+  assert.deepEqual(b({ status: "shipped", hb_invoice_missing: false }, "trendyol"), ["Fatura bekliyor", "warning", "create"]);
+  assert.equal(m.invoiceBadge({ status: "pending" }).action, "create"); // kanal verilmezse eski davranış
 });
 console.log(`${n} test geçti`);

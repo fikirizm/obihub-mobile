@@ -25,7 +25,7 @@ export type OrderFull = Order & {
   parasut_invoice_id?: string;
   parasut_invoice_url?: string;
   bizimhesap_invoice_guid?: string;
-  hb_invoice_missing?: boolean;
+  hb_invoice_missing?: boolean | null; // true: HB "fatura eksik" listesinde; false: listede değil; null: bilinmiyor
   trendyol_invoice_shared?: boolean;
 };
 
