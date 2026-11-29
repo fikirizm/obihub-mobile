@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { getTrialStatus, request } from "../../src/api";
@@ -14,6 +14,8 @@ import { canAccess, canManage, canSeeReceipts, canSell } from "../../src/auth/pe
 import { TabHeader } from "../../src/ui/Header";
 import { useFeedback } from "../../src/ui/Feedback";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+
+const OBI_FACE = require("../../assets/obihub/obi-avatar.png");
 
 export default function MenuScreen() {
   const { user, logout, token } = useAuth();
@@ -312,6 +314,18 @@ export default function MenuScreen() {
             chevron
             onPress={() => router.push("/subscription")}
           />
+          {/* Kullanıcı kararı 29 Kas: "Obi'ye Sor" Panel kartı + Menü girişi (sekmeler değişmez); destek modülü kapalıysa gizli. */}
+          {supportEnabled ? (
+            <ListRow
+              testID="menu-obi"
+              divider
+              leading={<IconTile tint={colors.primarySoft}><Image source={OBI_FACE} style={{ width: 24, height: 21 }} accessibilityIgnoresInvertColors /></IconTile>}
+              title="Obi'ye Sor"
+              subtitle="Takıldığınız yerde adım adım yardım"
+              chevron
+              onPress={() => router.push("/obi/new" as Href)}
+            />
+          ) : null}
           {supportEnabled ? (
             <ListRow
               testID="menu-support"

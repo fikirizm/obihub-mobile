@@ -23,6 +23,7 @@ import { TabHeader } from "../../src/ui/Header";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
 import { Button } from "../../src/ui/Button";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { ObiCard } from "../../src/components/ObiCard";
 import type { DashboardStats, Order, SalesChartPoint, SmartAlert, User } from "../../src/types";
 
 type Range = "7" | "30";
@@ -353,6 +354,11 @@ export default function DashboardScreen() {
               </View>
             </SafeAnimatedView>
           ) : null}
+
+          {/* Kullanıcı kararı 29 Kas: "Obi'ye Sor" Panel kartı (destek modülü kapalıysa kendini gizler). */}
+          <SafeAnimatedView entering={FadeInDown.delay(230).duration(420)}>
+            <ObiCard />
+          </SafeAnimatedView>
 
           {/* Son siparişler */}
           <SafeAnimatedView entering={FadeInDown.delay(260).duration(420)}>

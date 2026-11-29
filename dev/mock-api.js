@@ -83,6 +83,11 @@ orders.unshift({ ...orders[1], return_request: null, id: "ow1", channel: "websit
   shipping_address_details: { neighborhood: "Moda Mah.", address_detail: "Bahariye Cad. No 12 D 3", district: "Kadıköy", city: "İstanbul", postcode: "34710" } });
 orders[15].status = "deleted";
 
+let obiUsed = 12;
+const obiConvs = [
+  { id: "oc0", title: "Trendyol stok neden gitmiyor?", status: "escalated", user_turns: 2, ticket_id: "t1", ticket_code: "DST-40011", updated_at: "2026-11-27T10:00:00Z",
+    messages: [{ id: "x1", role: "user", content: "Trendyol stok neden gitmiyor?" }, { id: "x2", role: "assistant", content: "Ürün eşleşmesine bakalım: /panel/urunler ekranında ürünün Trendyol bağlantısını kontrol edin." }] },
+];
 const stockTransfers = [
   { id: "trf2", number: "TRF-2026-0002", name: "Mağazaya sevk", date: "2026-11-28", from_warehouse_id: "w1", to_warehouse_id: "w2", from_warehouse_name: "Ana depo", to_warehouse_name: "Mağaza deposu",
     note: "Hafta sonu vitrini", status: "applied", error: null, lines: [{ line_index: 0, product_id: "p1", product_name: "Seramik Kupa 350 ml", sku: "KUPA-01", quantity: 12, applied: true, reversed: false, warnings: [] }],
@@ -419,7 +424,7 @@ http
     }
     if (url.pathname === "/__mode") {
       for (const k in remembered) delete remembered[k];
-      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
+      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal", "obiOff", "obiCap"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
       return send(res, 200, state);
     }
     console.log(req.method, path, JSON.stringify(state));
@@ -1574,6 +1579,54 @@ http
         e.archived = em[2] === "archive"; return send(res, 200, view(e));
       }
       return send(res, 404, { detail: "Bulunamadı" });
+    }
+    // Menü görünürlüğü (web useNavVisibility): açık sağlayıcılar; destek kapalı moddaysa support_center listede yok.
+    if (path === "/integration-providers" && req.method === "GET")
+      return send(res, 200, { items: [{ key: "trendyol" }, { key: "hepsiburada" }, ...(state.obiOff === "1" ? [] : [{ key: "support_center" }])] });
+    // 29 Kas: Obi'ye Sor (routers/obi.py). /__mode?obiOff=1 → destek kapalı (403); obiCap=1 → hak bitti (409).
+    if (path.startsWith("/obi/") && state.obiOff === "1") return send(res, 403, { detail: "Destek Merkezi bu hesap için kapalı." });
+    if (path === "/obi/status" && req.method === "GET")
+      return send(res, 200, { available: true, limits: { turn_cap: 15, soft_prompt_after: 8, max_message_chars: 1000, daily_limit: 100, daily_used: obiUsed },
+        starters: ["Siparişlerim neden görünmüyor?", "Entegrasyonu nasıl bağlarım?", "Satış faturasını nasıl resmileştiririm?", "Gelen e-Faturayı nasıl içeri alırım?"],
+        greeting: "Merhaba, ben Obi. ObiHub'da takıldığınız yerde adım adım yardımcı olurum; çözemezsem destek ekibine aktarırım." });
+    if (path === "/obi/conversations" && req.method === "GET")
+      return send(res, 200, { items: obiConvs.map((c) => ({ id: c.id, title: c.title, status: c.status, updated_at: c.updated_at, last_preview: (c.messages[c.messages.length - 1] || {}).content?.slice(0, 80) || "" })), total: obiConvs.length, page: 1, per_page: 50 });
+    if (path === "/obi/chat" && req.method === "POST") {
+      let raw = ""; req.on("data", (c) => (raw += c));
+      return req.on("end", () => {
+        const b = JSON.parse(raw || "{}");
+        let c = b.conversation_id ? obiConvs.find((x) => x.id === b.conversation_id) : null;
+        if (b.conversation_id && !c) return send(res, 404, { code: "obi_not_found", detail: "Konuşma bulunamadı." });
+        if (state.obiCap === "1" && c) return send(res, 409, { code: "obi_turn_cap", detail: "Bu konuşmada mesaj sınırına ulaştık. Sorunu destek ekibine aktarabilirim.", suggest_ticket: true });
+        if (!c) { c = { id: "oc" + (obiConvs.length + 1), title: String(b.message).slice(0, 60), status: "open", messages: [], user_turns: 0, ticket_id: null, ticket_code: null, updated_at: new Date().toISOString() }; obiConvs.unshift(c); }
+        obiUsed += 1; c.user_turns += 1; c.updated_at = new Date().toISOString();
+        const um = { id: "m" + Date.now(), role: "user", content: b.message, created_at: c.updated_at };
+        const unsure = /fatura/i.test(b.message);
+        const am = { id: "a" + Date.now(), role: "assistant", created_at: c.updated_at,
+          content: unsure ? "Bu konuda emin değilim. Resmîleştirme ayarlarınızı görmeden yanlış yönlendirmek istemem." : "Siparişler kanal bağlantısı kurulduktan sonra 5 dakikada bir çekilir.\n1. /panel/entegrasyonlar sayfasında mağazanın durumuna bakın.\n2. Hata varsa bağlantıyı test edin.\nSiparişlerinizi /panel/siparisler ekranında görebilirsiniz.",
+          ...(unsure ? {} : { articles: [{ id: "k1", title: "Siparişler neden görünmez?", route: "/panel/siparisler" }] }) };
+        c.messages.push(um, am);
+        setTimeout(() => send(res, 200, { conversation_id: c.id, user_message: um, message: am, turns_used: c.user_turns, turns_left: 15 - c.user_turns, turn_cap: 15,
+          suggest_ticket: unsure, suggest_reason: unsure ? "unsure" : null, degraded: false, title: c.title }), 700);
+      });
+    }
+    {
+      const om = path.match(/^\/obi\/conversations\/([^/]+)(?:\/(ticket-draft|ticket))?$/);
+      if (om) {
+        const c = obiConvs.find((x) => x.id === om[1]);
+        if (!c) return send(res, 404, { code: "obi_not_found", detail: "Konuşma bulunamadı." });
+        if (!om[2] && req.method === "GET") return send(res, 200, { conversation: { id: c.id, title: c.title, status: c.status, user_turns: c.user_turns, turn_cap: 15, turns_left: 15 - c.user_turns, ticket_id: c.ticket_id, ticket_code: c.ticket_code }, messages: c.messages });
+        if (!om[2] && req.method === "DELETE") { obiConvs.splice(obiConvs.indexOf(c), 1); return send(res, 200, { success: true }); }
+        if (om[2] === "ticket-draft") return send(res, 200, { draft: { subject: "Satış faturası resmîleştirme", category: "billing", priority: "normal", message: "Satış faturasını resmîleştirirken nasıl ilerleyeceğimi bilemedim. Obi emin olamadı." }, source: "obi", transcript_messages: c.messages.length });
+        if (om[2] === "ticket") {
+          let raw = ""; req.on("data", (x) => (raw += x));
+          return req.on("end", () => {
+            if (c.ticket_id) return send(res, 409, { code: "obi_ticket_exists", detail: "Bu konuşma için zaten bir destek talebi açılmış.", ticket_id: c.ticket_id, ticket_code: c.ticket_code });
+            Object.assign(c, { ticket_id: "t1", ticket_code: "DST-48213", status: "escalated" });
+            send(res, 200, { success: true, message: "Destek talebiniz oluşturuldu.", ticket_code: c.ticket_code, ticket_id: c.ticket_id });
+          });
+        }
+      }
     }
     // 29 Kas: stok geçmişi (routers/stock_history.py). type=giris|cikis|transfer|sayim, warehouse_id, product_id, q.
     if (path === "/stock/history" && req.method === "GET") {
