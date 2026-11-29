@@ -126,4 +126,19 @@ t("25 Kas EDM: test ortamı faturası pazaryerine gönderilmez (409 EDOC_TEST_MO
   const text = "Test ortamında kesilen fatura pazaryerine gönderilmez. Bu belge sağlayıcının test hesabında oluştu ve resmî değildir; canlı bağlantıyla kesilen faturalar iletilir.";
   assert.equal(m.shareErrorText({ status: 409, code: "EDOC_TEST_MODE", message: text }), text);
 });
+
+// PM 29 Kas (web 69ab162e2): HB'de kanal çıkarımı ("fatura eksik" listesinde yok = faturalı) yalnız kargoya verilmiş durumlarda.
+t("HB: bekleyen/hazırlanan faturasız sipariş faturalı sayılmaz; kargoda/teslimde çıkarım geçerli", () => {
+  for (const status of ["pending", "open", "processing", "picking", "ready_to_ship", "new"]) {
+    const s = m.orderInvoiceState({ status }, "hepsiburada");
+    assert.equal(s.invoiced, false, status);
+    assert.equal(s.canCreate, true, status);
+  }
+  for (const status of ["shipped", "delivered", "completed", "returned", "refunded"]) {
+    assert.equal(m.orderInvoiceState({ status }, "hepsiburada").invoiced, true, status);
+    assert.equal(m.orderInvoiceState({ status, hb_invoice_missing: true }, "hepsiburada").invoiced, false, status);
+  }
+  assert.equal(m.orderInvoiceState({ status: "pending", local_invoice_id: "l1" }, "hepsiburada").invoiced, true);
+  assert.equal(m.orderInvoiceState({ status: "shipped" }, "trendyol").invoiced, false);
+});
 console.log(`${n} test geçti`);

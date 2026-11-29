@@ -5,13 +5,17 @@
 type Order = Record<string, any>;
 const MARKETS = ["trendyol", "hepsiburada", "pazarama", "idefix"];
 const isClosed = (o: Order) => ["cancelled", "deleted"].includes(String(o?.status || "").toLowerCase());
+// Hepsiburada'nın "fatura eksik" listesi KARGOYA VERİLEN paketleri kapsar: listede olmamak yalnız bu durumlarda fatura kanıtıdır
+// (web orderModel HB_INVOICE_EVIDENCE_STATUSES, PM 29 Kas). Bekleyen / hazırlanan HB siparişi faturasız sayılır (Faturalandır).
+const HB_INVOICE_EVIDENCE_STATUSES = new Set(["shipped", "delivered", "completed", "returned", "refunded"]);
 const hasAny = (o: Order) => Boolean(o?.local_invoice_id || o?.invoice_number || o?.parasut_invoice_id || o?.bizimhesap_invoice_guid);
 
 export function orderInvoiceState(o: Order, channel: string) {
   const real = hasAny(o);
   const cancelledInvoice = Boolean(o?.local_invoice_id) && o?.invoice_state === "cancelled";
   const closed = isClosed(o);
-  const invoiced = (real && !cancelledInvoice) || (channel === "hepsiburada" && o?.hb_invoice_missing !== true);
+  const hbInferred = channel === "hepsiburada" && HB_INVOICE_EVIDENCE_STATUSES.has(String(o?.status || "").toLowerCase()) && o?.hb_invoice_missing !== true;
+  const invoiced = (real && !cancelledInvoice) || hbInferred;
   return {
     hasInvoice: real,
     invoiced,
