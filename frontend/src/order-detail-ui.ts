@@ -223,3 +223,14 @@ export function amountBreakdown(o: AnyOrder): { rows: AmountRow[]; total: number
   if (!rows.length) return { rows: [], total: major(totalK) };
   return { rows: [{ key: "subtotal", label: "Ara toplam", amount: major(subK) }, ...rows], total: major(totalK) };
 }
+
+// Taksitli kart ödemesi (web mağazası / ödeme linki; PM 30 Kas bef9924f1): payment_installment_count, payment_installment_surcharge (TL).
+// Vade farkı bilgi amaçlıdır; sipariş tutarı değişmez, toplama eklenmez. Tek çekimde satır yok.
+export function installmentText(o: AnyOrder): string {
+  const n = Math.trunc(Number(o?.payment_installment_count));
+  if (!Number.isFinite(n) || n < 2) return "";
+  const fee = Number(o?.payment_installment_surcharge);
+  if (!Number.isFinite(fee) || fee <= 0) return `${n} taksit`;
+  const text = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(fee);
+  return `${n} taksit · vade farkı ${text} TL`;
+}

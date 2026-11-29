@@ -66,7 +66,7 @@ import {
   TruckIcon,
   UserIcon,
 } from "../../src/components/Icons";
-import { amountBreakdown, currentStatusOption, customerContact, itemImage, matchParty, primaryAction, trackingRows } from "../../src/order-detail-ui";
+import { amountBreakdown, currentStatusOption, customerContact, installmentText, itemImage, matchParty, primaryAction, trackingRows } from "../../src/order-detail-ui";
 import { getPartiesCompat } from "../../src/api-gider";
 import { partyRouteParams } from "../../src/cari-ui";
 import type { PartyView } from "../../src/types";
@@ -903,15 +903,16 @@ export default function OrderDetail() {
           </SafeAnimatedView>
         </View>
 
-        {order && isWebOrder(order as any) ? (
+        {order && (isWebOrder(order as any) || installmentText(order as any)) ? (
           <SafeAnimatedView entering={FadeInDown.delay(75).duration(380)}>
-            <SectionTitle title="Web Mağaza ödemesi" />
+            <SectionTitle title={isWebOrder(order as any) ? "Web Mağaza ödemesi" : "Ödeme"} />
             <Card style={styles.block}>
               {(() => {
                 const o: any = order;
                 const rows: [string, string][] = [];
                 if (o.payment_method) rows.push(["Ödeme yöntemi", paymentMethodText(o.payment_method)]);
                 if (o.payment_status) rows.push(["Ödeme durumu", paymentStatusText(o.payment_status) || String(o.payment_status)]);
+                if (installmentText(o)) rows.push(["Taksit", installmentText(o)]);
                 if (o.shipping_fee != null) rows.push(["Kargo ücreti", formatTry(o.shipping_fee)]);
                 const all = [...rows, ...invoiceRows(o.invoice_details)];
                 return all.map(([k, v], i) => (

@@ -81,7 +81,9 @@ orders.unshift({ ...orders[1], return_request: null, id: "ow1", channel: "websit
   created_at: new Date().toISOString(), order_date: new Date().toISOString(),
   invoice_details: { kind: "company", same_as_shipping: true, company_name: "Örnek Ticaret A.Ş.", tax_office: "Kadıköy", tax_number: "1234567890" },
   shipping_address_details: { neighborhood: "Moda Mah.", address_detail: "Bahariye Cad. No 12 D 3", district: "Kadıköy", city: "İstanbul", postcode: "34710" } });
-orders[15].status = "deleted";
+// 30 Kas: kartla 3 taksit ödenmiş web siparişi (vade farkı bilgi amaçlı, tutar değişmez).
+orders.splice(1, 0, { ...orders[0], id: "ow2", channel_order_id: "OWcard33", customer_name: "Mert Kaya", payment_status: "paid", payment_method: "paytr", payment_installment_count: 3, payment_installment_surcharge: 45.5 });
+orders[16].status = "deleted";
 
 let obiUsed = 12;
 const obiConvs = [
@@ -1726,10 +1728,10 @@ http
     if (path === "/integrations/capabilities" && req.method === "GET")
       return send(res, 200, { keys: [{ key: "finance", label: "Hakediş ve komisyon" }], items: [
         { provider: "trendyol", label: "Trendyol", capabilities: { finance: { status: "supported", implemented: true, partial: false, note: "" } } },
-        { provider: "hepsiburada", label: "Hepsiburada", capabilities: { finance: { status: "coming_soon", implemented: false, partial: false, note: "Hakediş özeti hazırlanıyor." } } }] });
+        { provider: "hepsiburada", label: "Hepsiburada", capabilities: { finance: { status: "supported", implemented: true, partial: false, coming_soon: false, note: "" } } }] });
     if (path === "/marketplace-finance/capabilities" && req.method === "GET")
       return send(res, 200, { channels: [{ provider: "trendyol", label: "Trendyol", enabled: true, status: "supported", connected: true, sync_error: null, last_sync_at: "2026-11-28T08:00:00Z" },
-        { provider: "hepsiburada", label: "Hepsiburada", enabled: false, status: "supported", connected: true, sync_error: "Eski eşitleme hatası" },
+        { provider: "hepsiburada", label: "Hepsiburada", enabled: true, status: "supported", coming_soon: false, connected: true, sync_error: null, last_sync_at: "2026-11-30T08:00:00Z" },
         { provider: "idefix", label: "İdefix", enabled: true, status: "partial", note: "İdefix ödeme bilgisi vermiyor; kayıtlar ObiHub siparişinden türetilir.", connected: true, sync_error: null },
         { provider: "n11", label: "N11", enabled: false, status: "unsupported", note: "N11 hakediş servisi SOAP; henüz bağlı değil.", connected: true }] });
     if (path === "/marketplace-finance/summary" && req.method === "GET") {

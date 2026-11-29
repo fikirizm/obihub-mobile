@@ -158,4 +158,15 @@ t("ilçe adı yalnız mahalle adı olarak geçiyorsa (Çankaya Mah.) ilçe yine 
   assert.equal(m.fullAddress({ shipping_address: "Merkez Mahallesi 1. Sk, Merkez", shipping_city: "Bingöl", shipping_district: "Merkez" }),
     "Merkez Mahallesi 1. Sk, Merkez, Bingöl");
 });
+// PM 30 Kas (bef9924f1): web mağazası / ödeme linki siparişinde taksit ve vade farkı; sipariş tutarı değişmez.
+t("taksit satırı: 2+ taksitte gösterilir, vade farkı varsa eklenir", () => {
+  assert.equal(m.installmentText({}), "");
+  assert.equal(m.installmentText({ payment_installment_count: 1, payment_installment_surcharge: 0 }), "");
+  assert.equal(m.installmentText({ payment_installment_count: 3 }), "3 taksit");
+  assert.equal(m.installmentText({ payment_installment_count: "6", payment_installment_surcharge: 0 }), "6 taksit");
+  assert.equal(m.installmentText({ payment_installment_count: 3, payment_installment_surcharge: 45.5 }), "3 taksit · vade farkı 45,50 TL");
+  assert.equal(m.installmentText({ payment_installment_count: 12, payment_installment_surcharge: "1234.5" }), "12 taksit · vade farkı 1.234,50 TL");
+  assert.equal(m.installmentText({ payment_installment_count: 1, payment_installment_surcharge: 10 }), "");
+  assert.equal(m.installmentText({ payment_installment_count: null, payment_installment_surcharge: "x" }), "");
+});
 console.log(`\n${n} test geçti`);

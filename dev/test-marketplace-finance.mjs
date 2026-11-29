@@ -127,6 +127,20 @@ t("yakında kanallar: iki kaynaktan da, yalnız açık işaretle", () => {
   assert.equal(m.soonProviders(null, null).size, 0);
   assert.equal(m.soonText("Hepsiburada"), "Hepsiburada hakediş özeti hazırlanıyor.");
 });
+// PM 30 Kas (bef9924f1): HB hakedişi açıldı — kayıtta supported/enabled; "hazırlanıyor" kendiliğinden kalkar.
+t("HB açık: yakında değil, seçenek düz etiket, ödeme satırı nete eklenmez", () => {
+  const caps = [{ provider: "hepsiburada", label: "Hepsiburada", connected: true, enabled: true, status: "supported", coming_soon: false }];
+  const reg = { items: [{ provider: "hepsiburada", capabilities: { finance: { status: "supported", implemented: true, coming_soon: false } } }] };
+  const soon = m.soonProviders(caps, reg);
+  assert.equal(soon.size, 0);
+  assert.deepEqual(m.financeChannels(caps, soon).map((o) => o.label), ["Tüm kanallar", "Hepsiburada"]);
+  assert.deepEqual(m.capNotes(caps, soon), []);
+  assert.equal(m.unsupportedOf(caps, "hepsiburada", soon), null);
+  const p = m.lineView({ provider: "hepsiburada", kind: "payment", currency: "TRY", amounts: { paid_amount: { minor: 1250000, text: "12500.00" }, net: { minor: 0, text: "0.00" } } });
+  assert.equal(p.badge.label, "Ödeme");
+  assert.equal(p.main[0], "Ödenen");
+  assert.equal(p.negative, false);
+});
 t("yakında kanal: seçenek etiketi, not; hata ve 'desteklenmiyor' notu çıkmaz", () => {
   const caps = [{ provider: "trendyol", label: "Trendyol", enabled: true, connected: true },
     { provider: "hepsiburada", label: "Hepsiburada", enabled: false, connected: true, status: "supported", sync_error: "Eski hata" }];
