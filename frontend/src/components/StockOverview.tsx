@@ -120,6 +120,11 @@ export function StockOverview({ refreshKey = 0 }: { refreshKey?: number }) {
             refreshKey={moveKey}
             onOpenProduct={(pid) => router.push({ pathname: "/products/[id]", params: { id: pid } })}
           />
+          {/* 29 Kas: web Stok geçmişi eşdeğeri (depo, tür, dönem süzgeçli tam liste). */}
+          <Pressable testID="stock-history-open" accessibilityRole="link" onPress={() => router.push("/stock-history" as any)} style={styles.allLink}>
+            <Text style={[type.callout, { color: colors.primary, fontWeight: "600" }]}>Tüm stok geçmişi</Text>
+            <ArrowRightIcon size={14} color={colors.primary} />
+          </Pressable>
         </View>
       ) : null}
     </View>
@@ -137,4 +142,5 @@ const styles = StyleSheet.create({
   hint: { paddingHorizontal: spacing.md, marginTop: -spacing.xs, paddingBottom: spacing.sm },
   toggle: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 44 },
   moves: { marginTop: spacing.sm, marginHorizontal: -spacing.lg },
+  allLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, marginTop: spacing.xs },
 });

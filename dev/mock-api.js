@@ -1575,6 +1575,22 @@ http
       }
       return send(res, 404, { detail: "Bulunamadı" });
     }
+    // 29 Kas: stok geçmişi (routers/stock_history.py). type=giris|cikis|transfer|sayim, warehouse_id, product_id, q.
+    if (path === "/stock/history" && req.method === "GET") {
+      const sp = url.searchParams; const ty = sp.get("type") || ""; const wid = sp.get("warehouse_id") || ""; const pid = sp.get("product_id") || ""; const q = (sp.get("q") || "").toLowerCase();
+      const wh = (id) => ({ id, name: id === "w2" ? "Mağaza deposu" : "Ana depo" });
+      const base = [
+        { id: "h1", created_at: "2026-11-29T07:40:00Z", type: "sale", type_label: "Satış (POS)", direction: "out", delta: -2, quantity: 2, warehouse: wh("w2"), counter_warehouse: null, warehouse_after: 10, stock_after: 22, party: { id: "c1", name: "Ayşe Yılmaz" }, document: null, reason: "", actor: { id: "u1", name: "Ece" }, legacy: false, g: "cikis" },
+        { id: "h2", created_at: "2026-11-28T10:05:00Z", type: "transfer", type_label: "Transfer", direction: "transfer", delta: 0, quantity: 12, warehouse: wh("w1"), counter_warehouse: wh("w2"), warehouse_after: null, stock_after: 24, party: null, document: { type: "stock_transfer", id: "trf2", number: "TRF-2026-0002" }, reason: "Hafta sonu vitrini", actor: null, legacy: false, g: "transfer" },
+        { id: "h3", created_at: "2026-11-27T13:00:00Z", type: "sale_invoice_out", type_label: "Sipariş çıkışı", direction: "out", delta: -1, quantity: 1, warehouse: wh("w1"), counter_warehouse: null, warehouse_after: 23, stock_after: 24, party: null, document: { type: "order", id: "o1", number: "TY-10421" }, reason: "", actor: null, legacy: false, g: "cikis" },
+        { id: "h4", created_at: "2026-11-25T08:30:00Z", type: "purchase_in", type_label: "Alış girişi", direction: "in", delta: 20, quantity: 20, warehouse: wh("w1"), counter_warehouse: null, warehouse_after: 24, stock_after: 25, party: { id: "s1", name: "Kaya Tedarik" }, document: { type: "purchase_invoice", id: "pi1", number: "KAY2026000045" }, reason: "", actor: null, legacy: false, g: "giris" },
+        { id: "h5", created_at: "2026-11-20T09:00:00Z", type: "count_adjust", type_label: "Sayım farkı", direction: "out", delta: -1, quantity: 1, warehouse: wh("w1"), counter_warehouse: null, warehouse_after: 4, stock_after: 5, party: null, document: null, reason: "Aşama 3 P2: raf sayımı", actor: { id: "u1", name: "Ece" }, legacy: false, g: "sayim" },
+        { id: "h6", created_at: "2026-11-02T09:00:00Z", type: "in", type_label: "Elle giriş", direction: "in", delta: 6, quantity: 6, warehouse: null, counter_warehouse: null, warehouse_after: null, stock_after: 6, party: null, document: null, reason: "", actor: null, legacy: true, g: "giris" },
+      ];
+      const items = base.filter((r) => (!ty || r.g === ty) && (!wid || r.warehouse?.id === wid || r.counter_warehouse?.id === wid) && (!q || "seramik kupa 350 ml kupa-01".includes(q)))
+        .map(({ g, ...r }) => ({ ...r, product: { id: pid || "p1", name: "Seramik Kupa 350 ml", sku: "KUPA-01" } }));
+      return send(res, 200, { items, next_cursor: null });
+    }
     // 29 Kas: depolar arası transfer (routers/stock_stockTransfers.py). /__mode?trfFail=1 → Paraşüt'e iletilemedi örneği.
     if (path === "/stock/transfers" && req.method === "GET") {
       const st = url.searchParams.get("status") || ""; const q = (url.searchParams.get("q") || "").toLowerCase();

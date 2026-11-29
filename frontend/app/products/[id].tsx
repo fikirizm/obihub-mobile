@@ -979,6 +979,13 @@ export default function ProductDetailScreen() {
 
         <SafeAnimatedView entering={FadeInDown.delay(260).duration(380)}>
           <StockMovements token={token} productId={product.id} refreshKey={movementsKey} />
+          <Button
+            testID="product-stock-history"
+            variant="ghost"
+            size="sm"
+            label="Depo ve türe göre tüm geçmiş"
+            onPress={() => router.push({ pathname: "/stock-history", params: { product_id: product.id, product_name: product.name || "" } } as any)}
+          />
         </SafeAnimatedView>
       </ScrollView>
     </View>
