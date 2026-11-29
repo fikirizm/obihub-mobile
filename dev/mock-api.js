@@ -83,6 +83,14 @@ orders.unshift({ ...orders[1], return_request: null, id: "ow1", channel: "websit
   shipping_address_details: { neighborhood: "Moda Mah.", address_detail: "Bahariye Cad. No 12 D 3", district: "Kadıköy", city: "İstanbul", postcode: "34710" } });
 orders[15].status = "deleted";
 
+const stockTransfers = [
+  { id: "trf2", number: "TRF-2026-0002", name: "Mağazaya sevk", date: "2026-11-28", from_warehouse_id: "w1", to_warehouse_id: "w2", from_warehouse_name: "Ana depo", to_warehouse_name: "Mağaza deposu",
+    note: "Hafta sonu vitrini", status: "applied", error: null, lines: [{ line_index: 0, product_id: "p1", product_name: "Seramik Kupa 350 ml", sku: "KUPA-01", quantity: 12, applied: true, reversed: false, warnings: [] }],
+    parasut_sync: { status: "failed", retryable: true, error: { detail: "Paraşüt'e ulaşılamadı (zaman aşımı)." }, rejected: [] } },
+  { id: "trf1", number: "TRF-2026-0001", name: "Depo transferi", date: "2026-11-20", from_warehouse_id: "w2", to_warehouse_id: "w1", from_warehouse_name: "Mağaza deposu", to_warehouse_name: "Ana depo",
+    note: null, status: "cancelled", cancel_reason: "Yanlış depo seçildi", cancelled_at: "2026-11-20T12:10:00Z", error: null, parasut_sync: null,
+    lines: [{ line_index: 0, product_id: "p2", product_name: "Defter A5", sku: "DFT-A5", quantity: 5, applied: true, reversed: true, warnings: [] }] },
+];
 const products = Array.from({ length: 48 }, (_, i) => ({
   id: `p${i + 1}`, name: `Deneme Ürün ${i + 1}`, sku: `SKU-${i + 1}`, barcode: `86900000${String(i + 1).padStart(5, "0")}`,
   stock: (i * 7) % 40, price: 99.9 + i * 12.5,
@@ -1566,6 +1574,44 @@ http
         e.archived = em[2] === "archive"; return send(res, 200, view(e));
       }
       return send(res, 404, { detail: "Bulunamadı" });
+    }
+    // 29 Kas: depolar arası transfer (routers/stock_stockTransfers.py). /__mode?trfFail=1 → Paraşüt'e iletilemedi örneği.
+    if (path === "/stock/transfers" && req.method === "GET") {
+      const st = url.searchParams.get("status") || ""; const q = (url.searchParams.get("q") || "").toLowerCase();
+      const items = stockTransfers.filter((t) => (!st || t.status === st) && (!q || [t.number, t.name].some((v) => String(v).toLowerCase().includes(q))));
+      return send(res, 200, { items, next_cursor: null });
+    }
+    if (path === "/stock/transfers" && req.method === "POST") {
+      let raw = ""; req.on("data", (c) => (raw += c));
+      return req.on("end", () => {
+        const b = JSON.parse(raw || "{}"); const wh = { w1: "Ana depo", w2: "Mağaza deposu" };
+        if (b.from_warehouse_id === b.to_warehouse_id) return send(res, 422, { code: "SAME_WAREHOUSE", detail: "Çıkış ve giriş deposu aynı olamaz." });
+        const id = "trf" + (stockTransfers.length + 1);
+        const lines = (b.lines || []).map((l, i) => { const p = products.find((x) => x.id === l.product_id) || {}; const neg = (p.stock || 0) - l.quantity < 0;
+          return { line_index: i, product_id: l.product_id, product_name: p.name || l.product_id, sku: p.sku || "", quantity: l.quantity, applied: true, reversed: false, warnings: neg ? [{ code: "NEGATIVE_STOCK", product_id: l.product_id, warehouse_id: b.from_warehouse_id, after: (p.stock || 0) - l.quantity }] : [] }; });
+        const t = { id, number: `TRF-2026-${String(stockTransfers.length + 1).padStart(4, "0")}`, name: b.name, date: b.date, from_warehouse_id: b.from_warehouse_id, to_warehouse_id: b.to_warehouse_id,
+          from_warehouse_name: wh[b.from_warehouse_id] || "Depo", to_warehouse_name: wh[b.to_warehouse_id] || "Depo", note: b.note || null, lines, status: "applied", error: null, parasut_sync: null };
+        stockTransfers.unshift(t);
+        send(res, 201, { transfer: t, warnings: lines.flatMap((l) => l.warnings) });
+      });
+    }
+    {
+      const tm = path.match(/^\/stock\/transfers\/([^/]+)(?:\/(cancel|parasut-sync|pdf))?$/);
+      if (tm) {
+        const t = stockTransfers.find((x) => x.id === tm[1]);
+        if (!t) return send(res, 404, { code: "TRANSFER_NOT_FOUND", detail: "Transfer fişi bulunamadı." });
+        if (!tm[2] && req.method === "GET") return send(res, 200, t);
+        if (tm[2] === "pdf") { res.writeHead(200, { "Content-Type": "application/pdf", "Access-Control-Allow-Origin": "*" }); return res.end(Buffer.from(PDF64, "base64")); }
+        if (tm[2] === "parasut-sync") { t.parasut_sync = { status: "sent", retryable: false, rejected: [], error: null }; return send(res, 200, t); }
+        if (tm[2] === "cancel") {
+          let raw = ""; req.on("data", (c) => (raw += c));
+          return req.on("end", () => {
+            if (t.status !== "applied" && t.status !== "failed") return send(res, 409, { code: "TRANSFER_NOT_CANCELLABLE", detail: "Transfer henüz tamamlanıyor; birkaç dakika sonra yeniden deneyin." });
+            Object.assign(t, { status: "cancelled", cancel_reason: JSON.parse(raw || "{}").reason, cancelled_at: new Date().toISOString(), lines: t.lines.map((l) => ({ ...l, reversed: l.applied })) });
+            send(res, 200, t);
+          });
+        }
+      }
     }
     if (path === "/warehouses" && req.method === "GET")
       return send(res, 200, { items: [{ id: "w1", name: "Ana depo", is_default: true }, { id: "w2", name: "Mağaza deposu" }, { id: "w3", name: "Eski depo", archived: true }] });

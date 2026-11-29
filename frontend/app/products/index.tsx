@@ -11,7 +11,7 @@ import {
 import { Image as ExpoImage } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
-import { canManage, canSell } from "../../src/auth/permissions";
+import { canAccess, canManage, canSell } from "../../src/auth/permissions";
 import { getCatalog, request } from "../../src/api";
 import { consumeCatalogDirty, recallProduct, rememberCatalog } from "../../src/catalogCache";
 import { useTheme } from "../../src/theme/ThemeProvider";
@@ -319,10 +319,11 @@ export default function ProductsScreen() {
           ) : null}
         </SafeAnimatedView>
       ) : null}
-      {/* Dalga 4: barkodla toplu sayım (stok yönetimi yetkisi). */}
-      {canManage(user, "inventory") ? (
-        <View style={{ marginHorizontal: spacing.lg, marginBottom: spacing.xs }}>
-          <Button testID="products-count" size="sm" variant="ghost" label="Toplu sayım" onPress={() => router.push("/products/count" as any)} />
+      {/* Dalga 4: barkodla toplu sayım (stok yönetimi yetkisi). 29 Kas: depolar arası transfer (web Stok > Transferler; okuma stok görüntüleme). */}
+      {canAccess(user, "inventory") ? (
+        <View style={styles.stockActions}>
+          {canManage(user, "inventory") ? <Button testID="products-count" size="sm" variant="ghost" label="Toplu sayım" onPress={() => router.push("/products/count" as any)} /> : null}
+          <Button testID="products-transfers" size="sm" variant="ghost" label="Depo transferleri" onPress={() => router.push("/stock-transfers" as any)} />
         </View>
       ) : null}
       <ChipRow>
@@ -602,6 +603,7 @@ export default function ProductsScreen() {
 }
 
 const styles = StyleSheet.create({
+  stockActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginHorizontal: spacing.lg, marginBottom: spacing.xs },
   pushWarn: { marginBottom: spacing.sm },
   actionRow: { flexDirection: "row", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm },
   addBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
