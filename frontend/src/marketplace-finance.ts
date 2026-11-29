@@ -96,7 +96,7 @@ export function summaryRows(t: any): Fig[] {
     },
     { label: "Net hakediş", value: money(t?.net_text ?? "0.00", c), tone: "ok" },
     {
-      label: "Bekleyen ödeme",
+      label: "Dönemde bekleyen", // 29 Kas: seçili dönemin işlem günlerine bağlı (güncel bakiye ayrı kartta)
       value: money(t?.pending_text ?? "0.00", c),
       hint: has(t?.unknown_minor) ? `Ödeme bilgisi olmayan: ${money(t.unknown_text, c)}` : `Ödenen: ${money(t?.paid_text ?? "0.00", c)}`,
     },
@@ -217,3 +217,65 @@ export const unsupportedOf = (caps: any[], provider: string, soon: Set<string> =
 // Finans sekmesi (kullanıcı kararı 28 Kas): yalnız bağlı pazaryeri entegrasyonu olan firmada görünür
 // (GET /marketplace-finance/capabilities, connected); okunamazsa gizli. HB "yakında" ise ekran bilgi gösterir.
 export const financeMenuVisible = (caps: any) => (Array.isArray(caps?.channels) ? caps.channels : []).some((c: any) => c?.connected === true);
+
+// ---- Güncel bakiye + Gelecek ödemeler (canlı 3c042ae71, 29 Kas; web MarketplaceFinancePage BalanceCards/UpcomingList) ----
+// GET /marketplace-finance/summary → channels[].open_balance[] (dönemden BAĞIMSIZ açık hakediş, hesap + para birimi başına),
+// upcoming[] (yalnız Trendyol; beklenen ödeme günü), open_note (aynen). Para birimleri toplanmaz; tutar *_text'ten biçimlenir.
+function stamp(v: unknown) {
+  const t = Date.parse(String(v || ""));
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t + 3 * 3600 * 1000);
+  const p = (x: number) => String(x).padStart(2, "0");
+  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+const visibleChannels = (channels: unknown, soon: Set<string>) => arr(channels).filter((c) => c && typeof c === "object" && !soon.has(String(c.provider || "")));
+const multiAccount = (c: any) => new Set(arr(c?.open_balance).map((b) => String(b?.account_id || ""))).size > 1;
+const chLabel = (c: any) => String(c?.label || providerLabel(c?.provider));
+
+export type BalanceCard = { key: string; label: string; value: string; hint: string; stale: boolean };
+export function balanceCards(channels: unknown, soon: Set<string> = NONE): BalanceCard[] {
+  const out: BalanceCard[] = [];
+  for (const c of visibleChannels(channels, soon)) {
+    const multi = multiAccount(c);
+    for (const b of arr(c.open_balance)) {
+      const cur = String(b?.currency || "TRY");
+      const next = arr(c.upcoming).find((u) => String(u?.currency || "TRY") === cur && u?.date && (!multi || u?.account_id === b?.account_id));
+      const at = stamp(b?.last_sync_at);
+      const synced = b?.stale ? (at ? `Bakiye güncel olmayabilir, son eşitleme: ${at}` : "Bakiye güncel olmayabilir, henüz eşitlenmedi") : at ? `Son eşitleme: ${at}` : "";
+      const nextText = next ? `Sonraki ödeme: ${day(next.date)} · ${money(next.amount_text, String(next.currency || "TRY"))}` : `${Number(b?.line_count) || 0} açık kayıt`;
+      out.push({
+        key: `${c.provider}-${multi ? String(b?.account_id || "") : ""}-${cur}`,
+        label: `Güncel bakiye · ${chLabel(c)}${multi && b?.account_label ? ` · ${b.account_label}` : ""}${cur !== "TRY" ? ` · ${cur}` : ""}`,
+        value: money(b?.balance_text, cur),
+        hint: [synced, nextText].filter(Boolean).join(" · "),
+        stale: b?.stale === true,
+      });
+    }
+  }
+  return out;
+}
+
+export type UpcomingRow = { key: string; title: string; when: string; meta: string; amount: string; negative: boolean };
+export function upcomingRows(channels: unknown, soon: Set<string> = NONE): UpcomingRow[] {
+  const out: UpcomingRow[] = [];
+  for (const c of visibleChannels(channels, soon)) {
+    const multi = multiAccount(c);
+    arr(c.upcoming).forEach((u, i) => {
+      const cur = String(u?.currency || "TRY");
+      out.push({
+        key: `${c.provider}-${u?.account_id || ""}-${u?.date || "none"}-${cur}-${i}`,
+        title: multi && u?.account_label ? `${chLabel(c)} · ${u.account_label}` : chLabel(c),
+        when: u?.date ? `Beklenen ödeme ${day(u.date)}` : "Ödeme günü bilinmiyor",
+        meta: `${Number(u?.line_count) || 0} kayıt`,
+        amount: money(u?.amount_text, cur),
+        negative: Number(u?.amount_minor) < 0,
+      });
+    });
+  }
+  return out;
+}
+export const upcomingNotes = (channels: unknown, soon: Set<string> = NONE) =>
+  visibleChannels(channels, soon)
+    .filter((c) => arr(c.upcoming).length && typeof c.open_note === "string" && c.open_note.trim())
+    .map((c) => String(c.open_note).trim());

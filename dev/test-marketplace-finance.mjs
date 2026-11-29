@@ -49,7 +49,7 @@ t("uç yolları: dönem + kanal, sayfa", () => {
 t("özet satırları: her para birimi ayrı; ipuçları", () => {
   const rows = m.summaryRows({ currency: "TRY", gross_sales_text: "1000.00", commission_text: "150.00", returns_text: "50.00", cargo_text: "30.00", discount_text: "10.00",
     net_text: "760.00", pending_text: "200.00", paid_text: "560.00", other_deductions_minor: 0, platform_discount_minor: 500, platform_discount_text: "5.00", unknown_minor: 0 });
-  assert.deepEqual(rows.map((r) => r.label), ["Brüt satış", "Komisyon", "İade", "Kargo", "İndirim", "Net hakediş", "Bekleyen ödeme"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Brüt satış", "Komisyon", "İade", "Kargo", "İndirim", "Net hakediş", "Dönemde bekleyen"]);
   assert.equal(rows[5].value, "760,00 ₺");
   assert.equal(rows[5].tone, "ok");
   assert.equal(rows[1].tone, "neg");
@@ -158,5 +158,69 @@ t("menü görünürlüğü: bağlı pazaryeri kanalı", () => {
   assert.equal(m.financeMenuVisible({ channels: [{ provider: "trendyol", enabled: true, connected: false }] }), false);
   assert.equal(m.financeMenuVisible(null), false);
   assert.equal(m.financeMenuVisible({}), false);
+});
+
+// Trendyol güncel bakiye + gelecek ödemeler (canlı 3c042ae71, 29 Kas): summary.channels[].open_balance/upcoming/open_note.
+const NOW_B = Date.parse("2026-11-29T09:00:00Z");
+const NOTE = "Kargo ve hizmet kesintileri faturalandıkça düşer; Trendyol panelindeki tahmini tutarlar bu yüzden biraz farklı olabilir.";
+const tyOne = {
+  provider: "trendyol", label: "Trendyol", open_note: NOTE,
+  open_balance: [{ currency: "TRY", balance_minor: 1234567, balance_text: "12345.67", line_count: 14, account_id: "111", account_label: "Ana mağaza",
+    integration_id: "i1", last_sync_at: "2026-11-29T06:30:00+00:00", stale: false }],
+  upcoming: [
+    { date: "2026-12-01", currency: "TRY", amount_minor: 500000, amount_text: "5000.00", line_count: 6, account_id: "111", account_label: "Ana mağaza" },
+    { date: null, currency: "TRY", amount_minor: -1000, amount_text: "-10.00", line_count: 1, account_id: "111", account_label: "Ana mağaza" },
+  ],
+};
+t("güncel bakiye: tek hesap — hesap adı yazılmaz, son eşitleme İstanbul saati + sonraki ödeme", () => {
+  const cards = m.balanceCards([tyOne, { provider: "idefix", label: "İdefix", open_balance: [], upcoming: [], open_note: "" }]);
+  assert.equal(cards.length, 1);
+  assert.deepEqual(cards[0], {
+    key: "trendyol--TRY", label: "Güncel bakiye · Trendyol", value: "12.345,67 ₺", stale: false,
+    hint: "Son eşitleme: 29.11.2026 09:30 · Sonraki ödeme: 01.12.2026 · 5.000,00 ₺",
+  });
+});
+t("güncel bakiye: bayat / hiç eşitlenmemiş, ödeme günü yoksa açık kayıt sayısı", () => {
+  const stale = { ...tyOne, open_balance: [{ ...tyOne.open_balance[0], stale: true }], upcoming: [] };
+  assert.equal(m.balanceCards([stale])[0].hint, "Bakiye güncel olmayabilir, son eşitleme: 29.11.2026 09:30 · 14 açık kayıt");
+  assert.equal(m.balanceCards([stale])[0].stale, true);
+  const never = { ...stale, open_balance: [{ ...stale.open_balance[0], last_sync_at: null }] };
+  assert.equal(m.balanceCards([never])[0].hint, "Bakiye güncel olmayabilir, henüz eşitlenmedi · 14 açık kayıt");
+});
+t("güncel bakiye: iki hesap — hesap başına kart, sonraki ödeme aynı hesaptan; TRY dışı para birimi etikette", () => {
+  const two = {
+    ...tyOne,
+    open_balance: [
+      tyOne.open_balance[0],
+      { ...tyOne.open_balance[0], account_id: "222", account_label: "Trendyol 222", balance_text: "100.00", currency: "EUR", line_count: 2 },
+    ],
+    upcoming: [
+      { date: "2026-12-04", currency: "EUR", amount_text: "100.00", amount_minor: 10000, line_count: 2, account_id: "222", account_label: "Trendyol 222" },
+      tyOne.upcoming[0],
+    ],
+  };
+  const cards = m.balanceCards([two]);
+  assert.deepEqual(cards.map((c) => c.label), ["Güncel bakiye · Trendyol · Ana mağaza", "Güncel bakiye · Trendyol · Trendyol 222 · EUR"]);
+  assert.ok(cards[0].hint.endsWith("Sonraki ödeme: 01.12.2026 · 5.000,00 ₺"));
+  assert.ok(cards[1].hint.endsWith("Sonraki ödeme: 04.12.2026 · 100,00 EUR"));
+  const rows = m.upcomingRows([two]);
+  assert.deepEqual(rows.map((r) => r.title), ["Trendyol · Trendyol 222", "Trendyol · Ana mağaza"]);
+});
+t("gelecek ödemeler: tarih yoksa 'Ödeme günü bilinmiyor', negatif tutar işaretli, not aynen", () => {
+  const rows = m.upcomingRows([tyOne]);
+  assert.deepEqual(rows[0], { key: "trendyol-111-2026-12-01-TRY-0", title: "Trendyol", when: "Beklenen ödeme 01.12.2026", meta: "6 kayıt", amount: "5.000,00 ₺", negative: false });
+  assert.equal(rows[1].when, "Ödeme günü bilinmiyor");
+  assert.equal(rows[1].negative, true);
+  assert.deepEqual(m.upcomingNotes([tyOne, { provider: "idefix", upcoming: [], open_note: "" }]), [NOTE]);
+  assert.deepEqual(m.upcomingNotes([{ ...tyOne, upcoming: [] }]), []);
+});
+t("güncel bakiye: 'yakında' kanal ve bozuk/eksik yanıt", () => {
+  const hb = { ...tyOne, provider: "hepsiburada", label: "Hepsiburada", open_note: "" };
+  assert.deepEqual(m.balanceCards([hb], new Set(["hepsiburada"])), []);
+  assert.deepEqual(m.upcomingRows([hb], new Set(["hepsiburada"])), []);
+  assert.deepEqual(m.balanceCards(null), []);
+  assert.deepEqual(m.balanceCards([{ provider: "trendyol" }]), []);
+  assert.deepEqual(m.upcomingRows(undefined), []);
+  assert.deepEqual(m.upcomingNotes(undefined), []);
 });
 console.log(`${n} test geçti`);

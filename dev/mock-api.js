@@ -411,7 +411,7 @@ http
     }
     if (url.pathname === "/__mode") {
       for (const k in remembered) delete remembered[k];
-      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
+      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
       return send(res, 200, state);
     }
     console.log(req.method, path, JSON.stringify(state));
@@ -1622,7 +1622,16 @@ http
       const totals = [{ currency: "TRY", gross_sales_text: "48250.00", commission_text: "7237.50", returns_text: "1890.00", cargo_text: "2140.00", discount_text: "650.00", other_deductions_minor: 12000, other_deductions_text: "120.00",
         platform_discount_minor: 30000, platform_discount_text: "300.00", net_text: "36512.50", pending_text: "12400.00", paid_text: "24112.50", unknown_minor: 0 }];
       if (!pv) totals.push({ currency: "EUR", gross_sales_text: "120.00", commission_text: "18.00", returns_text: "0.00", cargo_text: "0.00", discount_text: "0.00", net_text: "102.00", pending_text: "102.00", paid_text: "0.00", unknown_minor: 0 });
-      return send(res, 200, { totals, payouts: [{ provider: "trendyol", label: "Trendyol", source: "payment_order", ref: "PO-88412", date: "2026-11-20", line_count: 34, amount_text: "18250.40", currency: "TRY" },
+      // 29 Kas: güncel bakiye + gelecek ödemeler. /__mode?tyBal=0 kapalı, stale → bayat, multi → iki hesap.
+      const NOTE = "Kargo ve hizmet kesintileri faturalandıkça düşer; Trendyol panelindeki tahmini tutarlar bu yüzden biraz farklı olabilir.";
+      const bal = (acc, label, text, sync, stale) => ({ currency: "TRY", balance_minor: Math.round(Number(text) * 100), balance_text: text, line_count: 14, account_id: acc, account_label: label, integration_id: "i-" + acc, last_sync_at: sync, stale });
+      const up = (date, acc, label, text, n) => ({ date, currency: "TRY", amount_minor: Math.round(Number(text) * 100), amount_text: text, line_count: n, account_id: acc, account_label: label });
+      const ty = state.tyBal === "0" ? { open_balance: [], upcoming: [] } : state.tyBal === "multi"
+        ? { open_balance: [bal("111", "Ana mağaza", "12345.67", "2026-11-29T06:30:00Z", false), bal("222", "Outlet", "2210.00", null, true)],
+            upcoming: [up("2026-12-01", "111", "Ana mağaza", "5000.00", 6), up("2026-12-01", "222", "Outlet", "1200.00", 3), up("2026-12-04", "111", "Ana mağaza", "7345.67", 8), up(null, "222", "Outlet", "1010.00", 1)] }
+        : { open_balance: [bal("111", "Ana mağaza", "12345.67", "2026-11-29T06:30:00Z", state.tyBal === "stale")], upcoming: [up("2026-12-01", "111", "Ana mağaza", "5000.00", 6), up("2026-12-04", "111", "Ana mağaza", "7345.67", 8)] };
+      const channels = [{ provider: "trendyol", label: "Trendyol", ...ty, open_note: NOTE }, { provider: "idefix", label: "İdefix", open_balance: [], upcoming: [], open_note: "" }].filter((c) => !pv || c.provider === pv);
+      return send(res, 200, { totals, channels, payouts: [{ provider: "trendyol", label: "Trendyol", source: "payment_order", ref: "PO-88412", date: "2026-11-20", line_count: 34, amount_text: "18250.40", currency: "TRY" },
         { provider: "hepsiburada", label: "Hepsiburada", source: "paid_lines", ref: "", date: "2026-11-18", line_count: 12, amount_text: "5862.10", currency: "TRY" }] });
     }
     if (path === "/marketplace-finance/lines" && req.method === "GET") {
@@ -2938,6 +2947,17 @@ http
         if (state.nextPlan === "1" || state.nextPlan === "paid") body.next_plan = { plan_key: "starter", billing_cycle: "monthly", paid: state.nextPlan === "paid", effective_at: exp, selected_at: new Date().toISOString(),
           overflow: state.nextPlan === "1" ? [{ key: "products", label: "Ürün", used: 4100, limit: 1000, excess: 3100 }, { key: "integrations", label: "Mağaza bağlantısı", used: 3, limit: 2, excess: 1 }] : [],
           overflow_note: "Limit fazlası verileriniz silinmez; ürünleriniz, siparişleriniz ve bağlantılarınız çalışmaya devam eder. Yeni dönemde limitin altına inene kadar yalnız yeni ekleme yapılamaz. Pazaryeri ve mağaza siparişleri gelmeye devam eder." };
+      }
+      // Paket yapısı canlı (29 Kas): /__mode?amtReview=1 → ücret incelemesi; /__mode?trialBuy=1 → deneme içinde paket alındı.
+      body.amount_review = state.amtReview === "1" ? { required: true, message: "Paket ücretiniz inceleniyor; destek ekibimiz sizinle iletişime geçecek." } : { required: false, message: null };
+      body.trial_purchase = null;
+      if (state.trialBuy === "1") {
+        const trialEnd = new Date(Date.now() + 5 * 86400000).toISOString();
+        Object.assign(body, { plan: "trial", is_trial: true, plan_key: "trial", subscription_status: "active", expires_at: trialEnd, days_left: 5,
+          renewal: { kind: "trial", phase: "none", can_renew: false, window_days: 14, days_left: 5, expires_at: trialEnd },
+          trial_purchase: { plan_key: "starter", billing_cycle: "monthly", starts_at: trialEnd, paid_until: new Date(Date.now() + 36 * 86400000).toISOString(),
+            message: "Paketiniz deneme süreniz bittiğinde, 4 Aralık 2026'da başlar." },
+          next_plan: { plan_key: "starter", billing_cycle: "monthly", paid: true, effective_at: trialEnd, source: "trial_purchase", start_message: "Paketiniz deneme süreniz bittiğinde, 4 Aralık 2026'da başlar.", overflow: [], overflow_note: "" } });
       }
       return send(res, 200, body);
     }

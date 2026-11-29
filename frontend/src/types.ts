@@ -500,6 +500,9 @@ export type TrialStatus = {
   renewal?: { kind?: "trial" | "subscription"; phase?: "none" | "window" | "expired" | "suspended"; can_renew?: boolean; window_days?: number; days_left?: number; expires_at?: string | null } | null;
   usage?: Record<string, number> | null;
   limits?: Record<string, number> | null;
+  // Paket yapısı canlı (29 Kas): ek alanlar. trial_purchase doluyken expires_at/days_left deneme bitişidir.
+  amount_review?: { required?: boolean; message?: string | null } | null;
+  trial_purchase?: { plan_key?: string; billing_cycle?: "monthly" | "yearly"; starts_at?: string; paid_until?: string | null; message?: string | null } | null;
 };
 
 export type UsageSummary = {

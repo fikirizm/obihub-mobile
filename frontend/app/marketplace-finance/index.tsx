@@ -7,6 +7,9 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View }
 import { useAuth } from "../../src/auth/AuthProvider";
 import { request } from "../../src/api";
 import {
+  balanceCards,
+  upcomingNotes,
+  upcomingRows,
   capNotes,
   capsPath,
   soonProviders,
@@ -184,6 +187,10 @@ export default function MarketplaceFinanceScreen() {
   const totals: any[] = Array.isArray(summary?.totals) ? summary.totals : [];
   const payouts: any[] = withoutSoon(summary?.payouts, soon);
   const rows: any[] = list ? withoutSoon(list.items, soon) : [];
+  // 29 Kas: dönemden bağımsız güncel bakiye (hesap + para birimi başına) ve Trendyol gelecek ödemeleri.
+  const balances = balanceCards(summary?.channels, soon);
+  const upcoming = upcomingRows(summary?.channels, soon);
+  const upNotes = upcomingNotes(summary?.channels, soon);
 
   const Amounts = ({ rows, main, negative }: { rows: [string, string][]; main?: [string, string]; negative?: boolean }) => (
     <View style={styles.amounts}>
@@ -205,9 +212,38 @@ export default function MarketplaceFinanceScreen() {
   const renderList = () => {
     if (tab === "payouts") {
       if (!summary) return summaryError ? null : <FormSkeleton fields={2} label="Ödemeler yükleniyor" />;
+      const future = upcoming.length ? (
+        <>
+          <Text style={[type.headline, { color: colors.textPrimary }]} testID="finance-upcoming-title">
+            Gelecek ödemeler
+          </Text>
+          {upNotes.map((t) => (
+            <Text key={t} style={[type.caption, { color: colors.textSecondary }]} testID="finance-upcoming-note">
+              {t}
+            </Text>
+          ))}
+          {upcoming.map((u) => (
+            <Card key={u.key} style={styles.row}>
+              <View style={styles.top} testID="finance-upcoming">
+                <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>
+                  {u.title}
+                </Text>
+                <StatusBadge label="Bekleniyor" kind="warning" size="sm" />
+              </View>
+              <Text style={[type.caption, { color: colors.textTertiary }]}>{`${u.when} · ${u.meta}`}</Text>
+              <Amounts rows={[]} main={["Tutar", u.amount]} negative={u.negative} />
+            </Card>
+          ))}
+        </>
+      ) : null;
       if (!payouts.length)
-        return <EmptyState icon={<InboxIcon size={30} color={colors.textTertiary} />} title="Bu dönemde ödeme yok" description="Trendyol ödeme emirleri ve Hepsiburada'nın ödendi kayıtları burada görünür. İdefix ödeme bilgisi vermiyor." />;
-      return payouts.map((p, i) => {
+        return (
+          <>
+            {future}
+            <EmptyState icon={<InboxIcon size={30} color={colors.textTertiary} />} title="Bu dönemde ödeme yok" description="Trendyol ödeme emirleri ve Hepsiburada'nın ödendi kayıtları burada görünür. İdefix ödeme bilgisi vermiyor." />
+          </>
+        );
+      const past = payouts.map((p, i) => {
         const v = payoutView(p);
         return (
           <Card key={`${p.provider}-${p.source}-${p.ref}-${p.currency}-${i}`} style={styles.row}>
@@ -222,6 +258,17 @@ export default function MarketplaceFinanceScreen() {
           </Card>
         );
       });
+      return (
+        <>
+          {future}
+          {future ? (
+            <Text style={[type.headline, { color: colors.textPrimary, marginTop: spacing.sm }]} testID="finance-past-title">
+              Geçmiş ödemeler
+            </Text>
+          ) : null}
+          {past}
+        </>
+      );
     }
     if (list === null) return <FormSkeleton fields={3} label="Yükleniyor" />;
     if (listError) return <EmptyState icon={<AlertIcon size={30} color={colors.error} />} title={tab === "lines" ? "Hareketler yüklenemedi" : "Mutabakat yüklenemedi"} description={listError} actionLabel="Tekrar dene" onAction={() => loadList(1)} />;
@@ -311,6 +358,18 @@ export default function MarketplaceFinanceScreen() {
             <View style={[styles.block, { marginBottom: spacing.sm }]}>
               {summaryError ? <Note tone="error">{summaryError}</Note> : null}
               {!summary && !summaryError ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} /> : null}
+              {balances.length ? (
+                <Card style={styles.figs}>
+                  <Text style={[type.caption, { color: colors.textTertiary, width: "100%" }]}>Güncel bakiye (dönemden bağımsız)</Text>
+                  {balances.map((b) => (
+                    <View key={b.key} style={[styles.fig, balances.length === 1 && { width: "100%" }]} testID={`finance-balance-${b.key}`}>
+                      <Text style={[type.caption, { color: colors.textTertiary }]}>{b.label}</Text>
+                      <Text style={[type.headline, { color: b.stale ? colors.textPrimary : colors.success }]}>{b.value}</Text>
+                      {b.hint ? <Text style={[type.caption, { color: b.stale ? colors.warning : colors.textTertiary }]}>{b.hint}</Text> : null}
+                    </View>
+                  ))}
+                </Card>
+              ) : null}
               {summary && !totals.length ? <Text style={[type.footnote, { color: colors.textSecondary }]}>Bu dönemde hakediş özeti yok.</Text> : null}
               {totals.map((t) => (
                 <Card key={t.currency} style={styles.figs}>

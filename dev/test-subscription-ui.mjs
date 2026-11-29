@@ -130,4 +130,51 @@ t("App Store 3.1.1/3.1.3 (PM 28 Kas): bildirim metinlerinde alan adı ya da web'
   assert.doesNotMatch(all, /obihub\.app|web|üzerinden/i);
   assert.equal(m.renewalNotice({ renewal: { kind: "trial", phase: "expired" } }).body, "Deneme süreniz sona erdi.");
 });
+
+// Paket yapısı canlı (3c042ae71, 29 Kas): amount_review, trial_purchase, next_plan.start_message.
+t("paket ödendi (deneme içinde): pencere/ bitiyor uyarısı yok, durum notu aynen", () => {
+  const tp = { plan_key: "starter", billing_cycle: "monthly", starts_at: "2026-12-31T09:00:00+00:00", paid_until: "2027-01-31T09:00:00+00:00",
+    message: "Paketiniz deneme süreniz bittiğinde, 31 Aralık 2026'da başlar." };
+  // Eski sunucu davranışına karşı savunma: renewal pencere dese de trial_purchase varken uyarı yok.
+  assert.equal(m.renewalNotice({ renewal: { kind: "trial", phase: "window", days_left: 3 }, trial_purchase: tp }), null);
+  assert.equal(m.renewalNotice({ renewal: { kind: "trial", phase: "none", can_renew: false }, trial_purchase: tp }), null);
+  const notes = m.statusNotes({ is_trial: true, trial_purchase: tp, amount_review: { required: false, message: null } });
+  assert.deepEqual(notes, [{ key: "trial_purchase", title: "Paketiniz hazır", body: tp.message, tone: "info" }]);
+  const rows = m.trialPurchaseRows(tp);
+  assert.deepEqual(rows, [
+    { key: "tp-plan", label: "Alınan paket", value: "Starter · Aylık" },
+    { key: "tp-start", label: "Başlangıç", value: "31 Ara 2026" },
+    { key: "tp-paid", label: "Ödenen dönem sonu", value: "31 Oca 2027" },
+  ]);
+  assert.deepEqual(m.trialPurchaseRows({ ...tp, paid_until: null, billing_cycle: "yearly", plan_key: "pro" }).map((r) => r.value), ["Pro · Yıllık", "31 Ara 2026"]);
+  assert.deepEqual(m.trialPurchaseRows(null), []);
+});
+t("ücret incelemesi: required=true iken mesaj aynen, false/eksik iken yok", () => {
+  const msg = "Paket ücretiniz inceleniyor; destek ekibimiz sizinle iletişime geçecek.";
+  assert.deepEqual(m.statusNotes({ amount_review: { required: true, message: msg } }), [{ key: "amount_review", title: "Paket ücreti inceleniyor", body: msg, tone: "warning" }]);
+  assert.deepEqual(m.statusNotes({ amount_review: { required: false, message: msg } }), []);
+  assert.deepEqual(m.statusNotes({ amount_review: { required: true, message: null } }), []);
+  assert.deepEqual(m.statusNotes(null), []);
+  assert.deepEqual(m.statusNotes({}), []);
+});
+t("sonraki dönem: start_message varsa açıklama odur; trial_purchase varken kart gösterilmez", () => {
+  const np = { plan_key: "starter", billing_cycle: "monthly", paid: true, effective_at: "2026-12-31T09:00:00+00:00", source: "trial_purchase",
+    start_message: "Paketiniz deneme süreniz bittiğinde, 31 Aralık 2026'da başlar.", overflow: [], overflow_note: "" };
+  assert.equal(m.nextPlanView(np).detail, np.start_message);
+  assert.equal(m.nextPlanView({ ...np, start_message: null }).detail.startsWith("Ödemesi alındı."), true);
+  assert.equal(m.showNextPlan({ trial_purchase: { message: "x" } }), false);
+  assert.equal(m.showNextPlan({ trial_purchase: null }), true);
+  assert.equal(m.showNextPlan(null), true);
+});
+t("deneme bitişi satırı: trial_purchase varken 'Deneme bitişi', uyarı rengi yok", () => {
+  assert.deepEqual(m.endRow({ is_trial: true, trial_purchase: { message: "x" }, days_left: 3 }), { label: "Deneme bitişi", urgent: false });
+  assert.deepEqual(m.endRow({ is_trial: true, days_left: 3 }), { label: "Deneme bitişi", urgent: true });
+  assert.deepEqual(m.endRow({ is_trial: false, days_left: 20 }), { label: "Bitiş tarihi", urgent: false });
+  assert.deepEqual(m.endRow({ is_trial: false, days_left: 7 }), { label: "Bitiş tarihi", urgent: true });
+});
+t("3.1.1: yeni notlarda fiyat/bağlantı yok", () => {
+  const all = JSON.stringify([m.statusNotes({ amount_review: { required: true, message: "m" }, trial_purchase: { message: "p" } }), m.trialPurchaseRows({ plan_key: "plus", starts_at: "2026-12-31T00:00:00Z" })]);
+  assert.doesNotMatch(all, /obihub\.app|web|₺|satın al/i);
+  assert.doesNotMatch(all, /\bTL\b/);
+});
 console.log(`\n${n} test geçti`);

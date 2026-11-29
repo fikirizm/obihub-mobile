@@ -10,7 +10,7 @@ const DAY = 86400000;
 export type RenewalNotice = { title: string; body: string; tone: "info" | "warning" | "error" };
 
 type Renewal = { kind?: string | null; phase?: string | null; days_left?: number | null } | null | undefined;
-type Status = { expires_at?: string | null; subscription_status?: string | null; renewal?: Renewal } | null | undefined;
+type Status = { expires_at?: string | null; subscription_status?: string | null; renewal?: Renewal; trial_purchase?: unknown } | null | undefined;
 
 function windowNotice(trial: boolean, days: number, endsToday: boolean): RenewalNotice {
   const who = trial ? "Deneme sürenizin" : "Aboneliğinizin";
@@ -23,6 +23,9 @@ function expiredNotice(trial: boolean): RenewalNotice {
 }
 
 export function renewalNotice(s: Status, now = Date.now()): RenewalNotice | null {
+  // Paket yapısı §3.4 (29 Kas): deneme içinde paket ödendiyse deneme bitişinde kendiliğinden başlar; bitiyor uyarısı yok
+  // (web Header da göstermez; sunucu renewal.phase=none döner, eski yanıta karşı burada da süzülür).
+  if (s?.trial_purchase && typeof s.trial_purchase === "object") return null;
   const r = s?.renewal;
   if (r && typeof r === "object" && r.phase) {
     const trial = r.kind === "trial";
@@ -100,7 +103,9 @@ export function nextPlanView(np: any): NextPlanView | null {
   const paid = np.paid === true;
   return {
     status: `${name} · ${cycle} — ${when} tarihinden itibaren`,
-    detail: paid
+    detail: String(np.start_message || "").trim()
+      ? String(np.start_message).trim()
+      : paid
       ? `Ödemesi alındı. Mevcut paketiniz ${when} tarihine kadar aynen sürer; sonra ${name} başlar.`
       : `Mevcut paketiniz dönem sonuna kadar aynen sürer. Yeni paket, yeni dönemi ödediğinizde ${when} tarihinde başlar.`,
     overflow: (Array.isArray(np.overflow) ? np.overflow : []).map((r: any) => ({
@@ -110,4 +115,38 @@ export function nextPlanView(np: any): NextPlanView | null {
     })),
     note: String(np.overflow_note || ""),
   };
+}
+
+// ---- Paket yapısı canlı (3c042ae71, 29 Kas): durum notları ----
+// GET /billing/trial-status → amount_review {required, message}; trial_purchase {plan_key, billing_cycle, starts_at, paid_until, message}.
+// Mesajlar sunucudan aynen yazılır; eylem/fiyat/bağlantı yok (App Store 3.1.1).
+export type StatusNote = { key: string; title: string; body: string; tone: "info" | "warning" };
+type PackageStatus = { amount_review?: any; trial_purchase?: any; is_trial?: boolean; days_left?: number | null } | null | undefined;
+const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+export function statusNotes(s: PackageStatus): StatusNote[] {
+  const out: StatusNote[] = [];
+  const ar = s?.amount_review;
+  if (ar && ar.required === true && text(ar.message)) out.push({ key: "amount_review", title: "Paket ücreti inceleniyor", body: text(ar.message), tone: "warning" });
+  const tp = s?.trial_purchase;
+  if (tp && typeof tp === "object" && text(tp.message)) out.push({ key: "trial_purchase", title: "Paketiniz hazır", body: text(tp.message), tone: "info" });
+  return out;
+}
+
+// Deneme içinde alınan paketin bilgileri (expires_at/days_left bu durumda DENEME bitişidir; ödenen dönem sonu paid_until'da).
+export function trialPurchaseRows(tp: any): { key: string; label: string; value: string }[] {
+  if (!tp || typeof tp !== "object" || !text(tp.plan_key)) return [];
+  const rows = [{ key: "tp-plan", label: "Alınan paket", value: `${planName(tp.plan_key)} · ${tp.billing_cycle === "yearly" ? "Yıllık" : "Aylık"}` }];
+  if (Number.isFinite(Date.parse(String(tp.starts_at || "")))) rows.push({ key: "tp-start", label: "Başlangıç", value: trDay(tp.starts_at) });
+  if (Number.isFinite(Date.parse(String(tp.paid_until || "")))) rows.push({ key: "tp-paid", label: "Ödenen dönem sonu", value: trDay(tp.paid_until) });
+  return rows;
+}
+
+// Deneme içinde paket alındıysa "Sonraki dönem paketi" kartı tekrar olur (web de denemede göstermez).
+export const showNextPlan = (s: PackageStatus) => !(s?.trial_purchase && typeof s.trial_purchase === "object");
+
+export function endRow(s: PackageStatus): { label: string; urgent: boolean } {
+  const days = s?.days_left;
+  const urgent = !(s?.trial_purchase && typeof s.trial_purchase === "object") && typeof days === "number" && days <= 7;
+  return { label: s?.is_trial ? "Deneme bitişi" : "Bitiş tarihi", urgent };
 }

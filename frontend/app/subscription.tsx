@@ -7,7 +7,7 @@ import { currentPlanKey, featureRows, founderBadge, planLabel, plansView, type P
 import { useTheme } from "../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../src/theme/tokens";
 import { formatDate } from "../src/utils";
-import { nextPlanView, planName, renewalNotice, usageBars } from "../src/subscription-ui";
+import { endRow, nextPlanView, planName, renewalNotice, showNextPlan, statusNotes, trialPurchaseRows, usageBars } from "../src/subscription-ui";
 import { AlertIcon, CheckIcon, ClockIcon } from "../src/components/Icons";
 import { StackHeader } from "../src/ui/Header";
 import { Card, ListRow, SectionTitle } from "../src/ui/ListRow";
@@ -47,7 +47,11 @@ export default function SubscriptionScreen() {
   const notice = renewalNotice(trial);
   const bars = usageBars(trial, usage);
   // D2-C: web'de seçilen sonraki dönem paketi (salt okunur).
-  const next = nextPlanView((trial as any)?.next_plan);
+  const next = showNextPlan(trial) ? nextPlanView((trial as any)?.next_plan) : null;
+  // Paket yapısı (29 Kas): ücret incelemesi ve deneme içinde alınan paket; sunucu metni aynen.
+  const notes = statusNotes(trial);
+  const purchased = trialPurchaseRows(trial?.trial_purchase);
+  const end = endRow(trial);
   // Paket kataloğu: salt okuma, fiyatsız (App Store); mevcut paket işaretli.
   const t: any = trial;
   const cards: PlanCard[] = plansView(plans, trial?.is_trial ? "trial" : currentPlanKey(t));
@@ -76,15 +80,32 @@ export default function SubscriptionScreen() {
               </View>
             </View>
           ) : null}
+          {notes.map((n) => (
+            <View
+              key={n.key}
+              testID={`status-note-${n.key}`}
+              accessibilityRole="text"
+              style={[styles.notice, { backgroundColor: n.tone === "warning" ? colors.warningBg : colors.infoBg, borderColor: colors.borderSubtle }]}
+            >
+              {n.tone === "warning" ? <AlertIcon size={18} color={colors.warning} /> : <CheckIcon size={18} color={colors.info} />}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{n.title}</Text>
+                <Text style={[type.footnote, { color: colors.textSecondary, marginTop: 2 }]}>{n.body}</Text>
+              </View>
+            </View>
+          ))}
           <SectionTitle title="Paket" />
           <Card style={styles.block}>
             <ListRow title="Paket" trailing={<Value>{trial?.is_trial ? "Deneme" : t?.plan_key ? planLabel(t.plan_key) : planName(trial?.plan)}</Value>} />
             {founder ? <ListRow divider title="Üyelik" trailing={<Value tone={colors.primary}>{founder}</Value>} /> : null}
             <ListRow divider title="Durum" trailing={<Value>{STATUS_LABELS[String(trial?.subscription_status)] || trial?.subscription_status || "-"}</Value>} />
-            {trial?.expires_at ? <ListRow divider title="Bitiş tarihi" trailing={<Value>{formatDate(trial.expires_at)}</Value>} /> : null}
+            {trial?.expires_at ? <ListRow divider title={end.label} trailing={<Value>{formatDate(trial.expires_at)}</Value>} /> : null}
             {typeof days === "number" ? (
-              <ListRow divider title="Kalan süre" trailing={<Value tone={days <= 7 ? colors.error : undefined}>{days > 0 ? `${days} gün` : "Süre doldu"}</Value>} />
+              <ListRow divider title="Kalan süre" trailing={<Value tone={end.urgent ? colors.error : undefined}>{days > 0 ? `${days} gün` : "Süre doldu"}</Value>} />
             ) : null}
+            {purchased.map((r) => (
+              <ListRow key={r.key} testID={r.key} divider title={r.label} trailing={<Value>{r.value}</Value>} />
+            ))}
           </Card>
 
           {next ? (
