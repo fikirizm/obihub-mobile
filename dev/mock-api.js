@@ -755,17 +755,21 @@ http
     if ((lm2 = path.match(/^\/hepsijet\/label-with-products\/([^/]+)$/))) { console.log("LABEL products " + lm2[1] + " barcode=" + url.searchParams.get("barcode")); return send(res, 200, { success: true, data: PDF64, format: "PDF" }); }
     let spm;
     if ((spm = path.match(/^\/orders\/([^/]+)\/shipment\/parcels$/)) && req.method === "POST") {
+      // Barkod bazlı: {barcode, total_parcels} → o gönderi iptal + yeniden aç (yeni takip no).
       let raw = ""; req.on("data", (c) => (raw += c)); req.on("end", () => {
         const o = orders.find((x) => x.id === spm[1]);
-        const n = Number(JSON.parse(raw || "{}").total_parcels || 0);
-        const old = o && (o.cargo_barcodes || []).length ? o.cargo_barcodes[o.cargo_barcodes.length - 1].barcode : "";
-        if (!old) return send(res, 400, { detail: "Bu siparişin açık gönderisi yok." });
+        const b = JSON.parse(raw || "{}");
+        const n = Number(b.total_parcels || 0);
+        const list = (o && o.cargo_barcodes) || [];
+        const i = list.findIndex((x) => x.barcode === b.barcode);
+        if (i < 0) return send(res, 404, { detail: "Bu barkod siparişte yok." });
         if (!(n >= 1 && n <= 20)) return send(res, 400, { detail: "Koli adedi 1 ile 20 arasında olmalı." });
-        if (o.status === "shipped") return send(res, 409, { detail: "Gönderi iptal edilemedi; kargo teslim almış olabilir. Eski gönderi korunur." });
+        if (o.status === "shipped") return send(res, 409, { detail: "Gönderi kargoya verilmiş; koli adedi değiştirilemez." });
         const bc = "HJ" + String(Date.now()).slice(-9);
-        o.cargo_barcodes = [{ barcode: bc, created_at: new Date().toISOString() }]; o.cargo_tracking = bc; o.total_parcels = n;
-        console.log("CHANGE PARCELS", o.id, old, "->", bc, n);
-        send(res, 200, { success: true, barcode: bc, total_parcels: n, replaced_barcode: old });
+        list[i] = { barcode: bc, created_at: new Date().toISOString(), total_parcels: n }; o.cargo_tracking = bc;
+        o.total_parcels = list.reduce((a, x) => a + (x.total_parcels || 1), 0);
+        console.log("CHANGE PARCELS", o.id, b.barcode, "->", bc, n);
+        send(res, 200, { success: true, barcode: bc, total_parcels: n, replaced_barcode: b.barcode });
       });
       return;
     }
@@ -1259,16 +1263,18 @@ http
         send(res, 200, { success: true, shipment: mk(b) });
       }); })();
     if (path.startsWith("/hepsijet/create-shipment/")) {
-      // Kendi kargo koli (30 Kas): {total_parcels} ile tek gönderi, aynı takip numarasıyla N koli; açık gönderi varsa SHIPMENT_EXISTS.
+      // Kendi kargo koli son sözleşmesi (f7feeef08): ilk gönderi {total_parcels}; açıkken new_shipment:true ile ayrı gönderi; yoksa SHIPMENT_EXISTS.
       let raw = ""; req.on("data", (c) => (raw += c)); req.on("end", () => {
         const o = orders.find((x) => path.endsWith("/" + x.id));
-        const n = Number(JSON.parse(raw || "{}").total_parcels || 1);
+        const b = JSON.parse(raw || "{}");
+        const n = Number(b.total_parcels || 1);
         if (!(n >= 1 && n <= 20)) return send(res, 400, { detail: "Koli adedi 1 ile 20 arasında olmalı." });
-        const open = o && (o.cargo_barcodes || []).length ? o.cargo_barcodes[o.cargo_barcodes.length - 1].barcode : "";
-        if (open) return send(res, 200, { success: false, code: "SHIPMENT_EXISTS", barcode: open, message: `Bu siparişin açık gönderisi var (${open}).` });
+        const list = (o && o.cargo_barcodes) || [];
+        if (list.length && !b.new_shipment) return send(res, 200, { success: false, code: "SHIPMENT_EXISTS", barcode: list[list.length - 1].barcode, message: `Bu siparişin açık gönderisi var (${list[list.length - 1].barcode}).` });
+        if (b.new_shipment && o && o.cargo_provider === "yurtici") return send(res, 200, { success: false, code: "NEW_SHIPMENT_UNSUPPORTED", message: "Yurtiçi Kargo'da ayrı gönderi açılamıyor." });
         const bc = "HJ" + String(Date.now()).slice(-9);
-        if (o) { o.cargo_barcodes = [{ barcode: bc, created_at: new Date().toISOString() }]; o.cargo_tracking = bc; o.total_parcels = n; }
-        console.log("CREATE SHIPMENT", o && o.id, "parcels=" + n);
+        if (o) { o.cargo_barcodes = [...list, { barcode: bc, created_at: new Date().toISOString(), total_parcels: n }]; o.cargo_tracking = bc; o.total_parcels = o.cargo_barcodes.reduce((a, x) => a + (x.total_parcels || 1), 0); }
+        console.log("CREATE SHIPMENT", o && o.id, "parcels=" + n, "new=" + Boolean(b.new_shipment));
         send(res, 200, { success: true, barcode: bc, total_parcels: n, message: "Gönderi oluşturuldu" });
       });
       return;
