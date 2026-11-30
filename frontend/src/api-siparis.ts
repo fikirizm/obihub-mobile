@@ -1,5 +1,6 @@
 // Sipariş, etiket ve mağaza senkronu için web paneliyle aynı davranan API çağrıları.
 // Ortak `request` (src/api.ts) kullanılır; ikili PDF indirme burada yapılır.
+import { productLabelPath } from "./parcels";
 import * as FileSystem from "expo-file-system/legacy";
 import { API_BASE_URL, request } from "./api";
 import type { Integration, Order } from "./types";
@@ -100,9 +101,10 @@ export async function writePdfBase64(base64: string, name: string): Promise<stri
 }
 
 // Pazaryeri siparişleri için ObiHub'ın ürettiği etiket. Idefix'te "shared" ortak HepsiJet barkodlu etikettir.
-export function orderProductLabelPdf(token: string, orderId: string, variant: "product" | "shared" = "product") {
-  const qs = variant === "shared" ? "?variant=shared" : "";
-  return downloadApiPdf(token, `/orders/${encodeURIComponent(orderId)}/product-label/pdf${qs}`, `etiket-${orderId}-${variant}`);
+// parcels > 1: çok sayfalı "Koli i/N · sıra etiketi" (sunucu 409 kargo kodu yok / 400 aralık metni hatada gelir).
+export function orderProductLabelPdf(token: string, orderId: string, variant: "product" | "shared" = "product", parcels = 1) {
+  const path = productLabelPath(orderId, { variant: variant === "shared" ? "shared" : "", parcels });
+  return downloadApiPdf(token, path, `etiket-${orderId}-${variant}-${parcels > 1 ? parcels : 1}`);
 }
 
 export async function getHepsiburadaMarketplaceLabel(token: string, orderId: string, packageNumber?: string) {

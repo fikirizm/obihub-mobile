@@ -5,7 +5,8 @@
 // - Idefix: varsayılan ortak HepsiJet etiketi (?variant=shared, kargo kodu gerekir); ikinci seçenek Idefix ürünlü etiketi.
 // - Diğerleri (WooCommerce vb.): varsayılan orijinal HepsiJet etiketi; ikinci seçenek kargo gönderisinin ürünlü etiketi.
 import * as FileSystem from "expo-file-system/legacy";
-import { printOrShare } from "./pdf";
+import { printOrShare, shareFile } from "./pdf";
+import { decideHbLabel, defaultParcels } from "./parcels";
 import { getHepsiJetLabel, getHepsiJetLabelWithProducts, getShippingLabel } from "./api";
 import {
   channelKeyOf,
@@ -50,7 +51,8 @@ export function orderHasPrintableLabel(order: Partial<OrderFull> | null | undefi
   return orderDisplayCodes(order, provider).length > 0;
 }
 
-export type LabelFile = { path: string; notice?: string };
+// kind "zpl": Hepsiburada etiketi yalnız ZPL verdi; mobil basamaz, dosya paylaşılır.
+export type LabelFile = { path: string; notice?: string; kind?: "pdf" | "zpl" };
 
 // E2 (web handlePrintOriginalPDF): kargo firmasının kendi PDF etiketi; barkod siparişe açılmış gönderiden okunur.
 // `pick` verilirse (ek parça) o barkodun etiketi alınır.
@@ -89,42 +91,33 @@ async function cargoLabel(token: string, orderId: string, pick?: string): Promis
   throw new Error(r?.message || "Kargo firması bu gönderi için etiket döndürmedi.");
 }
 
-// Hepsiburada etiketi; alınamazsa web gibi ObiHub'ın kendi etiketine düşülür ve neden bildirilir.
-async function hepsiburadaLabel(token: string, order: Partial<OrderFull>, orderId: string): Promise<LabelFile> {
-  let apiError = "";
+// Hepsiburada etiketi (çok kolide tüm koliler tek PDF). Karar parcels.ts decideHbLabel: ZPL → paylaşım; "koli" hatası ya da
+// çok kolili pakette hata → yerel tek etikete düşülmez; tek kolide web gibi ObiHub etiketine düşülür ve neden bildirilir.
+async function hepsiburadaLabel(token: string, order: Partial<OrderFull>, orderId: string, parcels: number): Promise<LabelFile> {
+  let result: any = null;
+  let error: any = null;
   try {
     const pkg = String(order.cargo_tracking || order.hb_package_number || "").replace(/\D+/g, "");
-    const r = await getHepsiburadaMarketplaceLabel(token, orderId, pkg || undefined);
-    const url = r?.file_url || r?.url || "";
-    if (url && /^https:\/\//i.test(url)) {
-      const path = `${FileSystem.cacheDirectory}hb-${orderId}.pdf`;
-      const dl = await FileSystem.downloadAsync(url, path);
-      if (dl.status >= 200 && dl.status < 300 && (await fileLooksLikePdf(path))) return { path };
-      apiError = dl.status >= 200 && dl.status < 300 ? "Etiket bağlantısı PDF döndürmedi" : `Etiket bağlantısı açılamadı (${dl.status})`;
-    } else {
-      const data = r?.data_base64 || r?.data || "";
-      if (data) {
-        try {
-          return { path: await writePdfBase64(data, `hb-${orderId}`) };
-        } catch {
-          apiError = "API PDF olmayan bir yanıt döndürdü";
-        }
-      } else if (r?.zpl) {
-        apiError = "API PDF yerine ZPL döndürdü";
-      } else {
-        apiError = r?.message || "API etiket döndürmedi";
-      }
-    }
+    result = await getHepsiburadaMarketplaceLabel(token, orderId, pkg || undefined);
   } catch (e: any) {
-    apiError = String(e?.message || "");
+    error = e;
   }
-  const path = await orderProductLabelPdf(token, orderId, "product");
-  return {
-    path,
-    notice: apiError
-      ? `Hepsiburada etiketi yerine ObiHub etiketi yazdırıldı. API hata: ${apiError}`
-      : "Hepsiburada etiketi yerine ObiHub etiketi yazdırıldı.",
-  };
+  const d = decideHbLabel(result, error, order as any);
+  if (d.kind === "url") {
+    const path = `${FileSystem.cacheDirectory}hb-${orderId}.pdf`;
+    const dl = await FileSystem.downloadAsync(d.url, path);
+    if (dl.status >= 200 && dl.status < 300 && (await fileLooksLikePdf(path))) return { path };
+    throw { message: dl.status >= 200 && dl.status < 300 ? "Hepsiburada etiket bağlantısı PDF döndürmedi." : `Hepsiburada etiketi indirilemedi (${dl.status}).`, status: 0 };
+  }
+  if (d.kind === "pdf") return { path: await writePdfBase64(d.data, `hb-${orderId}`) };
+  if (d.kind === "zpl") {
+    const path = `${FileSystem.cacheDirectory}${d.fileName}`;
+    await FileSystem.writeAsStringAsync(path, d.zpl);
+    return { path, kind: "zpl", notice: d.message };
+  }
+  if (d.kind === "error") throw { message: d.message, status: 0 };
+  const path = await orderProductLabelPdf(token, orderId, "product", parcels);
+  return { path, notice: d.message };
 }
 
 // Etiket PDF'ini cihaza yazar. Şablon verilmezse kanalın varsayılanı kullanılır.
@@ -133,8 +126,9 @@ export async function fetchOrderLabelFile(
   token: string,
   orderId: string,
   provider: string,
-  opts: { template?: LabelTemplate; order?: Partial<OrderFull> | null; barcode?: string } = {}
+  opts: { template?: LabelTemplate; order?: Partial<OrderFull> | null; barcode?: string; parcels?: number } = {}
 ): Promise<LabelFile> {
+  const parcels = Math.max(1, Number(opts.parcels) || 1);
   const key = channelKeyOf(provider || opts.order?.channel);
   const template = opts.template || labelOptionsFor(provider || String(opts.order?.channel || ""), opts.order?.cargo_provider)[0].template;
   const order = opts.order || null;
@@ -143,13 +137,13 @@ export async function fetchOrderLabelFile(
   if (template === "original") return { path: await originalLabel(token, orderId, pick) };
   if (template === "cargo") return { path: await cargoLabel(token, orderId, pick) };
 
-  if (key === "hepsiburada" && template === "marketplace") return hepsiburadaLabel(token, order || {}, orderId);
+  if (key === "hepsiburada" && template === "marketplace") return hepsiburadaLabel(token, order || {}, orderId, parcels);
 
   if (key === "idefix" && template === "shared") {
     if (order && !String(order.idefix_cargo_tracking || order.cargo_tracking || "").trim()) {
       throw new Error("Idefix için önce gerçek HepsiJet barkodunun oluşması gerekir.");
     }
-    return { path: await orderProductLabelPdf(token, orderId, "shared") };
+    return { path: await orderProductLabelPdf(token, orderId, "shared", parcels) };
   }
 
   if ((key === "n11" || key === "idefix") && order && !orderHasPrintableLabel(order, provider)) {
@@ -159,7 +153,7 @@ export async function fetchOrderLabelFile(
         : "Idefix kargo kodu henüz oluşmadı. Siparişi işleme alıp yeniden senkronize edin."
     );
   }
-  return { path: await orderProductLabelPdf(token, orderId, "product") };
+  return { path: await orderProductLabelPdf(token, orderId, "product", parcels) };
 }
 
 // Etiketi alır ve yazdırma penceresini açar. Kullanıcı yazdırmaktan vazgeçerse `printed` false olur.
@@ -167,9 +161,14 @@ export async function printOrderLabel(
   token: string,
   orderId: string,
   provider: string,
-  opts: { template?: LabelTemplate; order?: Partial<OrderFull> | null } = {}
+  opts: { template?: LabelTemplate; order?: Partial<OrderFull> | null; parcels?: number } = {}
 ): Promise<{ printed: boolean; notice?: string }> {
-  const file = await fetchOrderLabelFile(token, orderId, provider, opts);
+  // Hızlı yazdırmada koli adedi siparişin bilinen adedidir (HB / Trendyol); ayrıntıda kullanıcı değiştirebilir.
+  const file = await fetchOrderLabelFile(token, orderId, provider, { parcels: defaultParcels(opts.order as any), ...opts });
+  if (file.kind === "zpl") {
+    await shareFile(file.path, "text/plain");
+    return { printed: false, notice: file.notice };
+  }
   const printed = await printOrShare(file.path);
   return { printed, notice: file.notice };
 }

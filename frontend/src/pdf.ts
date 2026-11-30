@@ -26,3 +26,10 @@ export async function openBase64Pdf(base64: string, name: string) {
   await FileSystem.writeAsStringAsync(path, base64, { encoding: FileSystem.EncodingType.Base64 });
   return printOrShare(path);
 }
+
+// Yazdırılamayan dosyayı (ör. Hepsiburada'nın ZPL etiketi) paylaşım penceresiyle verir.
+export async function shareFile(path: string, mimeType: string): Promise<boolean> {
+  if (!(await Sharing.isAvailableAsync())) return false;
+  await Sharing.shareAsync(path, { mimeType });
+  return true;
+}

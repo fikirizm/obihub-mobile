@@ -3,7 +3,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Clipboard, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { printOrShare } from "../../src/pdf";
+import { printOrShare, shareFile } from "../../src/pdf";
+import { defaultParcels, parcelHint, parcelSupported, showParcelPicker } from "../../src/parcels";
+import { HbParcelCard, ParcelStepper } from "../../src/components/orders/Parcels";
 import * as Haptics from "expo-haptics";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { useTheme } from "../../src/theme/ThemeProvider";
@@ -179,6 +181,8 @@ export default function OrderDetail() {
   // Ek koli barkodu (aynı sipariş, ayrı koli): istek sürerken ikinci dokunuş yeni barkod açmaz.
   const [partBusy, setPartBusy] = useState(false);
   const partLock = useRef(false);
+  // Ürünlü etiketin koli adedi (null: siparişin bilinen adedi). Çok kolide sunucu koli başına bir sayfa basar.
+  const [parcelPick, setParcelPick] = useState<number | null>(null);
   const [partPrintBusy, setPartPrintBusy] = useState<string | null>(null);
   // Müşteri kartı: siparişin carisi (ad / e-posta / telefonla bulunursa) ve özetten karta kaydırma.
   const [party, setParty] = useState<PartyView | null>(null);
@@ -270,21 +274,30 @@ export default function OrderDetail() {
   const channel = channelKeyOf(provider || order?.channel);
   // Web CargoLabelSidebar: ilk seçenek varsayılan şablon; Hepsiburada ve Idefix'te ikinci şablon aynı ekranda seçilir.
   const labelOptions = labelOptionsFor(provider || String(order?.channel || ""), order?.cargo_provider);
+  const parcels = parcelPick ?? defaultParcels(order);
 
   const handlePrint = async (template: LabelTemplate) => {
     if (!token || !order || printBusy) return;
     setPrintBusy(template);
     try {
       setPrintStatus("Etiket alınıyor...");
-      let file: { path: string; notice?: string };
+      let file: { path: string; notice?: string; kind?: "pdf" | "zpl" };
       try {
         file = await fetchOrderLabelFile(token, order.id, provider, {
           template,
           order,
+          parcels: showParcelPicker(order, channel, template) ? parcels : defaultParcels(order),
         });
       } catch (e: any) {
         toast(e?.message || "Bu sipariş için etiket alınamadı.", "error");
         setPrintStatus(null);
+        return;
+      }
+      if (file.kind === "zpl") {
+        // Hepsiburada etiketi yalnız ZPL verdi: mobil basamaz; dosya paylaşılır.
+        toast(file.notice || "Etiket ZPL olarak geldi.", "info");
+        setPrintStatus(null);
+        await shareFile(file.path, "text/plain");
         return;
       }
       if (file.notice) toast(file.notice);
@@ -654,7 +667,10 @@ export default function OrderDetail() {
   const shipLabel = channel === "n11" ? "Etiketi hazırla" : "Gönderi oluştur";
   const printOptions = primary === "print" ? labelOptions.slice(1) : labelOptions;
   const showShipInCard = canCreateShipment && primary !== "ship";
+  const pickParcels = printOptions.some((o) => showParcelPicker(order, channel, o.template)) || (primary === "print" && showParcelPicker(order, channel, labelOptions[0]?.template || ""));
+  const showHbParcels = channel === "hepsiburada" && parcelSupported(order) && !closedOrder;
   const showLabelCard =
+    showHbParcels ||
     parts.length > 0 || trackRows.length > 0 || printOptions.length > 0 || Boolean(cloudBarcodes) || showShipInCard || Boolean(printStatus) || cargoError;
   const goCustomerCard = () =>
     scrollRef.current?.scrollTo({
@@ -1103,6 +1119,28 @@ export default function OrderDetail() {
                   }
                 />
               ))}
+              {showHbParcels && token ? (
+                <View style={{ borderTopWidth: parts.length > 0 || trackRows.length > 0 ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}>
+                  <HbParcelCard
+                    token={token}
+                    orderId={order.id}
+                    canWrite={canWriteOrder}
+                    onSaved={(n) => {
+                      setOrder((prev) => (prev ? ({ ...prev, hb_parcel_count: n } as OrderFull) : prev));
+                      setParcelPick(null);
+                    }}
+                  />
+                </View>
+              ) : null}
+              {pickParcels ? (
+                <View style={[styles.parcelRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]} testID="parcel-row">
+                  <View style={styles.flexText}>
+                    <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{channel === "hepsiburada" ? "Ürünlü etiket kolisi" : "Etiket koli adedi"}</Text>
+                    {parcels > 1 ? <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]} testID="parcel-hint">{parcelHint(parcels)}</Text> : null}
+                  </View>
+                  <ParcelStepper testID="parcel-stepper" value={parcels} onChange={(fn) => setParcelPick((cur) => fn(cur ?? defaultParcels(order)))} />
+                </View>
+              ) : null}
               {printOptions.length > 0 || cloudBarcodes || showShipInCard ? (
                 <View
                   style={[
@@ -1425,6 +1463,7 @@ export default function OrderDetail() {
 }
 
 const styles = StyleSheet.create({
+  parcelRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   takeCard: {
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,

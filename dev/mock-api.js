@@ -91,6 +91,8 @@ orders.unshift({ ...orders[1], return_request: null, id: "ow1", channel: "websit
 // 30 Kas: kartla 3 taksit ödenmiş web siparişi (vade farkı bilgi amaçlı, tutar değişmez).
 orders.splice(1, 0, { ...orders[0], id: "ow2", channel_order_id: "OWcard33", customer_name: "Mert Kaya", status: "processing", payment_status: "paid", payment_method: "paytr", payment_installment_count: 3, payment_installment_surcharge: 45.5 });
 orders[16].status = "deleted";
+// 30 Kas koli sözleşmesi: yeni sunucu sipariş ayrıntısında hb_parcel_count / trendyol_parcel_count alanlarını (null da olsa) döndürür.
+for (const o of orders) if (["hepsiburada", "trendyol"].includes(o.channel)) Object.assign(o, { hb_parcel_count: o.hb_parcel_count ?? null, trendyol_parcel_count: null });
 
 let obiUsed = 12;
 const obiConvs = [
@@ -564,7 +566,28 @@ http
       });
     }
     // Sipariş/etiket/mağaza web eşitlemesi (src/api-siparis.ts).
+    // Çok kolili etiket (30 Kas, hb-coklu-koli): HB koli adedi. o9 HepsiJET (düzenlenebilir, 25 ürün öneri), o12 Aras (panel yönlendirmesi).
+    let pm;
+    if ((pm = path.match(/^\/hepsiburada\/orders\/([^/]+)\/parcels$/))) {
+      const o = orders.find((x) => x.id === pm[1]);
+      if (!o) return send(res, 404, { detail: "Sipariş bulunamadı" });
+      const hj = o.id !== "o12";
+      const view = () => ({ package_number: "HBP" + o.id, cargo_company: hj ? "HepsiJET" : "Aras Kargo", editable: hj, item_quantity: 25, parcel_count: o.hb_parcel_count || 1,
+        total_deci: 27.5, suggest_more: hj && (o.hb_parcel_count || 1) === 1, max: 50,
+        ...(hj ? {} : { guidance: "Bu kargo firması (Aras Kargo) için koli adedi Hepsiburada API'si ile değiştirilemez; Hepsiburada satıcı panelinden değiştirin.", panel_url: "https://merchant.hepsiburada.com" }) });
+      if (req.method === "PUT") {
+        let raw = ""; req.on("data", (c) => (raw += c)); req.on("end", () => {
+          const n = Number(JSON.parse(raw || "{}").parcel_count);
+          if (!hj) return send(res, 409, { detail: view().guidance });
+          if (!(n >= 1 && n <= 50)) return send(res, 400, { detail: "Koli adedi 1 ile 50 arasında olmalı." });
+          o.hb_parcel_count = n; console.log("HB PARCELS", o.id, n); send(res, 200, view());
+        });
+        return;
+      }
+      return send(res, 200, view());
+    }
     if (/^\/orders\/[^/]+\/product-label\/pdf$/.test(path)) {
+      console.log("PRODUCT LABEL", path, "parcels=" + url.searchParams.get("parcels"));
       const pdf = "%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 283 425]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF";
       res.writeHead(200, { "Content-Type": "application/pdf", "Access-Control-Allow-Origin": "*" });
       return res.end(pdf);
