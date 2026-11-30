@@ -64,4 +64,8 @@ t("sonuç: başarıda barkod sona eklenir, takip no son barkod; sürüyor ve hat
   assert.deepEqual([noCode.kind, noCode.barcode, noCode.patch], ["success", "", null]);
 });
 
+t("kullanıcı kararı 30 Kas: ayrı takip numaralı ek gönderi kapalı (tek takip no + koli adedi beklenir)", () => {
+  assert.equal(m.SEPARATE_PART_SHIPMENT, false);
+});
+
 console.log(`\n${n} test geçti`);

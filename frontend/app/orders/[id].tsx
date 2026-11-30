@@ -68,7 +68,7 @@ import {
   TruckIcon,
   UserIcon,
 } from "../../src/components/Icons";
-import { addPartConfirm, canAddPart, newPartResult, partRows } from "../../src/cargo-parts";
+import { SEPARATE_PART_SHIPMENT, addPartConfirm, canAddPart, newPartResult, partRows } from "../../src/cargo-parts";
 import { amountBreakdown, currentStatusOption, customerContact, installmentText, itemImage, matchParty, primaryAction, trackingRows } from "../../src/order-detail-ui";
 import { getPartiesCompat } from "../../src/api-gider";
 import { partyRouteParams } from "../../src/cari-ui";
@@ -640,7 +640,7 @@ export default function OrderDetail() {
   const partCodes = new Set(parts.map((p) => p.barcode));
   // Pazaryeri dışı kanalda barkodlar "koli" satırıdır; ayrı bir takip numarası (ör. Yurtiçi) varsa ayrıca gösterilir.
   const trackRows = trackingRows(trackingNo, hjBarcodes, canWriteOrder).filter((r) => !partCodes.has(r.code));
-  const showAddPart = canWriteOrder && canAddPart(order, channel);
+  const showAddPart = SEPARATE_PART_SHIPMENT && canWriteOrder && canAddPart(order, channel);
   const breakdown = amountBreakdown(order);
   const currentStatus = currentStatusOption(order.status, ORDER_STATUS_OPTIONS);
   // Ekranda tek birincil (mavi) eylem: işleme al > fatura kes > gönderi oluştur > yazdır.

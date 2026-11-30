@@ -30,6 +30,11 @@ export function partRows(o: O, channel: string): PartRow[] {
   return list.map((b, i) => ({ barcode: b.barcode, title: list.length > 1 ? `${i + 1}. koli` : "Kargo barkodu", createdAt: String(b.created_at || "") }));
 }
 
+// Kullanıcı kararı (30 Kas): ek koli Hepsiburada gibi TEK takip numarasıyla (HepsiJet totalParcels, etiket 1/N…N/N).
+// Ayrı takip numaralı yeni gönderi açan "Yeni koli barkodu" bu yüzden kapalı; sunucu koli adedi sözleşmesi gelince
+// gönderi oluştururken koli adedi seçimiyle değişecek. Barkod listesi ve barkod başına yazdırma açık kalır.
+export const SEPARATE_PART_SHIPMENT = false;
+
 // İlk barkod "Gönderi oluştur" ile açılır; bu düğme yalnız barkodu olan açık siparişe ek koli ekler.
 export const canAddPart = (o: O, channel: string) => !closed(o) && partRows(o, channel).length > 0;
 
