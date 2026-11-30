@@ -176,7 +176,7 @@ export default function OrderDetail() {
   const [shareBusy, setShareBusy] = useState(false);
   const [takeBusy, setTakeBusy] = useState(false);
   const [barcodeBusy, setBarcodeBusy] = useState<string | null>(null);
-  // Ek parça barkodu (aynı sipariş, ayrı koli): istek sürerken ikinci dokunuş yeni barkod açmaz.
+  // Ek koli barkodu (aynı sipariş, ayrı koli): istek sürerken ikinci dokunuş yeni barkod açmaz.
   const [partBusy, setPartBusy] = useState(false);
   const partLock = useRef(false);
   const [partPrintBusy, setPartPrintBusy] = useState<string | null>(null);
@@ -521,7 +521,7 @@ export default function OrderDetail() {
     }
   };
 
-  // Tek parçanın etiketi (kanalın varsayılan şablonu, o barkodla). Web: /hepsijet/label/{barkod} ya da ürünlü etiket ?barcode=.
+  // Tek kolinin etiketi (kanalın varsayılan şablonu, o barkodla). Web: /hepsijet/label/{barkod} ya da ürünlü etiket ?barcode=.
   const handlePrintPart = async (barcode: string) => {
     if (!token || !order || partPrintBusy || printBusy) return;
     setPartPrintBusy(barcode);
@@ -550,7 +550,7 @@ export default function OrderDetail() {
       if (res.kind !== "error") load(true);
       if (res.barcode) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        const go = await confirm({ title: "Etiket yazdırılsın mı?", message: `${res.barcode} barkodlu yeni parçanın etiketini şimdi yazdırabilirsiniz.`, confirmLabel: "Yazdır" });
+        const go = await confirm({ title: "Etiket yazdırılsın mı?", message: `${res.barcode} barkodlu yeni kolinin etiketini şimdi yazdırabilirsiniz.`, confirmLabel: "Yazdır" });
         if (go) await handlePrintPart(res.barcode);
       }
     } catch (e: any) {
@@ -638,7 +638,7 @@ export default function OrderDetail() {
   const contact = customerContact(order, Platform.OS);
   const parts = partRows(order, channel);
   const partCodes = new Set(parts.map((p) => p.barcode));
-  // Pazaryeri dışı kanalda barkodlar "parça" satırıdır; ayrı bir takip numarası (ör. Yurtiçi) varsa ayrıca gösterilir.
+  // Pazaryeri dışı kanalda barkodlar "koli" satırıdır; ayrı bir takip numarası (ör. Yurtiçi) varsa ayrıca gösterilir.
   const trackRows = trackingRows(trackingNo, hjBarcodes, canWriteOrder).filter((r) => !partCodes.has(r.code));
   const showAddPart = canWriteOrder && canAddPart(order, channel);
   const breakdown = amountBreakdown(order);
@@ -1055,7 +1055,7 @@ export default function OrderDetail() {
                     testID="add-part-btn"
                     size="sm"
                     variant="secondary"
-                    label="Yeni parça barkodu"
+                    label="Yeni koli barkodu"
                     icon={<PlusIcon size={14} color={colors.textPrimary} />}
                     busy={partBusy}
                     disabled={partBusy}

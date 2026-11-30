@@ -1,8 +1,8 @@
-// Aynı sipariş için ek kargo barkodu ("2. parça"; kullanıcı isteği 30 Kas, saf modül, birim testi dev/test-cargo-parts.mjs).
+// Aynı sipariş için ek kargo barkodu ("2. koli"; kullanıcı isteği 30 Kas, saf modül, birim testi dev/test-cargo-parts.mjs).
 // Web: CargoLabelSidebar handleCreateNewBarcode — POST /hepsijet/create-shipment/{id} → {success, barcode, message, in_progress?};
-// barkod cargo_barcodes[] sonuna eklenir, cargo_tracking son barkod olur. Her parçanın etiketi kendi barkoduyla alınır
+// barkod cargo_barcodes[] sonuna eklenir, cargo_tracking son barkod olur. Her kolinin etiketi kendi barkoduyla alınır
 // (/hepsijet/label/{barkod}, /hepsijet/label-with-products/{id}?barcode=…, uzaktan /print-jobs/enqueue/{id}?barcode=…).
-// Pazaryerleri kendi kargosunu kullanır, ek parça açılmaz (N11'in "Etiketi hazırla" akışı ayrıdır).
+// Pazaryerleri kendi kargosunu kullanır, ek koli açılmaz (N11'in "Etiketi hazırla" akışı ayrıdır).
 
 type O = Record<string, any>;
 const MARKETPLACE = ["trendyol", "hepsiburada", "n11", "idefix", "pazarama"];
@@ -27,15 +27,15 @@ function codes(o: O): { barcode: string; created_at?: string }[] {
 export function partRows(o: O, channel: string): PartRow[] {
   if (MARKETPLACE.includes(channel)) return [];
   const list = codes(o);
-  return list.map((b, i) => ({ barcode: b.barcode, title: list.length > 1 ? `${i + 1}. parça` : "Kargo barkodu", createdAt: String(b.created_at || "") }));
+  return list.map((b, i) => ({ barcode: b.barcode, title: list.length > 1 ? `${i + 1}. koli` : "Kargo barkodu", createdAt: String(b.created_at || "") }));
 }
 
-// İlk barkod "Gönderi oluştur" ile açılır; bu düğme yalnız barkodu olan açık siparişe ek parça ekler.
+// İlk barkod "Gönderi oluştur" ile açılır; bu düğme yalnız barkodu olan açık siparişe ek koli ekler.
 export const canAddPart = (o: O, channel: string) => !closed(o) && partRows(o, channel).length > 0;
 
 export const addPartConfirm = (count: number) => ({
-  title: "Yeni parça eklensin mi?",
-  message: `Bu sipariş için ${count + 1}. parça barkodu oluşturulacak; kargo firmasına ayrı koli olarak gider.`,
+  title: "Yeni koli eklensin mi?",
+  message: `Bu sipariş için ${count + 1}. koli barkodu oluşturulacak; kargo firmasına ayrı gönderi olarak gider.`,
   confirmLabel: "Barkod oluştur",
 });
 
@@ -48,5 +48,5 @@ export function newPartResult(o: O, r: any, nowIso: string): { kind: "success" |
   if (!barcode) return { kind: "success", text: clean(r?.message) || "Yeni barkod oluşturuldu.", barcode: "", patch: null };
   const prev = codes(o);
   const next = [...prev, { barcode, created_at: nowIso }];
-  return { kind: "success", text: `${next.length}. parça barkodu oluşturuldu: ${barcode}`, barcode, patch: { cargo_barcodes: next, cargo_tracking: barcode } };
+  return { kind: "success", text: `${next.length}. koli barkodu oluşturuldu: ${barcode}`, barcode, patch: { cargo_barcodes: next, cargo_tracking: barcode } };
 }

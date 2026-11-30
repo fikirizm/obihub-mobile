@@ -1,6 +1,6 @@
-// Birim testi: src/cargo-parts.ts — aynı sipariş için ek kargo barkodu ("2. parça"). Web CargoLabelSidebar handleCreateNewBarcode:
+// Birim testi: src/cargo-parts.ts — aynı sipariş için ek kargo barkodu ("2. koli"). Web CargoLabelSidebar handleCreateNewBarcode:
 // POST /hepsijet/create-shipment/{id} → {success, barcode, message}; cargo_barcodes[] sona eklenir, cargo_tracking son barkod.
-// Pazaryerleri (Trendyol, Hepsiburada, N11, Idefix, Pazarama) kendi kargosunu kullanır: ek parça yok (N11 "Etiketi hazırla" ayrı).
+// Pazaryerleri (Trendyol, Hepsiburada, N11, Idefix, Pazarama) kendi kargosunu kullanır: ek koli yok (N11 "Etiketi hazırla" ayrı).
 // Çalıştırma: node dev/test-cargo-parts.mjs
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -17,18 +17,18 @@ let n = 0;
 function t(name, fn) { fn(); n++; console.log("ok -", name); }
 
 const woo = { status: "processing", channel: "woocommerce" };
-t("parça listesi: barkodlar sırayla, tek barkodda 'Kargo barkodu', çoklu barkodda 'N. parça'", () => {
+t("koli listesi: barkodlar sırayla, tek barkodda 'Kargo barkodu', çoklu barkodda 'N. koli'", () => {
   assert.deepEqual(m.partRows({ ...woo }, "woocommerce"), []);
   assert.deepEqual(m.partRows({ ...woo, cargo_tracking: "HJ1" }, "woocommerce").map((r) => [r.barcode, r.title]), [["HJ1", "Kargo barkodu"]]);
   const two = m.partRows({ ...woo, cargo_barcodes: [{ barcode: "HJ1", created_at: "2026-11-29T10:00:00Z" }, { barcode: " HJ2 " }, { barcode: "HJ1" }, { barcode: "" }], cargo_tracking: "HJ2" }, "woocommerce");
-  assert.deepEqual(two.map((r) => [r.barcode, r.title]), [["HJ1", "1. parça"], ["HJ2", "2. parça"]]);
+  assert.deepEqual(two.map((r) => [r.barcode, r.title]), [["HJ1", "1. koli"], ["HJ2", "2. koli"]]);
   assert.equal(two[0].createdAt, "2026-11-29T10:00:00Z");
   assert.deepEqual(m.partRows({ status: "processing", cargo_barcodes: [{ barcode: "X" }] }, "trendyol"), []);
   for (const ch of ["hepsiburada", "n11", "idefix", "pazarama"]) assert.deepEqual(m.partRows({ cargo_barcodes: [{ barcode: "X" }] }, ch), [], ch);
   assert.equal(m.partRows({ ...woo, cargo_tracking: "HJ9" }, "website").length, 1);
 });
 
-t("yeni parça: yalnız barkodu olan, açık, pazaryeri dışı siparişte", () => {
+t("yeni koli: yalnız barkodu olan, açık, pazaryeri dışı siparişte", () => {
   assert.equal(m.canAddPart({ ...woo, cargo_tracking: "HJ1" }, "woocommerce"), true);
   assert.equal(m.canAddPart({ ...woo }, "woocommerce"), false); // ilk barkod "Gönderi oluştur" ile
   assert.equal(m.canAddPart({ status: "cancelled", cargo_tracking: "HJ1" }, "woocommerce"), false);
@@ -37,12 +37,12 @@ t("yeni parça: yalnız barkodu olan, açık, pazaryeri dışı siparişte", () 
   assert.equal(m.canAddPart({ status: "processing", cargo_barcodes: [{ barcode: "X" }] }, "n11"), false);
 });
 
-t("onay metni sıradaki parça numarasını söyler", () => {
+t("onay metni sıradaki koli numarasını söyler", () => {
   const c = m.addPartConfirm(1);
-  assert.equal(c.title, "Yeni parça eklensin mi?");
-  assert.equal(c.message, "Bu sipariş için 2. parça barkodu oluşturulacak; kargo firmasına ayrı koli olarak gider.");
+  assert.equal(c.title, "Yeni koli eklensin mi?");
+  assert.equal(c.message, "Bu sipariş için 2. koli barkodu oluşturulacak; kargo firmasına ayrı gönderi olarak gider.");
   assert.equal(c.confirmLabel, "Barkod oluştur");
-  assert.ok(m.addPartConfirm(3).message.includes("4. parça"));
+  assert.ok(m.addPartConfirm(3).message.includes("4. koli"));
 });
 
 t("sonuç: başarıda barkod sona eklenir, takip no son barkod; sürüyor ve hata", () => {
@@ -50,7 +50,7 @@ t("sonuç: başarıda barkod sona eklenir, takip no son barkod; sürüyor ve hat
   const r = m.newPartResult(o, { success: true, barcode: "HJ2" }, "2026-11-30T10:00:00Z");
   assert.equal(r.kind, "success");
   assert.equal(r.barcode, "HJ2");
-  assert.equal(r.text, "2. parça barkodu oluşturuldu: HJ2");
+  assert.equal(r.text, "2. koli barkodu oluşturuldu: HJ2");
   assert.deepEqual(r.patch, { cargo_barcodes: [{ barcode: "HJ1" }, { barcode: "HJ2", created_at: "2026-11-30T10:00:00Z" }], cargo_tracking: "HJ2" });
   // Yalnız cargo_tracking olan eski kayıt: önce o barkod listeye alınır, sıra korunur.
   const legacy = m.newPartResult({ ...woo, cargo_tracking: "HJ1" }, { success: true, barcode: "HJ2" }, "t");
