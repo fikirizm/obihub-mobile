@@ -323,6 +323,7 @@ export default function ProductsScreen() {
       {canAccess(user, "inventory") ? (
         <View style={styles.stockActions}>
           {canManage(user, "inventory") ? <Button testID="products-count" size="sm" variant="ghost" label="Toplu sayım" onPress={() => router.push("/products/count" as any)} /> : null}
+          <Button testID="products-warehouses" size="sm" variant="ghost" label="Depolar" onPress={() => router.push("/warehouses" as any)} />
           <Button testID="products-transfers" size="sm" variant="ghost" label="Depo transferleri" onPress={() => router.push("/stock-transfers" as any)} />
         </View>
       ) : null}

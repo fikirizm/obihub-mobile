@@ -1699,8 +1699,32 @@ http
         }
       }
     }
-    if (path === "/warehouses" && req.method === "GET")
-      return send(res, 200, { items: [{ id: "w1", name: "Ana depo", is_default: true }, { id: "w2", name: "Mağaza deposu" }, { id: "w3", name: "Eski depo", archived: true }] });
+    // Depolar (30 Kas; routers/warehouses.py): with_totals=1 toplamlar, include_archived=0 arşivi gizler.
+    const WH = [
+      { id: "w1", name: "Ana depo", code: "ANA", is_default: true, address: { district: "Kadıköy", city: "İstanbul" }, parasut: { name: "Merkez" }, totals: { products: 48, quantity: 1240, negative_products: 2 } },
+      { id: "w2", name: "Mağaza deposu", code: null, address: { district: "Bornova", city: "İzmir" }, totals: { products: 12, quantity: 95, negative_products: 0 } },
+      { id: "w3", name: "Eski depo", archived: true, totals: { products: 0, quantity: 0, negative_products: 0 } },
+    ];
+    if (path === "/warehouses" && req.method === "GET") {
+      const tot = url.searchParams.get("with_totals") === "1";
+      const arch = url.searchParams.get("include_archived") === "1";
+      return send(res, 200, { items: WH.filter((w) => arch || !w.archived).map((w) => (tot ? w : { ...w, totals: undefined })), split: { status: "done" } });
+    }
+    if (path === "/settings/warehouse-source" && req.method === "GET") return send(res, 200, { parasut_connected: true, source: url.searchParams.get("m") || "obihub" });
+    let whm;
+    if ((whm = path.match(/^\/warehouses\/([^/]+)\/stock$/))) {
+      const q = (url.searchParams.get("q") || "").toLocaleLowerCase("tr-TR");
+      const all = [
+        { product_id: "p1", name: "Seramik Kupa", sku: "SKU-1", barcode: "8690000000011", quantity: 24, purchase_value: "1200.00", sales_value: "3597.60" },
+        { product_id: "p2", name: "Bambu Altlık", sku: "SKU-2", barcode: null, quantity: -3, purchase_value: "-90.00", sales_value: null },
+        { product_id: "p3", name: "Filtre kahve 250 g", sku: "KHV-250", barcode: "8690000000035", quantity: 140, purchase_value: "8400.00", sales_value: "20860.00" },
+      ].filter((r) => !q || r.name.toLocaleLowerCase("tr-TR").includes(q));
+      return send(res, 200, { items: all, next_cursor: null });
+    }
+    if ((whm = path.match(/^\/warehouses\/([^/]+)$/))) {
+      const w = WH.find((x) => x.id === whm[1]);
+      return w ? send(res, 200, w) : send(res, 404, { detail: { code: "WAREHOUSE_NOT_FOUND", message: "Depo bulunamadı." } });
+    }
     // Pazaryeri iade talepleri (routers/marketplace_returns.py).
     if (path === "/marketplace-returns" && req.method === "GET") {
       const st = url.searchParams.get("state");
