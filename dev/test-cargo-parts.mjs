@@ -40,7 +40,7 @@ t("yeni koli: yalnız barkodu olan, açık, pazaryeri dışı siparişte", () =>
 t("onay metni sıradaki koli numarasını söyler", () => {
   const c = m.addPartConfirm(1);
   assert.equal(c.title, "Yeni koli eklensin mi?");
-  assert.equal(c.message, "Bu sipariş için 2. koli barkodu oluşturulacak; kargo firmasına ayrı gönderi olarak gider.");
+  assert.equal(c.message, "Bu sipariş için 2. koli barkodu oluşturulacak ve kargoya ayrı gönderilir.");
   assert.equal(c.confirmLabel, "Barkod oluştur");
   assert.ok(m.addPartConfirm(3).message.includes("4. koli"));
 });

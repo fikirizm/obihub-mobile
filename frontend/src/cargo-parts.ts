@@ -35,7 +35,7 @@ export const canAddPart = (o: O, channel: string) => !closed(o) && partRows(o, c
 
 export const addPartConfirm = (count: number) => ({
   title: "Yeni koli eklensin mi?",
-  message: `Bu sipariş için ${count + 1}. koli barkodu oluşturulacak; kargo firmasına ayrı gönderi olarak gider.`,
+  message: `Bu sipariş için ${count + 1}. koli barkodu oluşturulacak ve kargoya ayrı gönderilir.`,
   confirmLabel: "Barkod oluştur",
 });
 
