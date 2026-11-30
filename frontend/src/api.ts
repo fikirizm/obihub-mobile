@@ -207,11 +207,12 @@ export async function getShippingLabel(token: string, orderId: string) {
   );
 }
 
-export async function createHepsiJetShipment(token: string, orderId: string) {
+export async function createHepsiJetShipment(token: string, orderId: string, body?: { total_parcels: number }) {
   // Başarısızlıkta da HTTP 200 döner; `success` alanına bakılmalıdır. Sipariş için iç kimlik (order.id) gönderilir.
-  return request<{ success?: boolean; in_progress?: boolean; message?: string; barcode?: string }>(
+  // Kendi kargo koli (30 Kas): {total_parcels} ile aynı takip numarasıyla N koli; gövdesiz = 1 koli (eski sunucu gövdeyi yok sayar).
+  return request<{ success?: boolean; in_progress?: boolean; message?: string; barcode?: string; total_parcels?: number; code?: string }>(
     `/hepsijet/create-shipment/${encodeURIComponent(orderId)}`,
-    { method: "POST" },
+    body ? { method: "POST", body: JSON.stringify(body) } : { method: "POST" },
     token
   );
 }

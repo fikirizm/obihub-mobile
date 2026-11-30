@@ -70,7 +70,24 @@ import {
   TruckIcon,
   UserIcon,
 } from "../../src/components/Icons";
-import { SEPARATE_PART_SHIPMENT, addPartConfirm, canAddPart, newPartResult, partRows } from "../../src/cargo-parts";
+import {
+  SEPARATE_PART_SHIPMENT,
+  OWN_CARGO_PARCEL_MAX,
+  addPartConfirm,
+  canAddPart,
+  changeParcelsConfirm,
+  changeParcelsError,
+  changeParcelsPath,
+  changeParcelsResult,
+  createConfirmText,
+  createShipmentResult,
+  newPartResult,
+  ownCargoSupported,
+  ownParcels,
+  parcelInfo,
+  partRows,
+  shipmentBody,
+} from "../../src/cargo-parts";
 import { amountBreakdown, currentStatusOption, customerContact, installmentText, itemImage, matchParty, primaryAction, trackingRows } from "../../src/order-detail-ui";
 import { getPartiesCompat } from "../../src/api-gider";
 import { partyRouteParams } from "../../src/cari-ui";
@@ -183,6 +200,10 @@ export default function OrderDetail() {
   const partLock = useRef(false);
   // Ürünlü etiketin koli adedi (null: siparişin bilinen adedi). Çok kolide sunucu koli başına bir sayfa basar.
   const [parcelPick, setParcelPick] = useState<number | null>(null);
+  // Kendi kargomuz: gönderi açarken / adet değiştirirken seçilen koli adedi; editOwn açılmış gönderide düzenleme kipidir.
+  const [ownPick, setOwnPick] = useState<number | null>(null);
+  const [editOwn, setEditOwn] = useState(false);
+  const [ownBusy, setOwnBusy] = useState(false);
   const [partPrintBusy, setPartPrintBusy] = useState<string | null>(null);
   // Müşteri kartı: siparişin carisi (ad / e-posta / telefonla bulunursa) ve özetten karta kaydırma.
   const [party, setParty] = useState<PartyView | null>(null);
@@ -326,24 +347,24 @@ export default function OrderDetail() {
 
   const handleCreateShipment = async () => {
     if (!token || !order) return;
+    // Kendi kargo koli (30 Kas): sunucu total_parcels alanını taşıyorsa seçilen adetle tek gönderi; değilse eski gövdesiz istek.
+    const own = ownCargoSupported(order, channelKeyOf(provider || order?.channel));
+    const n = own ? ownPick ?? ownParcels(order) : 1;
     const ok = await confirm({
       title: "Kargo gönderisi oluşturulsun mu?",
-      message: "Sipariş için kargo firmasında gönderi açılır ve barkod üretilir.",
+      message: createConfirmText(n),
       confirmLabel: "Gönderi oluştur",
     });
     if (!ok) return;
     setShipBusy(true);
     try {
-      const r = await createHepsiJetShipment(token, order.id);
-      if (r?.success) {
-        toast(r.barcode ? `Gönderi oluşturuldu: ${r.barcode}` : r.message || "Gönderi oluşturuldu", "success");
+      const r = await createHepsiJetShipment(token, order.id, own ? shipmentBody(n) : undefined);
+      const res = createShipmentResult(r);
+      toast(res.text, res.kind);
+      // Başarı, sürüyor ya da açık gönderi var (SHIPMENT_EXISTS): sunucudaki güncel gönderi okunur.
+      if (res.kind !== "error") {
+        setOwnPick(null);
         await load(true);
-      } else if (r?.in_progress) {
-        // Aynı sipariş için başka bir istek (web ya da ikinci dokunuş) gönderiyi zaten açıyor.
-        toast(r.message || "Bu sipariş için kargo oluşturma sürüyor.", "info");
-        await load(true);
-      } else {
-        toast(r?.message || "Gönderi oluşturulamadı.", "error");
       }
     } catch (e: any) {
       toast(e?.message || "Gönderi oluşturulamadı.", "error");
@@ -574,6 +595,33 @@ export default function OrderDetail() {
     }
   };
 
+  // Açılmış kendi kargo gönderisinde koli adedini değiştir: eski gönderi iptal, yeni adetle yeniden açılır (yeni takip no).
+  const handleChangeParcels = async () => {
+    if (!token || !order || ownBusy) return;
+    const n = ownPick ?? ownParcels(order);
+    if (n === ownParcels(order)) return;
+    const ok = await confirm({ ...changeParcelsConfirm(n), destructive: true });
+    if (!ok) return;
+    setOwnBusy(true);
+    try {
+      const r = await request<any>(changeParcelsPath(order.id), { method: "POST", body: JSON.stringify(shipmentBody(n)) }, token);
+      const res = changeParcelsResult(r);
+      if (res.patch) {
+        setOrder((prev) => (prev ? ({ ...prev, ...res.patch } as OrderFull) : prev));
+        setEditOwn(false);
+        setOwnPick(null);
+      }
+      toast(res.text, res.kind);
+      load(true);
+    } catch (e: any) {
+      toast(changeParcelsError(e), "error");
+      // 502'de eski gönderi iptal olmuş olabilir: güncel durum okunur.
+      load(true);
+    } finally {
+      setOwnBusy(false);
+    }
+  };
+
   // Web CargoLabelSidebar handleDeleteBarcode: HepsiJet'te gönderi iptal edilir, barkod siparişten düşer.
   const handleDeleteBarcode = async (barcode: string) => {
     if (!token || !order || barcodeBusy) return;
@@ -654,6 +702,8 @@ export default function OrderDetail() {
   // Pazaryeri dışı kanalda barkodlar "koli" satırıdır; ayrı bir takip numarası (ör. Yurtiçi) varsa ayrıca gösterilir.
   const trackRows = trackingRows(trackingNo, hjBarcodes, canWriteOrder).filter((r) => !partCodes.has(r.code));
   const showAddPart = SEPARATE_PART_SHIPMENT && canWriteOrder && canAddPart(order, channel);
+  const ownSupported = ownCargoSupported(order, channel) && !closedOrder;
+  const ownValue = ownPick ?? ownParcels(order);
   const breakdown = amountBreakdown(order);
   const currentStatus = currentStatusOption(order.status, ORDER_STATUS_OPTIONS);
   // Ekranda tek birincil (mavi) eylem: işleme al > fatura kes > gönderi oluştur > yazdır.
@@ -669,7 +719,12 @@ export default function OrderDetail() {
   const showShipInCard = canCreateShipment && primary !== "ship";
   const pickParcels = printOptions.some((o) => showParcelPicker(order, channel, o.template)) || (primary === "print" && showParcelPicker(order, channel, labelOptions[0]?.template || ""));
   const showHbParcels = channel === "hepsiburada" && parcelSupported(order) && !closedOrder;
+  // Gönderi yokken koli seçimi (Gönderi oluştur bu adedi kullanır); gönderi varken bilgi + "Koli adedini değiştir".
+  const ownPickBeforeShip = ownSupported && canWriteOrder && canCreateShipment;
+  const ownInfo = ownSupported && parts.length > 0;
   const showLabelCard =
+    ownPickBeforeShip ||
+    ownInfo ||
     showHbParcels ||
     parts.length > 0 || trackRows.length > 0 || printOptions.length > 0 || Boolean(cloudBarcodes) || showShipInCard || Boolean(printStatus) || cargoError;
   const goCustomerCard = () =>
@@ -1119,6 +1174,39 @@ export default function OrderDetail() {
                   }
                 />
               ))}
+              {ownPickBeforeShip ? (
+                <View style={[styles.parcelRow, { borderTopWidth: parts.length > 0 || trackRows.length > 0 ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }]} testID="own-parcel-row">
+                  <View style={styles.flexText}>
+                    <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Koli adedi</Text>
+                    <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]}>Tüm koliler tek takip numarasıyla gider.</Text>
+                  </View>
+                  <ParcelStepper testID="own-parcel-stepper" value={ownValue} max={OWN_CARGO_PARCEL_MAX} disabled={shipBusy} onChange={(fn) => setOwnPick((cur) => fn(cur ?? ownParcels(order)))} />
+                </View>
+              ) : null}
+              {ownInfo ? (
+                <View style={[styles.parcelRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, flexWrap: "wrap" }]} testID="own-parcel-info">
+                  {editOwn ? (
+                    <>
+                      <View style={styles.flexText}>
+                        <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Yeni koli adedi</Text>
+                        <Text style={[type.caption, { color: colors.amber, marginTop: 2 }]}>Gönderi iptal edilip yeniden açılır; yeni takip numarası oluşur.</Text>
+                      </View>
+                      <ParcelStepper testID="own-parcel-edit" value={ownValue} max={OWN_CARGO_PARCEL_MAX} disabled={ownBusy} onChange={(fn) => setOwnPick((cur) => fn(cur ?? ownParcels(order)))} />
+                      <View style={{ flexDirection: "row", gap: spacing.xs, width: "100%" }}>
+                        <Button size="sm" variant="ghost" label="Vazgeç" disabled={ownBusy} onPress={() => (setEditOwn(false), setOwnPick(null))} style={styles.flexBtn} />
+                        <Button testID="own-parcel-save" size="sm" label="Uygula" busy={ownBusy} disabled={ownBusy || ownValue === ownParcels(order)} onPress={handleChangeParcels} style={styles.flexBtn} />
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={[type.footnote, styles.flexText, { color: colors.textSecondary }]}>{parcelInfo(order)}</Text>
+                      {canWriteOrder ? (
+                        <Button testID="own-parcel-change" size="sm" variant="secondary" label="Koli adedini değiştir" onPress={() => (setOwnPick(ownParcels(order)), setEditOwn(true))} />
+                      ) : null}
+                    </>
+                  )}
+                </View>
+              ) : null}
               {showHbParcels && token ? (
                 <View style={{ borderTopWidth: parts.length > 0 || trackRows.length > 0 ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}>
                   <HbParcelCard
