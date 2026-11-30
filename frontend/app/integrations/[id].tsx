@@ -337,7 +337,8 @@ export default function IntegrationOrders() {
   // Kahraman kartındaki sayılar sunucunun mağaza özetinden gelir (Panel ve Siparişler ile aynı kaynak).
   // Özet alınamadıysa eldeki kayıtlardan tahmin yürütülmez; "—" gösterilir.
   const totalText = stats ? String(stats.total || 0) : "—";
-  const pendingText = stats ? String(Number(stats.pending || 0) + Number(stats.processing || 0)) : "—";
+  // Bekleyen = sunucunun grup bölünmesi (30 Kas: yalnız ödeme bekleyen); groups yoksa eski iç durum toplamı.
+  const pendingText = stats ? String(groupCount(stats as any, "pending") ?? Number(stats.pending || 0) + Number(stats.processing || 0)) : "—";
   const shippingText = stats ? String(stats.shipped || 0) : "—";
   const searching = search.trim().length > 0;
   const grouped = group !== "all";

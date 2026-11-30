@@ -1,4 +1,5 @@
 import type { Order } from "./types";
+import { isNotifiableNewOrder, orderStatusView } from "./order-status";
 
 export const PLATFORM_LOGOS = {
   woo: require("../assets/obihub/platform-woo.png"),
@@ -60,25 +61,6 @@ export function displayOrderNo(order: Order) {
   return "-";
 }
 
-const trendyolStatusMap: Record<string, string> = {
-  created: "Onay Bekliyor",
-  unpacked: "Hazırlık Öncesi",
-  picking: "Hazırlanıyor",
-  invoiced: "Faturalandı",
-  readyforshipment: "Kargoya Hazır",
-  shipped: "Kargoda",
-  atcollectionpoint: "Toplama Noktasında",
-  atdistributioncenter: "Dağıtım Merkezinde",
-  delivered: "Teslim Edildi",
-  undelivered: "Teslim Edilemedi",
-  cancelled: "İptal Edildi",
-  unsupplied: "Tedarik Edilemedi",
-  returned: "İade Edildi",
-  intransit: "Kargoda",
-  outfordelivery: "Dağıtımda",
-  packageintransit: "Kargoda",
-};
-
 export function trStatus(status: string) {
   const key = String(status || "").trim().toLowerCase();
   const compact = key.replace(/\s+/g, "").replace(/_/g, "").replace(/-/g, "");
@@ -105,64 +87,22 @@ export function trStatus(status: string) {
   return map[key] || map[compact] || status;
 }
 
-// Web IntegrationOrdersPage ile aynı: tüm kanallarda (WooCommerce dahil) ObiHub'ın iç durumu gösterilir
-// (pending → Bekleyen, processing → Gönderime Hazır, shipped → Kargoda, delivered/completed → Tamamlandı,
-// cancelled → İptal, deleted → Silinmiş). Woo'nun kendi durumu (wc_status) kullanılmaz; Trendyol'da kendi durumu.
-export function displayOrderStatus(order: Order, providerHint?: string) {
-  const provider = String(providerHint || order.channel || "").toLowerCase();
-  if (provider.includes("trendyol") && order.trendyol_status) {
-    const known = trendyolStatusMap[compactStatus(order.trendyol_status)];
-    if (known) return known;
-  }
-  const internal = compactStatus(order.status);
-  if (internal === "pending") return "Bekleyen";
-  if (internal === "processing") return "Gönderime Hazır";
-  return trStatus(order.status);
-}
-
-function compactStatus(raw: unknown) {
-  return String(raw || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_-]+/g, "");
+// Sipariş durum çipi (standart, PM 30 Kas): src/order-status.ts — web getOrderStatusMeta ile aynı. Bekleyen yalnız ödemesi
+// beklenen; ödenmiş pazaryeri siparişi "Hazırlanıyor"; kanal "teslim edilemedi" diyorsa "Teslim edilemedi" (turuncu).
+export function displayOrderStatus(order: Order, _providerHint?: string) {
+  return orderStatusView(order as any).label;
 }
 
 export type StatusKind = "success" | "info" | "warning" | "error" | "neutral";
 
-// Renk ve sayım sunucunun iç durumundan (status) türetilir; Panel ve süzgeçler de aynı alana bakar.
-// Kargo gönderisinin durumu (cargo_status) siparişin durumu değildir, hesaba katılmaz.
-export function statusKindFromOrder(order: Order, providerHint?: string): StatusKind {
-  const provider = String(providerHint || order.channel || "").toLowerCase();
-  if (provider.includes("trendyol")) {
-    const ty = compactStatus(order.trendyol_status);
-    if (ty === "undelivered" || ty === "unsupplied" || ty === "returned") return "error";
-  }
-  switch (compactStatus(order.status)) {
-    case "pending":
-    case "processing":
-    case "onhold":
-    case "created":
-    case "new":
-      return "warning";
-    case "shipped":
-      return "info";
-    case "delivered":
-    case "completed":
-      return "success";
-    case "cancelled":
-    case "refunded":
-    case "failed":
-      return "error";
-    default:
-      return "neutral";
-  }
+// Renk sunucunun iç durumu + kanalın ham durumundan (order-status.ts). Kargo gönderisinin durumu (cargo_status) hesaba katılmaz.
+export function statusKindFromOrder(order: Order, _providerHint?: string): StatusKind {
+  return orderStatusView(order as any).kind;
 }
 
-// Bekleyen sipariş: sunucunun "pending" veya "processing" saydığı, sorunlu olmayan sipariş.
-export function isNewOrderStatus(order: Order, providerHint?: string): boolean {
-  if (statusKindFromOrder(order, providerHint) === "error") return false;
-  const internal = compactStatus(order.status);
-  return internal === "pending" || internal === "processing";
+// Yerel sipariş bildirimi: ödemesi beklenen sessiz, ödenmiş açık sipariş bir kez (order-status.ts isNotifiableNewOrder).
+export function isNewOrderStatus(order: Order, _providerHint?: string): boolean {
+  return isNotifiableNewOrder(order as any);
 }
 
 export function providerKey(s: unknown): "woo" | "trendyol" | "hepsiburada" | "n11" | "amazon" | "website" | "other" {

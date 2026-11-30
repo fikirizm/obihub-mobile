@@ -52,6 +52,10 @@ export type Order = {
 
   // Hepsiburada
   hepsiburada_status?: string;
+  // Ham kanal durumları (durum standardı 30 Kas: ödeme bekliyor / teslim edilemedi ayrımı)
+  amazon_status?: string;
+  pazarama_status?: string;
+  idefix_status?: string;
   hepsiburada_order_number?: string;
   hb_package_number?: string;
   hb_package_id?: string;
@@ -251,7 +255,9 @@ export type OfferPayment = {
 
 export type DashboardStats = {
   total_orders: number;
-  pending_orders: number;
+  pending_orders: number; // 30 Kas: yalnız ödemesi beklenen
+  open_unshipped_orders?: number | null; // açık ve kargolanmamış (Kargolanacak kartı)
+  stale_unshipped?: number | null; // 3 günden eski açık + kargolanmamış
   shipped_orders: number;
   total_revenue: number;
   total_products: number;

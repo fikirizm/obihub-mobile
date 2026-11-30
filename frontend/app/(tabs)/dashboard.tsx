@@ -1,3 +1,4 @@
+import { todoCard } from "../../src/order-status";
 import React, { useCallback, useMemo, useState } from "react";
 import { InlineEmpty } from "../../src/components/InlineEmpty";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -56,7 +57,8 @@ function alertTarget(alert: SmartAlert, user: User | null): (() => void) | undef
   const path = alert.action_path;
   if (path === "/siparisler") {
     // Bekleyen uyarısı yalnızca 3 günü aşan bekleyenleri sayar; hacim düşüşü uyarısı tüm siparişlerle ilgilidir.
-    const params = alert.type === "stale_orders" ? { filter: "pending", stale: "1" } : { filter: "all", stale: "" };
+    // "3 gündür kargolanmadı" (stale_orders) listesi açık + kargolanmamış kümedir (order-status OPEN_UNSHIPPED_STATUSES).
+    const params = alert.type === "stale_orders" ? { filter: "all", stale: "1", open: "" } : { filter: "all", stale: "", open: "" };
     return () => router.push({ pathname: "/(tabs)/orders", params: { ...params, t: String(Date.now()) } });
   }
   if (path === "/stok" && (canAccess(user, "catalog") || canAccess(user, "inventory"))) return () => router.push({ pathname: "/products", params: { filter: "low" } });
@@ -260,13 +262,13 @@ export default function DashboardScreen() {
           {/* Bekleyen ve kargodaki siparişler */}
           <SafeAnimatedView entering={FadeInDown.delay(80).duration(420)} style={styles.kpiRow}>
             {[
-              { key: "pending", label: "Bekleyen", hint: "Hazırlanmayı bekliyor", value: stats.pending_orders, fg: colors.amber, bg: colors.amberSoft, Icon: BagIcon },
-              { key: "shipped", label: "Kargoda", hint: "Teslimat bekleniyor", value: stats.shipped_orders, fg: colors.info, bg: colors.infoBg, Icon: TruckIcon },
+              { ...todoCard(stats), fg: colors.amber, bg: colors.amberSoft, Icon: BagIcon },
+              { key: "shipped", label: "Kargoda", hint: "Teslimat bekleniyor", value: stats.shipped_orders, params: { filter: "shipped", open: "", stale: "" }, fg: colors.info, bg: colors.infoBg, Icon: TruckIcon },
             ].map((k) => (
               <PressableScale
                 key={k.key}
                 testID={`todo-${k.key}`}
-                onPress={() => router.push({ pathname: "/(tabs)/orders", params: { filter: k.key, t: String(Date.now()) } })}
+                onPress={() => router.push({ pathname: "/(tabs)/orders", params: { ...k.params, t: String(Date.now()) } })}
                 accessibilityRole="button"
                 accessibilityLabel={`${k.label} siparişler, ${k.value}`}
                 style={[styles.kpi, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}

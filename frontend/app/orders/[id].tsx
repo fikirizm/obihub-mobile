@@ -1,3 +1,4 @@
+import { UNDELIVERED_NOTE, isUndelivered } from "../../src/order-status";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Clipboard, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
@@ -675,6 +676,16 @@ export default function OrderDetail() {
             </View>
           </View>
         </DetailHero>
+        {/* Durum standardı (30 Kas): kanal "teslim edilemedi" dediğinde sipariş Kargoda kalır, turuncu uyarı gösterilir. */}
+        {isUndelivered(order as any) ? (
+          <View testID="order-undelivered" accessibilityRole="alert" style={{ marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.warningBg, flexDirection: "row", gap: spacing.xs }}>
+            <AlertIcon size={16} color={colors.amber} />
+            <View style={styles.flexText}>
+              <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Teslim edilemedi</Text>
+              <Text style={[type.footnote, { color: colors.textSecondary, marginTop: 2 }]}>{UNDELIVERED_NOTE}</Text>
+            </View>
+          </View>
+        ) : null}
         {/* Dalga 5a: pazaryeri iade talebi — yalnız bilgi; stoğu geri alma web'deki öneriyle onaylanır, otomatik stok girişi yok. */}
         {returnBadge(order as any) ? (
           <View testID="order-return-request" style={{ marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.sm, borderRadius: 12, backgroundColor: colors.warningBg }}>

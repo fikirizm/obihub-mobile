@@ -120,8 +120,8 @@ export async function getHepsiburadaMarketplaceLabel(token: string, orderId: str
 
 // Web IntegrationOrdersPage STATUS_OPTIONS ile aynı sıra ve adlar.
 export const ORDER_STATUS_OPTIONS: { value: string; label: string }[] = [
-  { value: "pending", label: "Bekleyen" },
-  { value: "processing", label: "Gönderime Hazır" },
+  { value: "pending", label: "Ödeme bekleniyor" },
+  { value: "processing", label: "Hazırlanıyor" },
   { value: "shipped", label: "Kargoda" },
   { value: "delivered", label: "Tamamlandı" },
   { value: "cancelled", label: "İptal" },

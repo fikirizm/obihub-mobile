@@ -70,9 +70,16 @@ function orderGroup(o) {
   const raw = [o.trendyol_status, o.hepsiburada_status, o.wc_status, o.n11_status].some((v) => /^(returned|refunded|refund)$/i.test(String(v || "")));
   if (["returned", "refunded"].includes(o.status) || (["cancelled", "deleted"].includes(o.status) && raw)) return "returned";
   if (o.status === "completed") return "delivered";
+  if (/^undelivered$/i.test(String(o.trendyol_status || o.hepsiburada_status || ""))) return "shipped";
+  if (o.status === "processing") return "ready_to_ship";
   if (["ready_to_ship", "shipped", "delivered", "cancelled", "deleted"].includes(o.status)) return o.status;
-  return "pending";
+  // Durum standardı (30 Kas): pazaryeri siparişi ödenmiş gelir; yalnız ham durum ödeme bekliyorsa Bekleyen.
+  const mp = ["trendyol", "hepsiburada", "n11", "idefix", "pazarama", "amazon"].includes(String(o.channel || ""));
+  return !mp || /^awaiting$/i.test(String(o.trendyol_status || "")) ? "pending" : "ready_to_ship";
 }
+// 30 Kas: kanal "teslim edilemedi" diyen Trendyol siparişi (Kargoda + turuncu uyarı).
+const undel = orders.find((o) => o.channel === "trendyol" && o.status === "shipped");
+if (undel) Object.assign(undel, { trendyol_status: "UnDelivered" });
 Object.assign(orders[4], { parasut_invoice_id: "inv1", invoice_number: "OBI2026000123" });
 orders[7].status = "deleted";
 // Faz A: ObiHub web mağaza siparişi (havale bekleniyor) en üstte; onay: POST /settings/website/transfers/{id}/confirm.
@@ -82,7 +89,7 @@ orders.unshift({ ...orders[1], return_request: null, id: "ow1", channel: "websit
   invoice_details: { kind: "company", same_as_shipping: true, company_name: "Örnek Ticaret A.Ş.", tax_office: "Kadıköy", tax_number: "1234567890" },
   shipping_address_details: { neighborhood: "Moda Mah.", address_detail: "Bahariye Cad. No 12 D 3", district: "Kadıköy", city: "İstanbul", postcode: "34710" } });
 // 30 Kas: kartla 3 taksit ödenmiş web siparişi (vade farkı bilgi amaçlı, tutar değişmez).
-orders.splice(1, 0, { ...orders[0], id: "ow2", channel_order_id: "OWcard33", customer_name: "Mert Kaya", payment_status: "paid", payment_method: "paytr", payment_installment_count: 3, payment_installment_surcharge: 45.5 });
+orders.splice(1, 0, { ...orders[0], id: "ow2", channel_order_id: "OWcard33", customer_name: "Mert Kaya", status: "processing", payment_status: "paid", payment_method: "paytr", payment_installment_count: 3, payment_installment_surcharge: 45.5 });
 orders[16].status = "deleted";
 
 let obiUsed = 12;
@@ -725,7 +732,9 @@ http
     if (path === "/dashboard/stats")
       return send(res, 200, {
         total_orders: orders.length,
-        pending_orders: orders.filter((o) => ["pending", "processing"].includes(o.status)).length,
+        pending_orders: orders.filter((o) => orderGroup(o) === "pending").length,
+        open_unshipped_orders: orders.filter((o) => ["new", "pending", "processing", "ready_to_ship"].includes(o.status)).length,
+        stale_unshipped: 2,
         shipped_orders: orders.filter((o) => o.status === "shipped").length,
         total_revenue: 184250.4, total_products: 320, low_stock_count: 4, orders_today: 5, revenue_today: 6480.75,
       });

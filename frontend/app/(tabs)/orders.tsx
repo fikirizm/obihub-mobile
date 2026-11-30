@@ -1,3 +1,4 @@
+import { OPEN_UNSHIPPED_STATUSES, openListTitle } from "../../src/order-status";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Platform, RefreshControl, StyleSheet, Text, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -100,13 +101,16 @@ function SwipeableOrder({ order, divider, onPrint, busy }: { order: Order; divid
 }
 
 export default function OrdersScreen() {
-  const params = useLocalSearchParams<{ filter?: string; stale?: string; t?: string }>();
+  const params = useLocalSearchParams<{ filter?: string; stale?: string; open?: string; t?: string }>();
   const { token, user } = useAuth();
   const reportLink = orderReportLink(canAccess(user, "reports"));
   const { colors } = useTheme();
   const [filter, setFilter] = useState<FilterKey>("all");
   // Panel uyarısından gelindiğinde yalnızca 3 günden eski bekleyen siparişler, en eskiden yeniye listelenir.
   const [staleOnly, setStaleOnly] = useState(false);
+  // Panel "Kargolanacak" kartından: tüm açık ve kargolanmamış siparişler (ödeme bekleyen + gönderime hazır).
+  const [openOnly, setOpenOnly] = useState(false);
+  const special = staleOnly || openOnly;
   const [integrationId, setIntegrationId] = useState<string>("");
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [search, setSearch] = useState("");
@@ -156,9 +160,12 @@ export default function OrdersScreen() {
   useEffect(() => {
     const f = String(params.filter || "");
     if (FILTERS.some((x) => x.key === f)) setFilter(f as FilterKey);
-    if (params.t) setStaleOnly(params.stale === "1");
+    if (params.t) {
+      setStaleOnly(params.stale === "1");
+      setOpenOnly(params.open === "1" && params.stale !== "1");
+    }
     // `t` her gelişte değişir; aynı süzgeçle ikinci kez gelindiğinde de uygulanır.
-  }, [params.filter, params.stale, params.t]);
+  }, [params.filter, params.stale, params.open, params.t]);
 
   useEffect(() => {
     if (!token) return;
@@ -179,9 +186,9 @@ export default function OrdersScreen() {
           page: nextPage,
           perPage: PER_PAGE,
           search: debouncedSearch || undefined,
-          // Eski siparişler görünümü yalnız bekleyen iç durumu ister; diğerlerinde sunucu grubu (status_group).
-          statuses: staleOnly ? ["pending"] : undefined,
-          statusGroup: staleOnly ? undefined : orderQuery({ group: filter }).statusGroup,
+          // Açık / 3 günlük görünüm açık + kargolanmamış iç durumları ister (order-status.ts); diğerlerinde sunucu grubu (status_group).
+          statuses: special ? OPEN_UNSHIPPED_STATUSES : undefined,
+          statusGroup: special ? undefined : orderQuery({ group: filter }).statusGroup,
           integrationId: integrationId || undefined,
           sortBy: staleOnly ? "created_at" : undefined,
         });
@@ -226,7 +233,7 @@ export default function OrdersScreen() {
         }
       }
     },
-    [token, filter, staleOnly, debouncedSearch, integrationId]
+    [token, filter, staleOnly, openOnly, debouncedSearch, integrationId]
   );
 
   useEffect(() => {
@@ -247,7 +254,7 @@ export default function OrdersScreen() {
 
   // Web "Silinmişleri sil": yalnız "deleted" durumundaki siparişler kalıcı silinir; sunucu bir sonraki senkronda
   // yeniden içeri almaz (mezar kaydı). Ekranda yüklü olanlar silinir; liste sonra yeniden okunur.
-  const deletedIds = filter === "deleted" && !staleOnly ? orders.filter((o) => o.status === "deleted").map((o) => o.id) : [];
+  const deletedIds = filter === "deleted" && !special ? orders.filter((o) => o.status === "deleted").map((o) => o.id) : [];
   const canPurge = deletedIds.length > 0 && canManage(user, "orders");
   const purgeDeleted = async () => {
     if (!token || purging || deletedIds.length === 0) return;
@@ -348,8 +355,8 @@ export default function OrdersScreen() {
         </View>
       ) : null}
       <ChipRow>
-        {staleOnly ? (
-          <Chip testID="orders-filter-stale" label="3 günden eski bekleyenler" selected onPress={() => setStaleOnly(false)} />
+        {special ? (
+          <Chip testID={staleOnly ? "orders-filter-stale" : "orders-filter-open"} label={openListTitle(openOnly, staleOnly)} selected onPress={() => (setStaleOnly(false), setOpenOnly(false))} />
         ) : null}
         {FILTERS.map((f) => (
           <Chip
@@ -357,9 +364,10 @@ export default function OrdersScreen() {
             testID={`orders-filter-${f.key}`}
             label={f.label}
             count={groupCount(stats, f.key)}
-            selected={!staleOnly && filter === f.key}
+            selected={!special && filter === f.key}
             onPress={() => {
               setStaleOnly(false);
+              setOpenOnly(false);
               setFilter(f.key);
             }}
           />
