@@ -83,4 +83,21 @@ t("açık ve kargolanmamış küme: liste ve 3 gün süzgeci aynı iç durumlar"
   assert.equal(m.openListTitle(false, false), "");
 });
 
+// PM 30 Kas (canlı 897707fb5): Amazon teslim görünümü — iç durum shipped kalır, görünüm Tamamlandı.
+t("Amazon teslim: AFN, son teslim tarihi geçmiş ya da tarih yoksa sevkten 14 gün", () => {
+  const now = Date.parse("2026-11-30T12:00:00Z");
+  const a = (o) => m.isAmazonDelivered({ status: "shipped", channel: "amazon", ...o }, now);
+  assert.equal(a({ amazon_fulfillment_channel: "AFN" }), true);
+  assert.equal(a({ amazon_latest_delivery_date: "2026-11-29T00:00:00Z" }), true);
+  assert.equal(a({ amazon_latest_delivery_date: "2026-12-03T00:00:00Z", amazon_latest_ship_date: "2026-10-01T00:00:00Z" }), false);
+  assert.equal(a({ amazon_latest_ship_date: "2026-11-10T00:00:00Z" }), true);
+  assert.equal(a({ amazon_latest_ship_date: "2026-11-20T00:00:00Z" }), false);
+  assert.equal(a({ order_date: "2026-11-01T00:00:00Z" }), true);
+  assert.equal(a({}), false);
+  assert.equal(m.isAmazonDelivered({ status: "processing", channel: "amazon", amazon_fulfillment_channel: "AFN" }, now), false);
+  assert.equal(m.isAmazonDelivered({ status: "shipped", channel: "trendyol", amazon_fulfillment_channel: "AFN" }, now), false);
+  const v = m.orderStatusView({ status: "shipped", channel: "amazon", amazon_fulfillment_channel: "AFN" });
+  assert.deepEqual([v.label, v.kind, v.group], ["Tamamlandı", "success", "delivered"]);
+  assert.equal(m.orderStatusView({ status: "shipped", channel: "amazon", amazon_latest_delivery_date: "2099-01-01T00:00:00Z" }).label, "Kargoda");
+});
 console.log(`\n${n} test geçti`);

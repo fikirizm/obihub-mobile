@@ -54,6 +54,9 @@ export type Order = {
   hepsiburada_status?: string;
   // Ham kanal durumları (durum standardı 30 Kas: ödeme bekliyor / teslim edilemedi ayrımı)
   amazon_status?: string;
+  amazon_fulfillment_channel?: string; // AFN (FBA) | MFN
+  amazon_latest_delivery_date?: string;
+  amazon_latest_ship_date?: string;
   pazarama_status?: string;
   idefix_status?: string;
   hepsiburada_order_number?: string;

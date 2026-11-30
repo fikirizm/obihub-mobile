@@ -51,7 +51,21 @@ export function isPaymentAwaiting(o: O): boolean {
   if (!MARKETPLACES.includes(channelOf(o))) return true;
   return Object.entries(PAYMENT_AWAITING_RAW).some(([k, rx]) => rx.test(String(o?.[k] || "").trim()));
 }
+// Amazon teslim görünümü (canlı 897707fb5; web isAmazonDelivered): Amazon "Gönderildi"den sonra durum vermez. İç durum shipped kalır;
+// FBA (AFN) ya da son teslim tarihi geçmişse, tarih yoksa sevkten (son sevk tarihi, yoksa sipariş tarihi) 14 gün sonra "Tamamlandı".
+export const AMAZON_MFN_GRACE_DAYS = 14;
+const toTime = (v: unknown) => { const t = v ? Date.parse(String(v)) : NaN; return Number.isFinite(t) ? t : null; };
+export function isAmazonDelivered(o: O, now = Date.now()): boolean {
+  if (st(o) !== "shipped" || channelOf(o) !== "amazon") return false;
+  if (String(o?.amazon_fulfillment_channel || "").trim().toLowerCase() === "afn") return true;
+  const ldd = toTime(o?.amazon_latest_delivery_date);
+  if (ldd !== null) return ldd <= now;
+  const ref = toTime(o?.amazon_latest_ship_date || o?.order_date);
+  return ref !== null && ref <= now - AMAZON_MFN_GRACE_DAYS * 86400000;
+}
+
 export function orderGroupOf(o: O): Group | null {
+  if (isAmazonDelivered(o)) return "delivered";
   if (isUndelivered(o)) return "shipped";
   if (isOpenNew(o)) return isPaymentAwaiting(o) ? "pending" : "ready_to_ship";
   return groupOfStatus(st(o));
@@ -70,6 +84,7 @@ const META: Record<string, [string, StatusKind]> = {
 };
 export function orderStatusView(o: O): { label: string; kind: StatusKind; group: Group | null; undelivered: boolean } {
   const group = orderGroupOf(o);
+  if (isAmazonDelivered(o)) return { label: "Tamamlandı", kind: "success", group, undelivered: false };
   if (isUndelivered(o)) return { label: "Teslim edilemedi", kind: "warning", group, undelivered: true };
   if (isOpenNew(o)) return isPaymentAwaiting(o) ? { label: "Ödeme bekleniyor", kind: "warning", group, undelivered: false } : { label: "Hazırlanıyor", kind: "info", group, undelivered: false };
   const meta = META[st(o)];
