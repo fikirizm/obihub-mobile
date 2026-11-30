@@ -1748,6 +1748,19 @@ http
         }
       }
     }
+    // Stok değeri raporu (30 Kas; GET /reports/stock-value).
+    if (path === "/reports/stock-value" && req.method === "GET") {
+      const q = (url.searchParams.get("q") || "").toLocaleLowerCase("tr-TR");
+      const rows = [
+        { product_id: "p1", name: "Seramik Kupa", sku: "SKU-1", barcode: "8690000000011", quantity: "24", unit_label: "adet", unit_cost: "50.0000", cost_source: "avg_cost", purchase_value: "1200.00", unit_sale_price_net: "149.90", sales_value: "3597.60", potential_profit: "2397.60", margin_pct: "66.64" },
+        { product_id: "p3", name: "Filtre kahve 250 g", sku: "KHV-250", barcode: "8690000000035", quantity: "140", unit_label: "adet", unit_cost: "60.0000", cost_source: "card_cost", purchase_value: "8400.00", sales_value: "20860.00", potential_profit: "12460.00", margin_pct: "59.73" },
+        { product_id: "p2", name: "Bambu Altlık", sku: "SKU-2", barcode: null, quantity: "-3", unit_label: "adet", unit_cost: null, purchase_value: null, sales_value: null, potential_profit: null, margin_pct: null },
+        { product_id: "p9", name: "İthal fincan seti", sku: "IMP-9", quantity: "6", unit_cost: "12.5", cost_source: "avg_cost", purchase_value: "75.00", sales_value: "180.00", potential_profit: "105.00", margin_pct: "58.33", currency: "USD", archived: true },
+      ].filter((r) => !q || r.name.toLocaleLowerCase("tr-TR").includes(q));
+      return send(res, 200, { items: rows, total: rows.length, page: 1, per_page: 50, currency: "TRY",
+        totals: { quantity: "167", product_count: 4, reserved_quantity: "12", purchase_value: "9600.00", sales_value: "24457.60", potential_profit: "14857.60",
+          missing_cost_count: 1, missing_price_count: 0, negative_stock_count: 1, negative_hidden_count: 0, foreign_currency_count: 1 } });
+    }
     // Depolar (30 Kas; routers/warehouses.py): with_totals=1 toplamlar, include_archived=0 arşivi gizler.
     const WH = [
       { id: "w1", name: "Ana depo", code: "ANA", is_default: true, address: { district: "Kadıköy", city: "İstanbul" }, parasut: { name: "Merkez" }, totals: { products: 48, quantity: 1240, negative_products: 2 } },

@@ -12,7 +12,7 @@
 | 1 | Depolar arası stok transferi | stock/Transfer*.jsx | /stock/transfers (+cancel, pdf, parasut-sync) | Yoktu | Yüksek | M | **Bitti 75dfd97** |
 | 2 | Stok geçmişi: depo bazlı ve tüm ürünler | stock/StockHistoryPage.jsx | /stock/history | Kısmi: yalnız ürün başına /stock/movements | Yüksek | S–M | **Bitti 01ae124** |
 | 3 | Depolar listesi ve depo stoğu | stock/Warehouses*.jsx | /warehouses?with_totals=1, /warehouses/:id/stock | Kısmi: yalnız seçici | Orta–Yüksek | M | **Bitti (salt okunur; yönetim web'de)** |
-| 4 | Stok değeri raporu | reports/StockValueReportPage.jsx | /reports/stock-value | Yok | Orta | S | Sırada |
+| 4 | Stok değeri raporu | reports/StockValueReportPage.jsx | /reports/stock-value | Yok | Orta | S | **Bitti (Excel hariç)** |
 | 5 | Ürün alış ve satış geçmişi | ProductDetailPage (stockReports.js) | /products/:id/purchases, /products/:id/sales | Kısmi | Orta | S | Sırada |
 | 6 | Ürün detayında entegrasyon işi durumu | ProductDetailPage.js | /integration-jobs?… (+retry) | Kısmi: genel iş listesi var | Orta | S | Sırada |
 | 7 | Destek talebini kapatma ve puanlama | SupportTicketsPage.js | /support/tickets/:id/close, /rating, /support/summary | Kısmi | Orta | S | Sırada |
