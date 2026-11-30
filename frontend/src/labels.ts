@@ -53,9 +53,10 @@ export function orderHasPrintableLabel(order: Partial<OrderFull> | null | undefi
 export type LabelFile = { path: string; notice?: string };
 
 // E2 (web handlePrintOriginalPDF): kargo firmasının kendi PDF etiketi; barkod siparişe açılmış gönderiden okunur.
-async function originalLabel(token: string, orderId: string): Promise<string> {
-  const info = await getShippingLabel(token, orderId);
-  const barcode = String(info?.barcode || info?.cargo_barcodes?.[0]?.barcode || "").trim();
+// `pick` verilirse (ek parça) o barkodun etiketi alınır.
+async function originalLabel(token: string, orderId: string, pick?: string): Promise<string> {
+  const info = pick ? null : await getShippingLabel(token, orderId);
+  const barcode = String(pick || info?.barcode || info?.cargo_barcodes?.[0]?.barcode || "").trim();
   if (!barcode) {
     // Yurtiçi gibi barkodsuz gönderide orijinal HepsiJet etiketi yoktur; ürünlü kargo etiketine düşülür.
     if (String(info?.cargo_provider || "").trim().toLowerCase() === "yurtici") return cargoLabel(token, orderId);
@@ -64,27 +65,27 @@ async function originalLabel(token: string, orderId: string): Promise<string> {
   const r: any = await getHepsiJetLabel(token, encodeURIComponent(barcode));
   const url = String(r?.file_url || "");
   if (url && /^https:\/\//i.test(url)) {
-    const path = `${FileSystem.cacheDirectory}hj-${orderId}.pdf`;
+    const path = `${FileSystem.cacheDirectory}hj-${orderId}-${barcode.replace(/[^\w-]/g, "")}.pdf`;
     const dl = await FileSystem.downloadAsync(url, path);
     if (dl.status >= 200 && dl.status < 300 && (await fileLooksLikePdf(path))) return path;
     throw new Error(`HepsiJet etiketi indirilemedi (${dl.status}).`);
   }
   const data = r?.data || r?.data_base64 || "";
-  if (r?.success !== false && data) return writePdfBase64(data, `hj-${orderId}`);
+  if (r?.success !== false && data) return writePdfBase64(data, `hj-${orderId}-${barcode.replace(/[^\w-]/g, "")}`);
   throw new Error(r?.message || `Etiket alınamadı: ${barcode}`);
 }
 
-async function cargoLabel(token: string, orderId: string): Promise<string> {
-  // Etiket, sipariş için oluşturulmuş kargo gönderisinden gelir.
-  const info = await getShippingLabel(token, orderId);
-  const barcode = String(info?.barcode || info?.cargo_barcodes?.[0]?.barcode || "").trim();
+async function cargoLabel(token: string, orderId: string, pick?: string): Promise<string> {
+  // Etiket, sipariş için oluşturulmuş kargo gönderisinden gelir; `pick` verilirse o parçanın barkodu.
+  const info = pick ? null : await getShippingLabel(token, orderId);
+  const barcode = String(pick || info?.barcode || info?.cargo_barcodes?.[0]?.barcode || "").trim();
   const cargoProvider = String(info?.cargo_provider || "").trim().toLowerCase();
   if (!barcode && cargoProvider !== "yurtici") {
     throw new Error("Bu sipariş için henüz kargo gönderisi oluşturulmamış. Önce gönderi oluşturun.");
   }
   const r = await getHepsiJetLabelWithProducts(token, orderId, barcode || undefined);
   const data = r?.data || r?.data_base64 || "";
-  if (data) return writePdfBase64(data, `order-${orderId}`);
+  if (data) return writePdfBase64(data, `order-${orderId}${pick ? `-${pick.replace(/[^\w-]/g, "")}` : ""}`);
   throw new Error(r?.message || "Kargo firması bu gönderi için etiket döndürmedi.");
 }
 
@@ -132,14 +133,15 @@ export async function fetchOrderLabelFile(
   token: string,
   orderId: string,
   provider: string,
-  opts: { template?: LabelTemplate; order?: Partial<OrderFull> | null } = {}
+  opts: { template?: LabelTemplate; order?: Partial<OrderFull> | null; barcode?: string } = {}
 ): Promise<LabelFile> {
   const key = channelKeyOf(provider || opts.order?.channel);
   const template = opts.template || labelOptionsFor(provider || String(opts.order?.channel || ""), opts.order?.cargo_provider)[0].template;
   const order = opts.order || null;
 
-  if (template === "original") return { path: await originalLabel(token, orderId) };
-  if (template === "cargo") return { path: await cargoLabel(token, orderId) };
+  const pick = String(opts.barcode || "").trim() || undefined;
+  if (template === "original") return { path: await originalLabel(token, orderId, pick) };
+  if (template === "cargo") return { path: await cargoLabel(token, orderId, pick) };
 
   if (key === "hepsiburada" && template === "marketplace") return hepsiburadaLabel(token, order || {}, orderId);
 

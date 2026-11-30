@@ -63,10 +63,12 @@ import {
   MapPinIcon,
   PackageIcon,
   PhoneIcon,
+  PlusIcon,
   PrinterIcon,
   TruckIcon,
   UserIcon,
 } from "../../src/components/Icons";
+import { addPartConfirm, canAddPart, newPartResult, partRows } from "../../src/cargo-parts";
 import { amountBreakdown, currentStatusOption, customerContact, installmentText, itemImage, matchParty, primaryAction, trackingRows } from "../../src/order-detail-ui";
 import { getPartiesCompat } from "../../src/api-gider";
 import { partyRouteParams } from "../../src/cari-ui";
@@ -174,6 +176,10 @@ export default function OrderDetail() {
   const [shareBusy, setShareBusy] = useState(false);
   const [takeBusy, setTakeBusy] = useState(false);
   const [barcodeBusy, setBarcodeBusy] = useState<string | null>(null);
+  // Ek parça barkodu (aynı sipariş, ayrı koli): istek sürerken ikinci dokunuş yeni barkod açmaz.
+  const [partBusy, setPartBusy] = useState(false);
+  const partLock = useRef(false);
+  const [partPrintBusy, setPartPrintBusy] = useState<string | null>(null);
   // Müşteri kartı: siparişin carisi (ad / e-posta / telefonla bulunursa) ve özetten karta kaydırma.
   const [party, setParty] = useState<PartyView | null>(null);
   const scrollRef = useRef<ScrollView>(null);
@@ -515,6 +521,46 @@ export default function OrderDetail() {
     }
   };
 
+  // Tek parçanın etiketi (kanalın varsayılan şablonu, o barkodla). Web: /hepsijet/label/{barkod} ya da ürünlü etiket ?barcode=.
+  const handlePrintPart = async (barcode: string) => {
+    if (!token || !order || partPrintBusy || printBusy) return;
+    setPartPrintBusy(barcode);
+    try {
+      const file = await fetchOrderLabelFile(token, order.id, provider, { template: labelOptions[0]?.template, order, barcode });
+      if (file.notice) toast(file.notice);
+      await printOrShare(file.path);
+    } catch (e: any) {
+      toast(e?.message || "Etiket alınamadı.", "error");
+    } finally {
+      setPartPrintBusy(null);
+    }
+  };
+
+  // Web CargoLabelSidebar handleCreateNewBarcode: aynı sipariş için yeni HepsiJet gönderisi (ek koli).
+  const handleAddPart = async () => {
+    if (!token || !order || partLock.current) return;
+    const ok = await confirm(addPartConfirm(partRows(order, channel).length));
+    if (!ok || partLock.current) return;
+    partLock.current = true;
+    setPartBusy(true);
+    try {
+      const res = newPartResult(order, await createHepsiJetShipment(token, order.id), new Date().toISOString());
+      if (res.patch) setOrder((prev) => (prev ? ({ ...prev, ...res.patch } as OrderFull) : prev));
+      toast(res.text, res.kind);
+      if (res.kind !== "error") load(true);
+      if (res.barcode) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        const go = await confirm({ title: "Etiket yazdırılsın mı?", message: `${res.barcode} barkodlu yeni parçanın etiketini şimdi yazdırabilirsiniz.`, confirmLabel: "Yazdır" });
+        if (go) await handlePrintPart(res.barcode);
+      }
+    } catch (e: any) {
+      toast(e?.message || "Yeni barkod oluşturulamadı.", "error");
+    } finally {
+      partLock.current = false;
+      setPartBusy(false);
+    }
+  };
+
   // Web CargoLabelSidebar handleDeleteBarcode: HepsiJet'te gönderi iptal edilir, barkod siparişten düşer.
   const handleDeleteBarcode = async (barcode: string) => {
     if (!token || !order || barcodeBusy) return;
@@ -590,7 +636,11 @@ export default function OrderDetail() {
     : Array.from(new Set((order.cargo_barcodes || []).map((b) => String(b?.barcode || "").trim()).filter(Boolean)));
 
   const contact = customerContact(order, Platform.OS);
-  const trackRows = trackingRows(trackingNo, hjBarcodes, canWriteOrder);
+  const parts = partRows(order, channel);
+  const partCodes = new Set(parts.map((p) => p.barcode));
+  // Pazaryeri dışı kanalda barkodlar "parça" satırıdır; ayrı bir takip numarası (ör. Yurtiçi) varsa ayrıca gösterilir.
+  const trackRows = trackingRows(trackingNo, hjBarcodes, canWriteOrder).filter((r) => !partCodes.has(r.code));
+  const showAddPart = canWriteOrder && canAddPart(order, channel);
   const breakdown = amountBreakdown(order);
   const currentStatus = currentStatusOption(order.status, ORDER_STATUS_OPTIONS);
   // Ekranda tek birincil (mavi) eylem: işleme al > fatura kes > gönderi oluştur > yazdır.
@@ -605,7 +655,7 @@ export default function OrderDetail() {
   const printOptions = primary === "print" ? labelOptions.slice(1) : labelOptions;
   const showShipInCard = canCreateShipment && primary !== "ship";
   const showLabelCard =
-    trackRows.length > 0 || printOptions.length > 0 || Boolean(cloudBarcodes) || showShipInCard || Boolean(printStatus) || cargoError;
+    parts.length > 0 || trackRows.length > 0 || printOptions.length > 0 || Boolean(cloudBarcodes) || showShipInCard || Boolean(printStatus) || cargoError;
   const goCustomerCard = () =>
     scrollRef.current?.scrollTo({
       y: Math.max(0, customerY.current - spacing.md),
@@ -949,10 +999,75 @@ export default function OrderDetail() {
           <SafeAnimatedView entering={FadeInDown.delay(80).duration(380)}>
             <SectionTitle title="Kargo ve etiket" />
             <Card style={styles.block}>
+              {parts.map((p, idx) => (
+                <ListRow
+                  key={p.barcode}
+                  divider={idx > 0}
+                  testID={`part-${p.barcode}`}
+                  leading={
+                    <IconTile tint={colors.infoBg}>
+                      <BarcodeIcon size={18} color={colors.info} />
+                    </IconTile>
+                  }
+                  title={p.title}
+                  subtitle={p.barcode}
+                  onPress={() => copyText(p.barcode, "Barkod")}
+                  accessibilityLabel={`${p.title} ${p.barcode}, kopyalamak için dokunun`}
+                  trailing={
+                    <View style={styles.rowActions}>
+                      <PressableScale
+                        testID={`part-print-${p.barcode}`}
+                        onPress={partPrintBusy ? undefined : () => handlePrintPart(p.barcode)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${p.title} etiketini yazdır`}
+                        hitSlop={6}
+                        style={[styles.pill, { backgroundColor: colors.primarySoft, opacity: partPrintBusy && partPrintBusy !== p.barcode ? 0.5 : 1 }]}
+                      >
+                        {partPrintBusy === p.barcode ? (
+                          <ActivityIndicator size="small" color={colors.primary} />
+                        ) : (
+                          <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Yazdır</Text>
+                        )}
+                      </PressableScale>
+                      {canWriteOrder ? (
+                        <PressableScale
+                          testID={`barcode-delete-${p.barcode}`}
+                          onPress={barcodeBusy ? undefined : () => handleDeleteBarcode(p.barcode)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${p.barcode} gönderisini iptal et`}
+                          hitSlop={6}
+                          style={[styles.pill, { backgroundColor: colors.errorBg, opacity: barcodeBusy && barcodeBusy !== p.barcode ? 0.5 : 1 }]}
+                        >
+                          {barcodeBusy === p.barcode ? (
+                            <ActivityIndicator size="small" color={colors.error} />
+                          ) : (
+                            <Text style={[type.caption, { color: colors.error, fontWeight: "700" }]}>İptal et</Text>
+                          )}
+                        </PressableScale>
+                      ) : null}
+                    </View>
+                  }
+                />
+              ))}
+              {showAddPart ? (
+                <View style={[styles.cardActions, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                  <Button
+                    testID="add-part-btn"
+                    size="sm"
+                    variant="secondary"
+                    label="Yeni parça barkodu"
+                    icon={<PlusIcon size={14} color={colors.textPrimary} />}
+                    busy={partBusy}
+                    disabled={partBusy}
+                    onPress={handleAddPart}
+                    style={styles.fullBtn}
+                  />
+                </View>
+              ) : null}
               {trackRows.map((r, idx) => (
                 <ListRow
                   key={r.code}
-                  divider={idx > 0}
+                  divider={idx > 0 || parts.length > 0}
                   testID={r.kind === "tracking" ? "tracking-row" : `barcode-${r.code}`}
                   leading={
                     <IconTile tint={r.kind === "hepsijet" ? colors.surfaceMuted : colors.infoBg}>
@@ -992,7 +1107,7 @@ export default function OrderDetail() {
                 <View
                   style={[
                     styles.cardActions,
-                    trackRows.length > 0 && {
+                    (trackRows.length > 0 || parts.length > 0) && {
                       borderTopWidth: StyleSheet.hairlineWidth,
                       borderTopColor: colors.border,
                     },

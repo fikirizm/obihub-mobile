@@ -1217,7 +1217,13 @@ http
         if (path.endsWith("/bulk")) return send(res, 200, { results: (b.shipments || []).map((p) => ({ success: true, shipment: mk(p) })) });
         send(res, 200, { success: true, shipment: mk(b) });
       }); })();
-    if (path.startsWith("/hepsijet/create-shipment/")) return send(res, 200, { success: true, barcode: "HJ123456789", message: "Gönderi oluşturuldu" });
+    if (path.startsWith("/hepsijet/create-shipment/")) {
+      // Gerçek sunucu gibi: barkod siparişin cargo_barcodes listesine eklenir, cargo_tracking son barkod olur (ek parça).
+      const o = orders.find((x) => path.endsWith("/" + x.id));
+      const bc = "HJ" + String(Date.now()).slice(-9);
+      if (o) { o.cargo_barcodes = [...(o.cargo_barcodes || []), { barcode: bc, created_at: new Date().toISOString() }]; o.cargo_tracking = bc; }
+      return send(res, 200, { success: true, barcode: bc, message: "Gönderi oluşturuldu" });
+    }
     if (path === "/push-token") return send(res, 200, { ok: true });
     // --- Finans, cari, kasa, faturalar
     const today = new Date().toISOString().slice(0, 10);
