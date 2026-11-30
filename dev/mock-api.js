@@ -765,6 +765,10 @@ http
         if (i < 0) return send(res, 404, { detail: "Bu barkod siparişte yok." });
         if (!(n >= 1 && n <= 20)) return send(res, 400, { detail: "Koli adedi 1 ile 20 arasında olmalı." });
         if (o.status === "shipped") return send(res, 409, { detail: "Gönderi kargoya verilmiş; koli adedi değiştirilemez." });
+        if (n === 13) { // 502 senaryosu: eski iptal oldu, yenisi açılamadı → istenen adet bekler
+          list.splice(i, 1); o.cargo_tracking = list.length ? list[list.length - 1].barcode : ""; o.cargo_pending_parcels = n;
+          return send(res, 502, { detail: `${b.barcode} gönderisi iptal edildi ama yeni gönderi açılamadı: HepsiJET yanıt vermedi.` });
+        }
         const bc = "HJ" + String(Date.now()).slice(-9);
         list[i] = { barcode: bc, created_at: new Date().toISOString(), total_parcels: n }; o.cargo_tracking = bc;
         o.total_parcels = list.reduce((a, x) => a + (x.total_parcels || 1), 0);
@@ -1273,7 +1277,7 @@ http
         if (list.length && !b.new_shipment) return send(res, 200, { success: false, code: "SHIPMENT_EXISTS", barcode: list[list.length - 1].barcode, message: `Bu siparişin açık gönderisi var (${list[list.length - 1].barcode}).` });
         if (b.new_shipment && o && o.cargo_provider === "yurtici") return send(res, 200, { success: false, code: "NEW_SHIPMENT_UNSUPPORTED", message: "Yurtiçi Kargo'da ayrı gönderi açılamıyor." });
         const bc = "HJ" + String(Date.now()).slice(-9);
-        if (o) { o.cargo_barcodes = [...list, { barcode: bc, created_at: new Date().toISOString(), total_parcels: n }]; o.cargo_tracking = bc; o.total_parcels = o.cargo_barcodes.reduce((a, x) => a + (x.total_parcels || 1), 0); }
+        if (o) { delete o.cargo_pending_parcels; o.cargo_barcodes = [...list, { barcode: bc, created_at: new Date().toISOString(), total_parcels: n }]; o.cargo_tracking = bc; o.total_parcels = o.cargo_barcodes.reduce((a, x) => a + (x.total_parcels || 1), 0); }
         console.log("CREATE SHIPMENT", o && o.id, "parcels=" + n, "new=" + Boolean(b.new_shipment));
         send(res, 200, { success: true, barcode: bc, total_parcels: n, message: "Gönderi oluşturuldu" });
       });
@@ -1753,6 +1757,26 @@ http
           });
         }
       }
+    }
+    // Ürün besin değerleri (30 Kas, yayın 14): p1 destekli (INGOBIO teması gibi), diğerleri supported:false.
+    let nm;
+    if ((nm = path.match(/^\/products\/([^/]+)\/nutrition$/))) {
+      const std = [["energy_kcal", "Enerji", "kcal"], ["energy_kj", "Enerji", "kJ"], ["fat", "Yağ", "g"], ["saturated_fat", "Doymuş yağ", "g"], ["carbohydrate", "Karbonhidrat", "g"],
+        ["sugars", "Şekerler", "g"], ["fibre", "Lif", "g"], ["protein", "Protein", "g"], ["salt", "Tuz", "g"]].map(([key, label, unit]) => ({ key, label, unit }));
+      state.nutrition = state.nutrition || { p1: { serving_g: "50", basis: "100g", rows: [{ key: "energy_kcal", value: "223.19" }, { key: "salt", value: "0.05" }], note: "" } };
+      const view = (id) => ({ product_id: id, supported: id === "p1", nutrition: state.nutrition[id] || null, table: null, standard_rows: std, units: ["g", "mg", "µg", "kcal", "kJ"] });
+      if (req.method === "PUT") {
+        let raw = ""; req.on("data", (c) => (raw += c)); req.on("end", () => {
+          const b = JSON.parse(raw || "{}");
+          if (!("nutrition" in b)) return send(res, 422, { detail: { code: "NUTRITION_MISSING", message: "nutrition alanı eksik." } });
+          if (b.nutrition === null) delete state.nutrition[nm[1]];
+          else state.nutrition[nm[1]] = { ...b.nutrition, rows: b.nutrition.rows.map((r) => ({ ...r, value: String(r.value).replace(",", ".") })), serving_g: String(b.nutrition.serving_g).replace(",", ".") };
+          console.log("NUTRITION PUT", nm[1], raw);
+          send(res, 200, view(nm[1]));
+        });
+        return;
+      }
+      return send(res, 200, view(nm[1]));
     }
     // Stok değeri raporu (30 Kas; GET /reports/stock-value).
     if (path === "/reports/stock-value" && req.method === "GET") {

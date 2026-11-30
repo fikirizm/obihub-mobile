@@ -79,8 +79,10 @@ import {
   changeParcelsResult,
   createConfirmText,
   createShipmentResult,
+  after502,
   firstParcels,
   newShipmentConfirm,
+  newShipmentStart,
   newShipmentResult,
   ownCargoRules,
   ownCargoSupported,
@@ -206,7 +208,8 @@ export default function OrderDetail() {
   const [editPick, setEditPick] = useState(1);
   const [ownBusy, setOwnBusy] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
-  const [newPick, setNewPick] = useState(1);
+  // null: sayaç sunucudaki bekleyen adetle (cargo_pending_parcels) başlar; kullanıcı değiştirince yerel değer.
+  const [newPick, setNewPick] = useState<number | null>(null);
   const [partPrintBusy, setPartPrintBusy] = useState<string | null>(null);
   // Müşteri kartı: siparişin carisi (ad / e-posta / telefonla bulunursa) ve özetten karta kaydırma.
   const [party, setParty] = useState<PartyView | null>(null);
@@ -577,7 +580,7 @@ export default function OrderDetail() {
   // İstek ve onay sürerken ikinci dokunuş yeni gönderi açmaz (ref kilidi).
   const handleNewShipment = async () => {
     if (!token || !order || partLock.current) return;
-    const n = newPick;
+    const n = newPick ?? newShipmentStart(order);
     const ok = await confirm(newShipmentConfirm(n));
     if (!ok || partLock.current) return;
     partLock.current = true;
@@ -589,7 +592,7 @@ export default function OrderDetail() {
       if (res.kind !== "error") load(true);
       if (res.barcode) {
         setNewOpen(false);
-        setNewPick(1);
+        setNewPick(null);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const go = await confirm({ title: "Etiket yazdırılsın mı?", message: `${res.barcode} barkodlu yeni gönderinin etiketini şimdi yazdırabilirsiniz.`, confirmLabel: "Yazdır" });
         if (go) await handlePrintPart(res.barcode);
@@ -621,7 +624,14 @@ export default function OrderDetail() {
       load(true);
     } catch (e: any) {
       toast(changeParcelsError(e), "error");
-      // 502'de eski gönderi iptal olmuş olabilir: güncel durum okunur.
+      if (Number(e?.status) === 502) {
+        // Eski gönderi iptal oldu, yenisi açılamadı: barkod listeden kalkar, istenen adet bekler (sunucu da yazar).
+        // Elle değiştirilmiş yerel sayaçlar sıfırlanır; sayaçlar bekleyen adetle başlar (web'deki hata burada da olmasın).
+        setOrder((prev) => (prev ? ({ ...prev, ...after502(prev, barcode, n) } as OrderFull) : prev));
+        setOwnPick(null);
+        setNewPick(null);
+        setEditBarcode(null);
+      }
       load(true);
     } finally {
       setOwnBusy(false);
@@ -1165,10 +1175,10 @@ export default function OrderDetail() {
                         <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Ayrı gönderinin kolisi</Text>
                         <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]}>Ayrı takip numarasıyla gider.</Text>
                       </View>
-                      <ParcelStepper testID="new-shipment-stepper" value={newPick} max={OWN_CARGO_PARCEL_MAX} disabled={partBusy} onChange={(fn) => setNewPick((cur) => fn(cur))} />
+                      <ParcelStepper testID="new-shipment-stepper" value={newPick ?? newShipmentStart(order)} max={OWN_CARGO_PARCEL_MAX} disabled={partBusy} onChange={(fn) => setNewPick((cur) => fn(cur ?? newShipmentStart(order)))} />
                       <View style={{ flexDirection: "row", gap: spacing.xs, width: "100%" }}>
-                        <Button size="sm" variant="ghost" label="Vazgeç" disabled={partBusy} onPress={() => (setNewOpen(false), setNewPick(1))} style={styles.flexBtn} />
-                        <Button testID="new-shipment-create" size="sm" label={newPick > 1 ? `Barkod oluştur (${newPick} koli)` : "Barkod oluştur"} busy={partBusy} disabled={partBusy} onPress={handleNewShipment} style={styles.flexBtn} />
+                        <Button size="sm" variant="ghost" label="Vazgeç" disabled={partBusy} onPress={() => (setNewOpen(false), setNewPick(null))} style={styles.flexBtn} />
+                        <Button testID="new-shipment-create" size="sm" label={(newPick ?? newShipmentStart(order)) > 1 ? `Oluştur (${newPick ?? newShipmentStart(order)} koli)` : "Barkod oluştur"} busy={partBusy} disabled={partBusy} onPress={handleNewShipment} style={styles.flexBtn} />
                       </View>
                     </>
                   ) : (

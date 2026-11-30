@@ -75,6 +75,9 @@ t("gönderi sonuçları: ilk gönderi, açık gönderi, Yurtiçi'de ayrı gönde
   assert.equal(m.firstParcels({ cargo_pending_parcels: 0 }), 1);
   assert.equal(m.firstParcels({ cargo_pending_parcels: 99 }), 1);
   assert.equal(m.firstParcels({}), 1);
+  // PM 30 Kas (yayın 14): alan yoksa ilk gönderi total_parcels ya da 1
+  assert.equal(m.firstParcels({ total_parcels: 3 }), 3);
+  assert.equal(m.firstParcels({ total_parcels: 3, cargo_pending_parcels: 5 }), 5);
   assert.deepEqual(m.createShipmentResult({ success: false, in_progress: true }), { kind: "info", text: "Bu sipariş için kargo oluşturma sürüyor." });
   assert.deepEqual(m.createShipmentResult({ success: false, message: "Adres eksik" }), { kind: "error", text: "Adres eksik" });
   const o = { ...woo, cargo_barcodes: [{ barcode: "HJ1", total_parcels: 2 }], cargo_tracking: "HJ1" };
@@ -109,6 +112,19 @@ t("koli ekle/değiştir: barkod bazlı gövde, onay, sonuç ve hata metinleri", 
   assert.equal(m.changeParcelsError({ status: 502, message: "" }), "Eski gönderi iptal edildi ama yeni gönderi açılamadı. Sayfayı yenileyip yeni barkod oluşturun.");
   assert.equal(m.changeParcelsError({ status: 400, message: "Açık gönderi yok." }), "Açık gönderi yok.");
   assert.equal(m.changeParcelsError({ status: 500, message: "Sunucu hatası (500)" }), "Koli adedi değiştirilemedi.");
+});
+
+// PM 30 Kas (yayın 14): bekleyen koli adedi. Koli değişiminde yeniden açma düşerse (502) istenen adet cargo_pending_parcels'ta bekler.
+t("bekleyen koli: ayrı gönderi sayacı, 502 sonrası yerel yansıma", () => {
+  const open = { status: "processing", total_parcels: 2, cargo_barcodes: [{ barcode: "A", total_parcels: 2 }] };
+  assert.equal(m.newShipmentStart(open), 1);
+  assert.equal(m.newShipmentStart({ ...open, cargo_pending_parcels: 4 }), 4);
+  assert.equal(m.newShipmentStart({ ...open, cargo_pending_parcels: 0 }), 1);
+  const o = { status: "processing", cargo_barcodes: [{ barcode: "A", total_parcels: 2 }, { barcode: "B", total_parcels: 1 }], cargo_tracking: "B" };
+  assert.deepEqual(m.after502(o, "A", 5), { cargo_barcodes: [{ barcode: "B", total_parcels: 1 }], cargo_tracking: "B", cargo_pending_parcels: 5 });
+  assert.deepEqual(m.after502({ status: "processing", cargo_barcodes: [{ barcode: "A", total_parcels: 2 }], cargo_tracking: "A" }, "A", 3), { cargo_barcodes: [], cargo_tracking: "", cargo_pending_parcels: 3 });
+  // Açık barkod kalmadıysa "Barkod oluştur" sayacı bekleyen adetle başlar
+  assert.equal(m.firstParcels({ cargo_barcodes: [], cargo_tracking: "", cargo_pending_parcels: 3 }), 3);
 });
 
 console.log(`\n${n} test geçti`);

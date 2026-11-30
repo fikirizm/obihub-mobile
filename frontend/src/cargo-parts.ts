@@ -66,10 +66,24 @@ export function ownCargoRules(o: O | null | undefined, channel: string, enabled 
 }
 export const ownCargoSupported = (o: O | null | undefined, channel: string) => ownCargoRules(o, channel).supported;
 
-// İlk gönderinin başlangıç adedi: koli değişiminde yeniden açma düştüyse (502) sunucu istenen adedi cargo_pending_parcels'ta tutar.
-export function firstParcels(o: O | null | undefined) {
+// Bekleyen koli adedi (PM 30 Kas, yayın 14): koli değişiminde yeniden açma düşerse (502) istenen adet cargo_pending_parcels'ta bekler
+// (GET /orders/{id} ve liste satırı; 1–20 ya da alan yok). Başarılı gönderide ve CLOSED_ORDER'da silinir, barkod silmede korunur.
+const pending = (o: O | null | undefined) => {
   const n = Math.round(Number(o?.cargo_pending_parcels));
-  return n >= 1 && n <= OWN_CARGO_PARCEL_MAX ? n : 1;
+  return n >= 1 && n <= OWN_CARGO_PARCEL_MAX ? n : 0;
+};
+// "Barkod oluştur" (açık barkod yok) sayacı: bekleyen adet, yoksa siparişin total_parcels'ı, yoksa 1.
+export function firstParcels(o: O | null | undefined) {
+  if (pending(o)) return pending(o);
+  const t = Math.round(Number(o?.total_parcels));
+  return t >= 1 && t <= OWN_CARGO_PARCEL_MAX ? t : 1;
+}
+// "Yeni barkod (ayrı gönderi)" (başka açık barkod var) sayacı: bekleyen adet, yoksa 1.
+export const newShipmentStart = (o: O | null | undefined) => pending(o) || 1;
+// Koli değişiminde 502 (eski iptal oldu, yenisi açılamadı): iptal edilen barkod listeden kalkar, istenen adet bekler.
+export function after502(o: O, barcode: string, requested: number) {
+  const left = codes(o).filter((b) => b.barcode !== clean(barcode)).map((b) => (b.created_at ? { barcode: b.barcode, created_at: b.created_at, total_parcels: b.total_parcels } : { barcode: b.barcode, total_parcels: b.total_parcels }));
+  return { cargo_barcodes: left, cargo_tracking: left.length ? left[left.length - 1].barcode : "", cargo_pending_parcels: clampN(requested) };
 }
 export const shipmentBody = (n: number, newShipment = false) => (newShipment ? { total_parcels: clampN(n), new_shipment: true } : { total_parcels: clampN(n) });
 export const createConfirmText = (n: number) =>

@@ -26,6 +26,7 @@ import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { StockMovements } from "../../src/components/StockMovements";
 import { ProductMedia, ProductSalesStatus } from "../../src/components/ProductMedia";
 import { ProductInsightsCard } from "../../src/components/ProductInsightsCard";
+import { ProductNutritionCard } from "../../src/components/ProductNutritionCard";
 import { DetailHero } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
@@ -970,6 +971,12 @@ export default function ProductDetailScreen() {
             </Card>
           </SafeAnimatedView>
         )}
+
+        {token && (product as any).kind !== "service" ? (
+          <SafeAnimatedView entering={FadeInDown.delay(230).duration(380)}>
+            <ProductNutritionCard token={token} productId={product.id} canEdit={canEditInfo} />
+          </SafeAnimatedView>
+        ) : null}
 
         {token ? (
           <SafeAnimatedView entering={FadeInDown.delay(240).duration(380)}>
