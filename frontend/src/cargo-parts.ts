@@ -62,7 +62,11 @@ export function newPartResult(o: O, r: any, nowIso: string): { kind: "success" |
 // Açılmış gönderide POST /orders/{id}/shipment/parcels {total_parcels} → eski gönderi iptal, yeni adetle yeniden açılır (yeni takip no);
 // 409 iptal edilemedi (eski korunur), 502 iptal oldu ama yeni açılamadı, 400 açık gönderi yok / aralık.
 export const OWN_CARGO_PARCEL_MAX = 20;
-export const ownCargoSupported = (o: O | null | undefined, channel: string) => Boolean(o) && "total_parcels" in (o as O) && !MARKETPLACE.includes(channel);
+// PM 30 Kas: sözleşme değişiyor (kullanıcı kararı: "Yeni barkod" kalır ve koli alır; koli adedi barkod bazlı, cargo_barcodes[]
+// {barcode, total_parcels, status}). Yeni sözleşme gelene kadar bu sipariş düzeyi akış kesin kapalı (sunucu alanı gelse de açılmaz).
+export const OWN_CARGO_PARCELS_ENABLED = false;
+export const ownCargoSupported = (o: O | null | undefined, channel: string) =>
+  OWN_CARGO_PARCELS_ENABLED && Boolean(o) && "total_parcels" in (o as O) && !MARKETPLACE.includes(channel);
 export function ownParcels(o: O | null | undefined) {
   const n = Math.round(Number(o?.total_parcels) || 1);
   return Math.max(1, Math.min(OWN_CARGO_PARCEL_MAX, n));

@@ -69,10 +69,11 @@ t("kullanıcı kararı 30 Kas: ayrı takip numaralı ek gönderi kapalı (tek ta
 });
 
 // PM 30 Kas (sunucu kendi-kargo-koli 11e104db4): kendi kargomuzda tek gönderi, aynı takip numarasıyla N koli (1–20).
-t("kendi kargo koli: sunucu alanı total_parcels yoksa gizli; pazaryerinde yok", () => {
+t("kendi kargo koli: sözleşme değişene dek kapalı (PM 30 Kas); kural sunucu alanı + pazaryeri dışı", () => {
   assert.equal(m.OWN_CARGO_PARCEL_MAX, 20);
-  assert.equal(m.ownCargoSupported({ total_parcels: null }, "woocommerce"), true);
-  assert.equal(m.ownCargoSupported({ total_parcels: 2 }, "website"), true);
+  assert.equal(m.OWN_CARGO_PARCELS_ENABLED, false);
+  assert.equal(m.ownCargoSupported({ total_parcels: null }, "woocommerce"), false);
+  assert.equal(m.ownCargoSupported({ total_parcels: 2 }, "website"), false);
   assert.equal(m.ownCargoSupported({}, "woocommerce"), false);
   for (const ch of ["trendyol", "hepsiburada", "n11", "idefix", "pazarama"]) assert.equal(m.ownCargoSupported({ total_parcels: 1 }, ch), false, ch);
   assert.equal(m.ownParcels({ total_parcels: 3 }), 3);
