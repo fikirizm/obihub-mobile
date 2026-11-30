@@ -35,8 +35,10 @@ t("özet: tek barkod 'N koli · tek takip numarası', çok barkod 'N koli · B b
 });
 
 t("açılış: sözleşme bayrağı kapalıyken hiçbir yerde açılmaz; açıkken kurallar", () => {
-  assert.equal(m.OWN_CARGO_PARCELS_ENABLED, false);
-  assert.equal(m.ownCargoSupported({ total_parcels: null }, "woocommerce"), false);
+  assert.equal(m.OWN_CARGO_PARCELS_ENABLED, true); // canlıda 0fc2500c7
+  assert.equal(m.ownCargoSupported({ total_parcels: null }, "woocommerce"), true);
+  assert.equal(m.ownCargoSupported({}, "woocommerce"), false);
+  assert.equal(m.ownCargoRules({ total_parcels: null }, "woocommerce", false).supported, false);
   const on = (o, ch) => m.ownCargoRules(o, ch, true);
   assert.equal(on({ total_parcels: null }, "woocommerce").supported, true);
   assert.equal(on({}, "woocommerce").supported, false);
@@ -67,6 +69,12 @@ t("gönderi sonuçları: ilk gönderi, açık gönderi, Yurtiçi'de ayrı gönde
   assert.deepEqual(m.createShipmentResult({ success: true, barcode: "HJ1", total_parcels: 1 }), { kind: "success", text: "Gönderi oluşturuldu: HJ1" });
   assert.deepEqual(m.createShipmentResult({ success: false, code: "SHIPMENT_EXISTS", barcode: "HJ9" }), { kind: "info", text: "Bu siparişin açık gönderisi zaten var (HJ9)." });
   assert.deepEqual(m.createShipmentResult({ success: false, code: "NEW_SHIPMENT_UNSUPPORTED" }), { kind: "info", text: "Bu kargo firmasında ayrı gönderi açılamıyor; koli adedini mevcut gönderide değiştirin." });
+  assert.deepEqual(m.createShipmentResult({ success: false, code: "CLOSED_ORDER" }), { kind: "error", text: "İptal edilmiş, silinmiş ya da iade edilmiş siparişe kargo gönderisi açılamaz." });
+  assert.equal(m.createShipmentResult({ success: false, code: "SHIPMENT_EXISTS", message: "Açık gönderi var; ek koli ya da ayrı gönderi için web panelini kullanın." }).text, "Açık gönderi var; ek koli ya da ayrı gönderi için web panelini kullanın.");
+  assert.equal(m.firstParcels({ cargo_pending_parcels: 4 }), 4);
+  assert.equal(m.firstParcels({ cargo_pending_parcels: 0 }), 1);
+  assert.equal(m.firstParcels({ cargo_pending_parcels: 99 }), 1);
+  assert.equal(m.firstParcels({}), 1);
   assert.deepEqual(m.createShipmentResult({ success: false, in_progress: true }), { kind: "info", text: "Bu sipariş için kargo oluşturma sürüyor." });
   assert.deepEqual(m.createShipmentResult({ success: false, message: "Adres eksik" }), { kind: "error", text: "Adres eksik" });
   const o = { ...woo, cargo_barcodes: [{ barcode: "HJ1", total_parcels: 2 }], cargo_tracking: "HJ1" };

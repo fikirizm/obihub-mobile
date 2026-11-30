@@ -79,6 +79,7 @@ import {
   changeParcelsResult,
   createConfirmText,
   createShipmentResult,
+  firstParcels,
   newShipmentConfirm,
   newShipmentResult,
   ownCargoRules,
@@ -351,7 +352,7 @@ export default function OrderDetail() {
     if (!token || !order) return;
     // Kendi kargo koli (30 Kas): sunucu total_parcels alanını taşıyorsa seçilen adetle tek gönderi; değilse eski gövdesiz istek.
     const own = ownCargoSupported(order, channelKeyOf(provider || order?.channel));
-    const n = own ? ownPick ?? 1 : 1;
+    const n = own ? ownPick ?? firstParcels(order) : 1;
     const ok = await confirm({
       title: "Kargo gönderisi oluşturulsun mu?",
       message: createConfirmText(n),
@@ -709,7 +710,7 @@ export default function OrderDetail() {
   // Pazaryeri dışı kanalda barkodlar "koli" satırıdır; ayrı bir takip numarası (ör. Yurtiçi) varsa ayrıca gösterilir.
   const trackRows = trackingRows(trackingNo, hjBarcodes, canWriteOrder).filter((r) => !partCodes.has(r.code));
   const ownSupported = ownRules.supported && !closedOrder;
-  const ownValue = ownPick ?? 1;
+  const ownValue = ownPick ?? firstParcels(order);
   const showNewShipment = canWriteOrder && ownRules.newShipment;
   const breakdown = amountBreakdown(order);
   const currentStatus = currentStatusOption(order.status, ORDER_STATUS_OPTIONS);
@@ -1220,7 +1221,7 @@ export default function OrderDetail() {
                     <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Koli adedi</Text>
                     <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]}>Tüm koliler tek takip numarasıyla gider.</Text>
                   </View>
-                  <ParcelStepper testID="own-parcel-stepper" value={ownValue} max={OWN_CARGO_PARCEL_MAX} disabled={shipBusy} onChange={(fn) => setOwnPick((cur) => fn(cur ?? 1))} />
+                  <ParcelStepper testID="own-parcel-stepper" value={ownValue} max={OWN_CARGO_PARCEL_MAX} disabled={shipBusy} onChange={(fn) => setOwnPick((cur) => fn(cur ?? firstParcels(order)))} />
                 </View>
               ) : null}
               {showHbParcels && token ? (

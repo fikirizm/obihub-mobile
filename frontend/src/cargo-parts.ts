@@ -16,8 +16,8 @@ const closed = (o: O) => ["cancelled", "deleted"].includes(clean(o?.status).toLo
 export const OWN_CARGO_PARCEL_MAX = 20;
 const clampN = (n: unknown) => Math.max(1, Math.min(OWN_CARGO_PARCEL_MAX, Math.round(Number(n) || 1)));
 
-// Sunucu sözleşmesi canlıya alınana dek kapalı (PM 30 Kas). Açılınca ayrıca sipariş ayrıntısında total_parcels anahtarı aranır.
-export const OWN_CARGO_PARCELS_ENABLED = false;
+// Sunucu canlıda (0fc2500c7, PM 30 Kas). Ayrıca sipariş ayrıntısında total_parcels anahtarı aranır (eski sunucuda gizli).
+export const OWN_CARGO_PARCELS_ENABLED = true;
 
 type Code = { barcode: string; created_at?: string; total_parcels: number };
 function codes(o: O): Code[] {
@@ -66,6 +66,11 @@ export function ownCargoRules(o: O | null | undefined, channel: string, enabled 
 }
 export const ownCargoSupported = (o: O | null | undefined, channel: string) => ownCargoRules(o, channel).supported;
 
+// İlk gönderinin başlangıç adedi: koli değişiminde yeniden açma düştüyse (502) sunucu istenen adedi cargo_pending_parcels'ta tutar.
+export function firstParcels(o: O | null | undefined) {
+  const n = Math.round(Number(o?.cargo_pending_parcels));
+  return n >= 1 && n <= OWN_CARGO_PARCEL_MAX ? n : 1;
+}
 export const shipmentBody = (n: number, newShipment = false) => (newShipment ? { total_parcels: clampN(n), new_shipment: true } : { total_parcels: clampN(n) });
 export const createConfirmText = (n: number) =>
   n > 1
@@ -84,6 +89,7 @@ export function createShipmentResult(r: any): { kind: "success" | "info" | "erro
     return { kind: "success", text: bc ? `Gönderi oluşturuldu: ${bc}${n > 1 ? ` (${n} koli)` : ""}` : clean(r?.message) || "Gönderi oluşturuldu" };
   }
   if (r?.code === "SHIPMENT_EXISTS") return { kind: "info", text: clean(r?.message) || `Bu siparişin açık gönderisi zaten var (${clean(r?.barcode)}).` };
+  if (r?.code === "CLOSED_ORDER") return { kind: "error", text: clean(r?.message) || "İptal edilmiş, silinmiş ya da iade edilmiş siparişe kargo gönderisi açılamaz." };
   if (r?.code === "NEW_SHIPMENT_UNSUPPORTED") return { kind: "info", text: clean(r?.message) || "Bu kargo firmasında ayrı gönderi açılamıyor; koli adedini mevcut gönderide değiştirin." };
   if (r?.in_progress) return { kind: "info", text: clean(r?.message) || "Bu sipariş için kargo oluşturma sürüyor." };
   return { kind: "error", text: clean(r?.message) || "Gönderi oluşturulamadı." };
