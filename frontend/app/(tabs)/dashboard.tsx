@@ -58,7 +58,7 @@ function alertTarget(alert: SmartAlert, user: User | null): (() => void) | undef
   if (path === "/siparisler") {
     // Bekleyen uyarısı yalnızca 3 günü aşan bekleyenleri sayar; hacim düşüşü uyarısı tüm siparişlerle ilgilidir.
     // "3 gündür kargolanmadı" (stale_orders) listesi açık + kargolanmamış kümedir (order-status OPEN_UNSHIPPED_STATUSES).
-    const params = alert.type === "stale_orders" ? { filter: "all", stale: "1", open: "" } : { filter: "all", stale: "", open: "" };
+    const params = alert.type === "stale_unshipped" || alert.type === "stale_orders" ? { filter: "all", stale: "1", open: "" } : { filter: "all", stale: "", open: "" };
     return () => router.push({ pathname: "/(tabs)/orders", params: { ...params, t: String(Date.now()) } });
   }
   if (path === "/stok" && (canAccess(user, "catalog") || canAccess(user, "inventory"))) return () => router.push({ pathname: "/products", params: { filter: "low" } });

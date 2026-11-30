@@ -748,7 +748,7 @@ http
     if (path === "/dashboard/smart-alerts")
       return send(res, 200, [
         { type: "low_stock", severity: "warning", title: `${products.filter((p) => p.stock >= 0 && p.stock <= 5).length} ürün düşük stokta`, desc: "Stok seviyesi 5 adedin altına düşen ürünler var.", action_path: "/stok" },
-        { type: "stale_orders", severity: "warning", title: "2 sipariş 3 gündür bekliyor", desc: "Beklemede olan siparişleri kontrol edin.", action_path: "/siparisler" },
+        { type: "stale_unshipped", severity: "warning", title: "2 sipariş 3 gündür kargolanmadı", desc: "Ödeme bekleyen ya da hazırlanan siparişleri kontrol edin.", action_path: "/siparisler" },
       ]);
     // Faz C4 WP4: PUT /integrations/{id}/settings — yalnız gönderilen invoice_settings alanları birleşir.
     let ism;

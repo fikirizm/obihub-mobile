@@ -626,7 +626,7 @@ export async function getSalesChart(token: string, days: number) {
 }
 
 export async function getSmartAlerts(token: string) {
-  const data = await request<SmartAlert[]>("/dashboard/smart-alerts", { method: "GET" }, token);
+  const data = await request<SmartAlert[]>("/dashboard/smart-alerts?stale_scope=unshipped", { method: "GET" }, token); // 30 Kas: stale_unshipped = açık + kargolanmamış + 3 gün
   return Array.isArray(data) ? data : [];
 }
 
