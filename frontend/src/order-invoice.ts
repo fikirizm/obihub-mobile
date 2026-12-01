@@ -16,6 +16,19 @@ export const isChannelInvoiced = (o: Order, channel: string) =>
 // "Faturalandır" (sunucu invoice=pending ile aynı): HB'de yalnız kanalın "fatura eksik" işareti; diğerlerinde gerçek fatura yokluğu.
 const needsInvoice = (o: Order, channel: string) => !isClosed(o) && (channel === "hepsiburada" ? o?.hb_invoice_missing === true : !hasAny(o));
 
+// "Mağazaya ilet" (web orderModel.canShareInvoice = sunucu share-invoice-to-store kabulü): Paraşüt faturası; ya da ObiHub faturası
+// resmî (invoice_state "official") VE Paraşüt'e gitmiş ya da e-belge modülüyle (Turkcell, Trendyol E-Faturam, EDM) resmileşmiş.
+// Taslak / kesilmiş / gönderiliyor / iptal / BizimHesap aktarımı ("aktarildi") faturada düğme çıkmaz.
+export const SHARE_EDOC_PROVIDERS = ["turkcell_efatura", "trendyol_efaturam", "edm_efatura"];
+export function canShareInvoice(o: Order, channel: string) {
+  if (!MARKETS.includes(channel)) return false;
+  if (o?.local_invoice_id) {
+    if (o.invoice_state !== "official") return false;
+    return Boolean(o.parasut_invoice_id) || SHARE_EDOC_PROVIDERS.includes(String(o.edoc_provider || ""));
+  }
+  return Boolean(o?.parasut_invoice_id);
+}
+
 export function orderInvoiceState(o: Order, channel: string) {
   const real = hasAny(o);
   const cancelledInvoice = Boolean(o?.local_invoice_id) && o?.invoice_state === "cancelled";
@@ -28,7 +41,7 @@ export function orderInvoiceState(o: Order, channel: string) {
     canCreate: !closed && (cancelledInvoice || Boolean(o?.invoice_error && !o?.local_invoice_id) || (!real && needsInvoice(o, channel))),
     canOpen: Boolean(o?.local_invoice_id || o?.parasut_invoice_id || o?.parasut_invoice_url),
     // Pazaryerine iletme: ObiHub ya da Paraşüt faturası varken; resmileşmemişse sunucu 409 INVOICE_NOT_OFFICIAL döner.
-    canShare: MARKETS.includes(channel) && Boolean(o?.parasut_invoice_id || o?.local_invoice_id),
+    canShare: canShareInvoice(o, channel),
     sharedToTrendyol: channel === "trendyol" && Boolean(o?.trendyol_invoice_shared),
   };
 }
@@ -91,9 +104,15 @@ export const invoiceErrorText = (e: any) => CODES[String(e?.code || "")] || msg(
 const SHARE: Record<string, string> = {
   INVOICE_NOT_OFFICIAL: "Fatura henüz resmileşmedi. Önce resmileştirin, sonra mağazaya iletin.",
   PROVIDER_NO_PDF: "Fatura BizimHesap'a aktarıldı; PDF BizimHesap'tan alınır, mağazaya buradan iletilemez.",
-  PROVIDER_SHARE_NOT_SUPPORTED: "Turkcell ile resmileşen fatura mağazaya buradan iletilemez.",
+  PROVIDER_SHARE_NOT_SUPPORTED: "Bu sağlayıcıyla resmileşen faturanın mağazaya iletimi henüz ObiHub'dan yapılamıyor; faturayı sağlayıcı panelinden indirip mağaza paneline yükleyin.",
+  OFFICIAL_NUMBER_PENDING: "Faturanın resmî numarası henüz alınmadı; birkaç dakika sonra yeniden deneyin.",
 };
-export const shareErrorText = (e: any) => SHARE[String(e?.code || "")] || msg(e) || "Fatura mağazaya iletilemedi.";
+// E-belge kolunun durum kodlarında sunucunun açıklaması önceliklidir (sağlayıcıya özgü bilgi taşır); diğerlerinde sabit metin.
+const SERVER_FIRST = new Set(["OFFICIAL_NUMBER_PENDING", "EDOC_TEST_MODE"]);
+export const shareErrorText = (e: any) => {
+  const code = String(e?.code || "");
+  return SERVER_FIRST.has(code) ? msg(e) || SHARE[code] || "Fatura mağazaya iletilemedi." : SHARE[code] || msg(e) || "Fatura mağazaya iletilemedi.";
+};
 
 // --- Kanal fatura ayarı (WP4): PUT /integrations/{id}/settings yalnız gönderilen invoice_settings alanlarını birleştirir
 // (API anahtarlarına dokunmaz). obihub_kasa_id doluysa sipariş faturası "Tahsil edildi" kesilir (tahsilat bu hesaba); boşsa açık alacak.

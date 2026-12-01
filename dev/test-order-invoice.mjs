@@ -56,7 +56,14 @@ t("açılacak fatura: ObiHub önce, sonra Paraşüt, sonra bağlantı", () => {
   assert.equal(m.openTarget({}), null);
 });
 t("mağazaya ilet: pazaryeri + (Paraşüt ya da ObiHub faturası)", () => {
-  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official" }, "trendyol").canShare, true);
+  // Web orderModel.canShareInvoice (fatura-ilet-ebelge 86e0b8fa3): ObiHub faturası resmî VE Paraşüt'e gitmiş ya da e-belge modülüyle resmileşmiş.
+  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official" }, "trendyol").canShare, false);
+  for (const p of ["turkcell_efatura", "trendyol_efaturam", "edm_efatura"]) assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", edoc_provider: p }, "trendyol").canShare, true, p);
+  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", parasut_invoice_id: "p" }, "idefix").canShare, true);
+  for (const st of ["draft", "issued", "officializing", "cancelled", "aktarildi", "sent"]) assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: st, parasut_invoice_id: "p", edoc_provider: "edm_efatura" }, "trendyol").canShare, false, st);
+  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", edoc_provider: "bizimhesap" }, "trendyol").canShare, false);
+  assert.equal(m.orderInvoiceState({ ...base, parasut_invoice_id: "p" }, "pazarama").canShare, true);
+  assert.equal(m.orderInvoiceState({ ...base, parasut_invoice_id: "p" }, "n11").canShare, false);
   assert.equal(m.orderInvoiceState({ ...base, parasut_invoice_id: "p" }, "hepsiburada").canShare, true);
   assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l" }, "website").canShare, false);
   assert.equal(m.orderInvoiceState({ ...base }, "trendyol").canShare, false);
@@ -84,7 +91,9 @@ t("hata kodları Türkçe", () => {
   assert.equal(m.invoiceErrorText({ code: "X", message: "Sunucu metni." }), "Sunucu metni.");
   assert.equal(m.shareErrorText({ code: "INVOICE_NOT_OFFICIAL" }), "Fatura henüz resmileşmedi. Önce resmileştirin, sonra mağazaya iletin.");
   assert.match(m.shareErrorText({ code: "PROVIDER_NO_PDF" }), /BizimHesap/);
-  assert.match(m.shareErrorText({ code: "PROVIDER_SHARE_NOT_SUPPORTED" }), /Turkcell/);
+  assert.equal(m.shareErrorText({ code: "PROVIDER_SHARE_NOT_SUPPORTED" }), "Bu sağlayıcıyla resmileşen faturanın mağazaya iletimi henüz ObiHub'dan yapılamıyor; faturayı sağlayıcı panelinden indirip mağaza paneline yükleyin.");
+  assert.equal(m.shareErrorText({ code: "OFFICIAL_NUMBER_PENDING" }), "Faturanın resmî numarası henüz alınmadı; birkaç dakika sonra yeniden deneyin.");
+  assert.equal(m.shareErrorText({ code: "OFFICIAL_NUMBER_PENDING", message: "Resmî numara bekleniyor (EDM)." }), "Resmî numara bekleniyor (EDM).");
 });
 t("kanal fatura ayarı: okuma, yük (auto_officialize yalnız dokunulduysa), etkin değer", () => {
   assert.deepEqual(m.readInvoiceSettings({ obihub_kasa_id: "a1" }), { obihub_kasa_id: "a1", auto_officialize: undefined });
