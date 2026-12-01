@@ -1,0 +1,7 @@
+mkdir -p /private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/png
+curl -s "localhost:8797/size?w=1320&h=2868&d=1&m=0" >/dev/null
+for f in /private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/out-phone-*.html; do n=$(basename $f .html); curl -s "localhost:8797/go?u=file://$f" >/dev/null; curl -s "localhost:8797/shot?t=300&o=/private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/png/$n.png" >/dev/null; done
+curl -s "localhost:8797/size?w=2064&h=2752&d=1&m=0" >/dev/null
+for f in /private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/out-ipad-*.html; do n=$(basename $f .html); curl -s "localhost:8797/go?u=file://$f" >/dev/null; curl -s "localhost:8797/shot?t=300&o=/private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/png/$n.png" >/dev/null; done
+curl -s "localhost:8797/size?w=1320&h=2640&d=1&m=0" >/dev/null
+for f in /private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/out-play-*.html; do n=$(basename $f .html); curl -s "localhost:8797/go?u=file://$f" >/dev/null; curl -s "localhost:8797/shot?t=300&o=/private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/png/$n.png" >/dev/null; done

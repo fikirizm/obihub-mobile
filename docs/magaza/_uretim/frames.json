@@ -1,0 +1,120 @@
+[
+ {
+  "id": "01-panel",
+  "ipad": 1,
+  "b": "Ticaretinizin<br><span>İşletim Sistemi</span>",
+  "a": "Satış, sipariş, stok ve finans tek uygulamada",
+  "ekler": [
+   {
+    "t": "img",
+    "src": "obi-06-selam-veren.png",
+    "st": "right:-10px;bottom:-40px;width:430px",
+    "phoneOnly": 1
+   }
+  ]
+ },
+ {
+  "id": "02-magazalar",
+  "ipad": 1,
+  "tema": "teal",
+  "b": "Tüm mağazalarınız<br><span>tek yerde</span>",
+  "a": "Trendyol, Hepsiburada, Amazon, N11, Woo ve dahası",
+  "ekler": [
+   {
+    "t": "html",
+    "h": "<div class='chip' style='left:42px;top:1060px'><img src='/private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/platform-trendyol.png'></div><div class='chip' style='right:42px;top:1380px'><img src='/private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/platform-hepsiburada.png'></div><div class='chip' style='left:42px;top:1900px'><img src='/private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/platform-amazon.png'></div><div class='chip' style='right:42px;top:2260px'><img src='/private/tmp/claude-501/-Users-mustafakemalkara-obihub/df7ff00c-28f6-411a-9bd1-c7f540430b07/scratchpad/kom/platform-woo.png'></div>",
+    "phoneOnly": 1
+   }
+  ]
+ },
+ {
+  "id": "03-siparisler",
+  "ipad": 1,
+  "b": "Her kanaldan sipariş<br><span>tek listede</span>",
+  "a": "Bekleyen, kargoda, iade: hepsi bir bakışta"
+ },
+ {
+  "id": "04-etiket",
+  "ipad": 1,
+  "tema": "violet",
+  "b": "Kargo etiketi<br><span>bir dokunuşla</span>",
+  "a": "Barkod al, koliyi ayarla, yazdır",
+  "ekler": [
+   {
+    "t": "crop",
+    "r": [
+     20,
+     334,
+     400,
+     117
+    ],
+    "s": 2.5,
+    "br": 16,
+    "st": "left:110px;top:1560px",
+    "phoneOnly": 1
+   }
+  ]
+ },
+ {
+  "id": "05-finans",
+  "ipad": 1,
+  "tema": "teal",
+  "b": "Paranız her an<br><span>gözünüzün önünde</span>",
+  "a": "Kasa, banka, alacak ve borç tek ekranda",
+  "ekler": [
+   {
+    "t": "crop",
+    "r": [
+     20,
+     150,
+     400,
+     168
+    ],
+    "s": 2.5,
+    "br": 28,
+    "st": "left:110px;top:1060px",
+    "phoneOnly": 1
+   }
+  ]
+ },
+ {
+  "id": "06-hakedis",
+  "ipad": 1,
+  "b": "Pazaryeri hakedişleri<br><span>kuruşu kuruşuna</span>",
+  "a": "Komisyon, kargo ve iade kesintileri ayrı ayrı"
+ },
+ {
+  "id": "07-urunler",
+  "ipad": 1,
+  "tema": "violet",
+  "b": "Stok her kanalda<br><span>aynı ve güncel</span>",
+  "a": "Satılabilir stok anında hesaplanır",
+  "ekler": [
+   {
+    "t": "crop",
+    "r": [
+     20,
+     290,
+     400,
+     212
+    ],
+    "s": 2.5,
+    "br": 16,
+    "st": "left:110px;top:1700px",
+    "phoneOnly": 1
+   }
+  ]
+ },
+ {
+  "id": "08-depolar",
+  "b": "Birden çok depo,<br><span>tek stok</span>",
+  "a": "Depolar arası transfer ve sayım cebinizde",
+  "tema": "teal"
+ },
+ {
+  "id": "09-obi",
+  "ipad": 1,
+  "b": "Takıldığınız yerde<br><span>Obi yanınızda</span>",
+  "a": "Sorunuzu yazın, adım adım anlatsın"
+ }
+]

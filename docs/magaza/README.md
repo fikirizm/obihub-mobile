@@ -1,0 +1,47 @@
+# ObiHub mağaza sayfaları (App Store + Google Play)
+
+Hazırlanma: 1 Aralık 2026. Durum: **taslak, kullanıcı onayı bekliyor.** Onaydan sonra kullanıcının açtığı Chrome oturumlarından yüklenecek; incelemeye gönderme / yayınlama kullanıcıda.
+
+| Dosya | İçerik |
+|---|---|
+| `app-store.md` | Ad, alt başlık, anahtar kelimeler, tanıtım metni, açıklama, neler yeni, kategori, URL'ler, inceleme notu |
+| `google-play.md` | Başlık, kısa ve tam açıklama, mağaza ayarları |
+| `gizlilik-beyani.md` | App Privacy ve Play veri güvenliği taslağı |
+| `gorseller/app-store-iphone-6.9/` | 9 kare, 1320×2868 |
+| `gorseller/app-store-ipad-13/` | 8 kare, 2064×2752 |
+| `gorseller/google-play-telefon/` | 8 kare, 1320×2640 (Play 2:1 oran sınırı) |
+| `gorseller/google-play-diger/` | Öne çıkan görsel 1024×500, simge 512×512 |
+| `_uretim/` | Görselleri yeniden üretmek için betikler |
+
+## ASO önerisi (kısa gerekçe)
+
+- **Ad: "ObiHub: E-ticaret ve Muhasebe".** Marka yeni, kimse "ObiHub" diye aramıyor. Adın en ağırlıklı alan olduğu iki mağazada da en geniş iki aramayı (e-ticaret, muhasebe) ada koyduk.
+- **App Store alt başlık: "Pazaryeri, Sipariş, e-Fatura".** Satıcının asıl derdi (pazaryeri siparişi) ve en çok aranan zorunlu iş (e-Fatura). Marka tanımı "Ticaretinizin İşletim Sistemi" tanıtım metninde, açıklamanın ilk satırında ve ilk görselde aynen var. İsterseniz alt başlık da bu olabilir; arama gücü düşer.
+- **Anahtar kelimeler:** stok, kargo, etiket, ön (muhasebe), arşiv (e-Arşiv), entegrasyon, cari, kasa, hakediş, depo, barkod, satıcı, mağaza, irsaliye, kobi, pos. Apple alanları birleştirerek "ön muhasebe", "kargo etiketi", "e-arşiv", "stok takibi" gibi aramaları karşılar.
+- **Pazaryeri adları (Trendyol, Hepsiburada…)** anahtar kelimede yok, açıklamada var. Apple başka markaları anahtar kelimede reddedebiliyor. Play'de tam açıklama aranıyor, bu yüzden Play metninde bu adlar ve "stok takibi", "ön muhasebe", "e-Arşiv" doğal cümlelerle geçiyor.
+- **Görseller:** ilk iki kare aramada liste görünümünde çıkar: 1) marka tanımı + Panel ve Obi, 2) tüm mağazalar tek yerde (pazaryeri logoları). Sonra sipariş, kargo etiketi, finans, hakediş, stok, Obi'ye Sor.
+- **Fiyat ve satın alma yok:** metinlerde fiyat, "web'den satın alın" ya da ödeme yönlendirmesi yok (App Store 3.1.1 / 3.1.3). Play açıklamasının son satırı yalnız hesap açmayı anar; istenirse kaldırılır.
+
+## Görseller nasıl üretildi
+
+- Ekranlar uygulamanın kendisinden: Expo web (8081), mock API'nin ayrı bir kopyası (8798, demo kipi: "Örnek / Demo" adlar). Gerçek müşteri verisi yok.
+- Tek başsız tarayıcı süreci (Playwright + Chrome) bütün çekimi ve kompozisyonu yaptı; tarayıcı tekrar tekrar açılıp kapanmadı.
+- Çekime özel düzeltmeler (uygulama kodu değişmedi): Panel'de alt menü düğmesinin altına giren "Dikkat isteyenler" satırları gizlendi; sipariş ayrıntısında "Yurtiçi gönderisi açılamaz" uyarısı gizlendi; grafik etiketlerine sistem yazı tipi verildi; mock'taki geçici Woo hatası ve Hepsiburada yetki uyarısı kapatıldı.
+- Kompozisyon: marka gradyanı, ışık, ızgara, cihaz çerçevesi (iPhone: Dynamic Island; Play: delik kamera), seçili karelerde büyütülmüş "odak kartı", 3B Obi.
+
+## Açık riskler (yüklemeden önce bilinmeli)
+
+1. **Hesap silme.** Uygulamada kullanıcının kendi hesabını silme yolu yok. Kayıt uygulamada olmadığı için Apple 5.1.1(v) doğrudan uygulanmayabilir, ama inceleyen sorabilir; Çalışanlar ekranında ekip üyesi açılıyorsa risk artar. **Google Play, hesabı olan her uygulama için web'de hesap silme isteği URL'si ister** (ör. obihub.app/hesap-silme). Mobil oturum / PM işi.
+2. **Demo hesap.** App Review ve Play "Uygulama erişimi" için dolu verili demo hesap gerekli. E-posta/şifreyi kullanıcı girer.
+3. **Pazaryeri logoları** (2. kare). Entegrasyonu anlattığı için genelde sorun olmaz; inceleme itiraz ederse 2. kare logosuz çipsiz sürümle değiştirilir.
+4. **Obi'ye Sor ve yapay zekâ.** Gizlilik politikasında yapay zekâ hizmet sağlayıcısı anılmalı (gizlilik-beyani.md, soru 1).
+
+## Kullanıcı adımları
+
+- [ ] Metinleri ve görselleri onayla (değişiklik varsa söyle).
+- [ ] Gizlilik beyanı taslağını onayla.
+- [ ] Chrome'da App Store Connect oturumunu aç → ajan sürüm sayfasını doldurur, kaydeder (incelemeye göndermez).
+- [ ] App Review demo hesap e-posta/şifresini kendin gir.
+- [ ] Google Play Console geliştirici hesabını aç (kimlik doğrulama, 25 $ kayıt ücreti, D-U-N-S kuruluş hesabı için). Açılınca uygulamayı oluştur ya da ajana söyle; ajan mağaza girişini doldurur.
+- [ ] Hesap silme URL'sini aç (Play zorunlu).
+- [ ] İncelemeye gönder / yayınla: senin kararın.
