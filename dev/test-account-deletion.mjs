@@ -41,6 +41,9 @@ t("onay penceresi ve hata metinleri", () => {
   assert.equal(c.confirmLabel, "Silme talebi aç");
   assert.equal(m.confirmCopy("").message.startsWith("Firmanızın tüm verileri"), true);
   assert.equal(m.errorText({ status: 401, code: "INVALID_PASSWORD" }), "Parola yanlış. Tekrar deneyin.");
+  // PM 1 Ara: sunucu yanlış parolada 400 + detail.code INVALID_PASSWORD döner; eşleme durum koduna değil koda bağlı.
+  assert.equal(m.errorText({ status: 400, code: "INVALID_PASSWORD", message: "Parola hatalı." }), "Parola yanlış. Tekrar deneyin.");
+  assert.equal(m.errorText({ status: 401, message: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın." }), "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.");
   assert.equal(m.errorText({ status: 403, code: "ACCOUNT_DELETE_OWNER_ONLY" }), "Silme talebini yalnız firma sahibi açabilir.");
   assert.equal(m.errorText({ status: 500, message: "Sunucu hatası (500)" }), "Silme talebi şu an işlenemedi. Biraz sonra tekrar deneyin.");
   assert.equal(m.errorText({ status: 409, message: "Zaten bekleyen bir talep var." }), "Zaten bekleyen bir talep var.");

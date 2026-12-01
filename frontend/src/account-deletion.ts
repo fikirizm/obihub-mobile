@@ -41,7 +41,8 @@ export function confirmCopy(companyName: string) {
 }
 
 export function errorText(e: any): string {
-  if (e?.code === "INVALID_PASSWORD" || Number(e?.status) === 401) return "Parola yanlış. Tekrar deneyin.";
+  // Eşleme koda bağlı (PM 1 Ara: sunucu 400 + detail.code döner; eski 401 de aynı kodla gelir).
+  if (e?.code === "INVALID_PASSWORD") return "Parola yanlış. Tekrar deneyin.";
   if (e?.code === "ACCOUNT_DELETE_OWNER_ONLY") return OWNER_ONLY_TEXT;
   const msg = clean(e?.message);
   return msg && !/^Sunucu hatası/.test(msg) ? msg : "Silme talebi şu an işlenemedi. Biraz sonra tekrar deneyin.";

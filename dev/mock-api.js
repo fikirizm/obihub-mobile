@@ -1766,7 +1766,7 @@ http
         let raw = ""; req.on("data", (c) => (raw += c)); req.on("end", () => {
           const b = JSON.parse(raw || "{}");
           console.log("DELETION REQUEST", raw.replace(/"password":"[^"]*"/, '"password":"***"'));
-          if (b.password !== "Deneme123!") return send(res, 401, { detail: { code: "INVALID_PASSWORD", message: "Parola yanlış." } });
+          if (b.password !== "Deneme123!") return send(res, 400, { detail: { code: "INVALID_PASSWORD", message: "Parola yanlış." } });
           const now = new Date(); const later = new Date(now.getTime() + 30 * 86400000);
           state.deletion = { status: "pending", requested_at: now.toISOString(), scheduled_for: later.toISOString() };
           send(res, 202, state.deletion);
