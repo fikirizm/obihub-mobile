@@ -120,6 +120,15 @@ export default function SettingsScreen() {
         </Card>
 
         <Button testID="settings-logout" label="Çıkış yap" variant="secondary" onPress={onLogout} style={{ marginHorizontal: spacing.lg, marginTop: spacing.xl }} />
+
+        {/* App Store 5.1.1(v): hesap ve firma silme talebi en altta (yalnız firma sahibi açar; ekran sahip olmayana açıklama gösterir). */}
+        <Button
+          testID="settings-account-delete"
+          label="Hesabı ve firmayı sil"
+          variant="ghost"
+          onPress={() => router.push("/account-delete" as any)}
+          style={{ marginHorizontal: spacing.lg, marginTop: spacing.sm }}
+        />
       </ScrollView>
     </View>
   );

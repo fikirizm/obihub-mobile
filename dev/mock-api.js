@@ -1758,6 +1758,22 @@ http
         }
       }
     }
+    // Hesap ve firma silme talebi (1 Ara; App Store 5.1.1(v)). Parola "Deneme123!" doğru sayılır; yanlışsa 401 INVALID_PASSWORD.
+    if (path === "/account/deletion-request") {
+      if (req.method === "GET") return send(res, 200, state.deletion || { status: "none" });
+      if (req.method === "DELETE") { state.deletion = { status: "none" }; return send(res, 200, { status: "none" }); }
+      if (req.method === "POST") {
+        let raw = ""; req.on("data", (c) => (raw += c)); req.on("end", () => {
+          const b = JSON.parse(raw || "{}");
+          console.log("DELETION REQUEST", raw.replace(/"password":"[^"]*"/, '"password":"***"'));
+          if (b.password !== "Deneme123!") return send(res, 401, { detail: { code: "INVALID_PASSWORD", message: "Parola yanlış." } });
+          const now = new Date(); const later = new Date(now.getTime() + 30 * 86400000);
+          state.deletion = { status: "pending", requested_at: now.toISOString(), scheduled_for: later.toISOString() };
+          send(res, 202, state.deletion);
+        });
+        return;
+      }
+    }
     // Ürün besin değerleri (30 Kas, yayın 14): p1 destekli (INGOBIO teması gibi), diğerleri supported:false.
     let nm;
     if ((nm = path.match(/^\/products\/([^/]+)\/nutrition$/))) {

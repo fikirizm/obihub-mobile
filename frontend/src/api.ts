@@ -1,3 +1,4 @@
+import { isPasswordReject } from "./account-deletion";
 import Constants from "expo-constants";
 import { boxRows, inboxListPath, incomingSources, pdfPath } from "./incoming-source";
 // Premium ObiHub API client targeting api.obihub.app/api by default.
@@ -113,8 +114,9 @@ export async function request<T>(path: string, options: RequestInit = {}, token?
     // Sipariş çekimi sürüyorsa 409 + X-Job-Id: istemci o işi izler, yeniden başlatmaz.
     const jobId = res.headers.get("X-Job-Id");
     if (jobId) err.jobId = jobId;
-    // Yalnızca oturumlu çağrılar: giriş ekranındaki hatalı şifre 401'i oturumu etkilemez.
-    if (token) {
+    // Yalnızca oturumlu çağrılar: giriş ekranındaki hatalı şifre 401'i oturumu etkilemez. Oturumlu çağrıda parola reddi
+    // (ör. hesap silme onayı, INVALID_PASSWORD) da oturum düşmesi değildir: yenileme ve çıkış yapılmaz.
+    if (token && !isPasswordReject(res.status, code)) {
       if (res.status === 401 && !retried && sessionHandlers.onRefresh) {
         // Sessiz yenileme ve isteğin bir kez tekrarı; yenileme başarısızsa hata çağırana gider (çıkış işleyicide karar verilir).
         const fresh = await sessionHandlers.onRefresh(token).catch(() => null);
