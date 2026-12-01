@@ -62,6 +62,11 @@ t("mağazaya ilet: pazaryeri + (Paraşüt ya da ObiHub faturası)", () => {
   assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", parasut_invoice_id: "p" }, "idefix").canShare, true);
   for (const st of ["draft", "issued", "officializing", "cancelled", "aktarildi", "sent"]) assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: st, parasut_invoice_id: "p", edoc_provider: "edm_efatura" }, "trendyol").canShare, false, st);
   assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", edoc_provider: "bizimhesap" }, "trendyol").canShare, false);
+  // e-Arşiv iptali faturayı official bırakır; edoc_remote_state "cancelled" iken e-belge kolunda iletim yok (sunucu 409 EDOC_CANCELLED).
+  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", edoc_provider: "edm_efatura", edoc_remote_state: "cancelled" }, "trendyol").canShare, false);
+  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", edoc_provider: "trendyol_efaturam", edoc_remote_state: "approved" }, "trendyol").canShare, true);
+  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", parasut_invoice_id: "p", edoc_remote_state: "cancelled" }, "trendyol").canShare, true);
+  assert.equal(m.shareErrorText({ code: "EDOC_CANCELLED" }), "Bu faturanın e-belgesi iptal edildi; iptal edilmiş fatura mağazaya iletilemez. Gerekirse yeni fatura kesip resmileştirin.");
   assert.equal(m.orderInvoiceState({ ...base, parasut_invoice_id: "p" }, "pazarama").canShare, true);
   assert.equal(m.orderInvoiceState({ ...base, parasut_invoice_id: "p" }, "n11").canShare, false);
   assert.equal(m.orderInvoiceState({ ...base, parasut_invoice_id: "p" }, "hepsiburada").canShare, true);

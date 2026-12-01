@@ -24,7 +24,9 @@ export function canShareInvoice(o: Order, channel: string) {
   if (!MARKETS.includes(channel)) return false;
   if (o?.local_invoice_id) {
     if (o.invoice_state !== "official") return false;
-    return Boolean(o.parasut_invoice_id) || SHARE_EDOC_PROVIDERS.includes(String(o.edoc_provider || ""));
+    if (o.parasut_invoice_id) return true;
+    // e-Arşiv iptali faturayı "resmilesti" bırakır (invoice_state official kalır); iptal edilmiş e-belge iletilmez (sunucu 409 EDOC_CANCELLED).
+    return SHARE_EDOC_PROVIDERS.includes(String(o.edoc_provider || "")) && o.edoc_remote_state !== "cancelled";
   }
   return Boolean(o?.parasut_invoice_id);
 }
@@ -106,6 +108,7 @@ const SHARE: Record<string, string> = {
   PROVIDER_NO_PDF: "Fatura BizimHesap'a aktarıldı; PDF BizimHesap'tan alınır, mağazaya buradan iletilemez.",
   PROVIDER_SHARE_NOT_SUPPORTED: "Bu sağlayıcıyla resmileşen faturanın mağazaya iletimi henüz ObiHub'dan yapılamıyor; faturayı sağlayıcı panelinden indirip mağaza paneline yükleyin.",
   OFFICIAL_NUMBER_PENDING: "Faturanın resmî numarası henüz alınmadı; birkaç dakika sonra yeniden deneyin.",
+  EDOC_CANCELLED: "Bu faturanın e-belgesi iptal edildi; iptal edilmiş fatura mağazaya iletilemez. Gerekirse yeni fatura kesip resmileştirin.",
 };
 // E-belge kolunun durum kodlarında sunucunun açıklaması önceliklidir (sağlayıcıya özgü bilgi taşır); diğerlerinde sabit metin.
 const SERVER_FIRST = new Set(["OFFICIAL_NUMBER_PENDING", "EDOC_TEST_MODE"]);
