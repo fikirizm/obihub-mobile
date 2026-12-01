@@ -65,7 +65,12 @@ t("mağazaya ilet: pazaryeri + (Paraşüt ya da ObiHub faturası)", () => {
   // e-Arşiv iptali faturayı official bırakır; edoc_remote_state "cancelled" iken e-belge kolunda iletim yok (sunucu 409 EDOC_CANCELLED).
   assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", edoc_provider: "edm_efatura", edoc_remote_state: "cancelled" }, "trendyol").canShare, false);
   assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", edoc_provider: "trendyol_efaturam", edoc_remote_state: "approved" }, "trendyol").canShare, true);
-  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", parasut_invoice_id: "p", edoc_remote_state: "cancelled" }, "trendyol").canShare, true);
+  // İkinci ek (web fatura-ilet-ebelge): iptal denetimi Paraşüt kolundan ÖNCE; Paraşüt iptali edoc_cancelled yansıtır.
+  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", parasut_invoice_id: "p", edoc_remote_state: "cancelled" }, "trendyol").canShare, false);
+  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", parasut_invoice_id: "p", edoc_cancelled: true }, "trendyol").canShare, false);
+  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", edoc_provider: "edm_efatura", edoc_cancelled: true }, "trendyol").canShare, false);
+  assert.equal(m.orderInvoiceState({ ...base, local_invoice_id: "l", invoice_state: "official", parasut_invoice_id: "p", edoc_cancelled: false }, "trendyol").canShare, true);
+  assert.equal(m.shareErrorText({ code: "INVOICE_CANCELLED" }), "Bu fatura iptal edildi; iptal edilmiş fatura mağazaya iletilemez. Gerekirse yeni fatura kesip resmileştirin.");
   assert.equal(m.shareErrorText({ code: "EDOC_CANCELLED" }), "Bu faturanın e-belgesi iptal edildi; iptal edilmiş fatura mağazaya iletilemez. Gerekirse yeni fatura kesip resmileştirin.");
   assert.equal(m.orderInvoiceState({ ...base, parasut_invoice_id: "p" }, "pazarama").canShare, true);
   assert.equal(m.orderInvoiceState({ ...base, parasut_invoice_id: "p" }, "n11").canShare, false);

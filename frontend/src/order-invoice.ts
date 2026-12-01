@@ -24,9 +24,11 @@ export function canShareInvoice(o: Order, channel: string) {
   if (!MARKETS.includes(channel)) return false;
   if (o?.local_invoice_id) {
     if (o.invoice_state !== "official") return false;
+    // e-Arşiv iptali (Paraşüt dahil) faturayı "resmilesti" bırakır; iptal edilmiş e-belge hangi kolda olursa olsun iletilmez
+    // (sunucu 409 EDOC_CANCELLED). edoc_cancelled sunucunun yansıttığı iz (Paraşüt edoc_remote_state yazmaz); yeni faturada temizlenir.
+    if (o.edoc_cancelled || o.edoc_remote_state === "cancelled") return false;
     if (o.parasut_invoice_id) return true;
-    // e-Arşiv iptali faturayı "resmilesti" bırakır (invoice_state official kalır); iptal edilmiş e-belge iletilmez (sunucu 409 EDOC_CANCELLED).
-    return SHARE_EDOC_PROVIDERS.includes(String(o.edoc_provider || "")) && o.edoc_remote_state !== "cancelled";
+    return SHARE_EDOC_PROVIDERS.includes(String(o.edoc_provider || ""));
   }
   return Boolean(o?.parasut_invoice_id);
 }
@@ -108,6 +110,7 @@ const SHARE: Record<string, string> = {
   PROVIDER_NO_PDF: "Fatura BizimHesap'a aktarıldı; PDF BizimHesap'tan alınır, mağazaya buradan iletilemez.",
   PROVIDER_SHARE_NOT_SUPPORTED: "Bu sağlayıcıyla resmileşen faturanın mağazaya iletimi henüz ObiHub'dan yapılamıyor; faturayı sağlayıcı panelinden indirip mağaza paneline yükleyin.",
   OFFICIAL_NUMBER_PENDING: "Faturanın resmî numarası henüz alınmadı; birkaç dakika sonra yeniden deneyin.",
+  INVOICE_CANCELLED: "Bu fatura iptal edildi; iptal edilmiş fatura mağazaya iletilemez. Gerekirse yeni fatura kesip resmileştirin.",
   EDOC_CANCELLED: "Bu faturanın e-belgesi iptal edildi; iptal edilmiş fatura mağazaya iletilemez. Gerekirse yeni fatura kesip resmileştirin.",
 };
 // E-belge kolunun durum kodlarında sunucunun açıklaması önceliklidir (sağlayıcıya özgü bilgi taşır); diğerlerinde sabit metin.
