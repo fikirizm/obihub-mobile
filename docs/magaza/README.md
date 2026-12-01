@@ -1,13 +1,14 @@
 # ObiHub mağaza sayfaları (App Store + Google Play)
 
-Hazırlanma: 1 Aralık 2026. Durum: **taslak, kullanıcı onayı bekliyor.** Onaydan sonra kullanıcının açtığı Chrome oturumlarından yüklenecek; incelemeye gönderme / yayınlama kullanıcıda.
+Hazırlanma: 1 Aralık 2026. Durum: **kullanıcı onayladı; App Store Connect dolduruldu (1 Ara 2026), incelemeye gönderilmedi.** Google Play hesabı henüz yok.
 
 | Dosya | İçerik |
 |---|---|
 | `app-store.md` | Ad, alt başlık, anahtar kelimeler, tanıtım metni, açıklama, neler yeni, kategori, URL'ler, inceleme notu |
 | `google-play.md` | Başlık, kısa ve tam açıklama, mağaza ayarları |
 | `gizlilik-beyani.md` | App Privacy ve Play veri güvenliği taslağı |
-| `gorseller/app-store-iphone-6.9/` | 9 kare, 1320×2868 |
+| `gorseller/app-store-iphone-6.9/` | 9 kare, 1320×2868 (kaynak) |
+| `gorseller/app-store-iphone-6.3/` | 9 kare, 1206×2622 — App Store Connect'e yüklenen (yeni arayüz "iPhone with Dynamic Island, medium display" 6.1/6.3" istiyor) |
 | `gorseller/app-store-ipad-13/` | 8 kare, 2064×2752 |
 | `gorseller/google-play-telefon/` | 8 kare, 1320×2640 (Play 2:1 oran sınırı) |
 | `gorseller/google-play-diger/` | Öne çıkan görsel 1024×500, simge 512×512 |
@@ -36,11 +37,25 @@ Hazırlanma: 1 Aralık 2026. Durum: **taslak, kullanıcı onayı bekliyor.** Ona
 3. **Pazaryeri logoları** (2. kare). Entegrasyonu anlattığı için genelde sorun olmaz; inceleme itiraz ederse 2. kare logosuz çipsiz sürümle değiştirilir.
 4. **Obi'ye Sor ve yapay zekâ.** Gizlilik politikasında yapay zekâ hizmet sağlayıcısı anılmalı (gizlilik-beyani.md, soru 1).
 
+## App Store Connect'te yapılanlar (1 Ara 2026)
+
+- Uygulama Bilgileri: ad "ObiHub: E-ticaret ve Muhasebe", alt başlık "Pazaryeri, Sipariş, e-Fatura", kategori İş + Finans. Kaydedildi.
+- Sürüm 1.0 (Türkçe): tanıtım metni, açıklama, anahtar kelimeler, destek ve pazarlama URL'si, telif, inceleme notu. Kaydedildi.
+- Ekran görüntüleri: iPhone 9 kare (6.3"), iPad 13" 8 kare. Sıra doğru.
+- App Privacy: gizlilik URL'si + 9 veri türü (hepsi Uygulama işlevselliği, kimliğe bağlı, takip yok). **Publish'e basılmadı.**
+- Yaş derecelendirmesi: tüm sorular Hayır/Yok → 4+. Kaydedildi.
+- Fiyat: Ücretsiz (0 $), taban ABD. Onaylandı.
+
 ## Kullanıcı adımları
 
 - [ ] Metinleri ve görselleri onayla (değişiklik varsa söyle).
 - [ ] Gizlilik beyanı taslağını onayla.
-- [ ] Chrome'da App Store Connect oturumunu aç → ajan sürüm sayfasını doldurur, kaydeder (incelemeye göndermez).
+- [x] App Store Connect sürüm sayfası dolduruldu (incelemeye gönderilmedi).
+- [ ] App Privacy sayfasında **Publish** (gizlilik etiketini yayınla).
+- [ ] Sürüm sayfası > App Review Information: iletişim adı, soyadı, telefon, e-posta.
+- [ ] Sürüm sayfası > Build: mobil oturumun yüklediği sürümü seç.
+- [ ] Uygulama Bilgileri > Content Rights: "üçüncü taraf içerik" sorusu (öneri: Hayır).
+- [ ] Fiyat ve Erişilebilirlik > App Availability: ülkeler (öneri: yalnız Türkiye ya da tümü). Mac ve Vision Pro'da kullanılabilirlik kutuları varsayılan olarak işaretli; test edilmediyse kaldır.
 - [ ] App Review demo hesap e-posta/şifresini kendin gir.
 - [ ] Google Play Console geliştirici hesabını aç (kimlik doğrulama, 25 $ kayıt ücreti, D-U-N-S kuruluş hesabı için). Açılınca uygulamayı oluştur ya da ajana söyle; ajan mağaza girişini doldurur.
 - [ ] Hesap silme URL'sini aç (Play zorunlu).
