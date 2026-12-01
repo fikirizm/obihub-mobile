@@ -54,7 +54,8 @@ Hesap: FIKIRIZM kurumsal geliştirici hesabı (info@fikirizm.com), uygulama "obi
 - Ana mağaza girişi (tr-TR): ad, kısa ve tam açıklama, simge 512, öne çıkan görsel, 8 telefon görseli (sıra doğru). Taslak kaydedildi.
 - Mağaza ayarları: kategori İş; iletişim destek@obihub.app (sitede herkese açık adres), web https://obihub.app.
 - Uygulama içeriği: gizlilik politikası URL'si; reklam yok; oturum açma bilgisi (appreview@obihub.app + İngilizce talimat, **şifre boş**); hedef kitle 18+; reklam kimliği yok; resmi kurum değil; finans özelliği yok; sağlık özelliği yok; veri güvenliği (9 tür, toplanıyor/paylaşılmıyor, aktarımda şifreli, hesap oluşturma uygulamada yok, kurumsal hesapla giriş).
-- **Yapılmadı:** İçerik derecelendirmesi (IARC şartlarını kabul gerektiriyor, kullanıcı onayı bekliyor). Veri silme URL'si (isteğe bağlı, sayfa yok).
+- İçerik derecelendirmesi (kullanıcı onayıyla IARC şartları kabul edildi): Diğer tüm uygulama türleri; online içerik Evet (Obi yapay zekâ yanıtları), diğer tüm sorular Hayır → tüm yaşlar. İletişim destek@obihub.app.
+- Uygulama içeriğinde bekleyen beyan kalmadı. **Yapılmadı:** veri silme URL'si (isteğe bağlı, sayfa yok); oturum açma şifresi (kullanıcı girer).
 - Hesap kısıtlı: "Satıcı statüsünü beyan edin" ve "Telefon numaralarını doğrulayın" kullanıcıda. Android .aab yok (mobil oturum).
 
 ## Kullanıcı adımları
