@@ -10,7 +10,7 @@ Hazırlanma: 1 Aralık 2026. Durum: **kullanıcı onayladı; App Store Connect d
 | `gorseller/app-store-iphone-6.9/` | 9 kare, 1320×2868 (kaynak) |
 | `gorseller/app-store-iphone-6.3/` | 9 kare, 1206×2622 — App Store Connect'e yüklenen (yeni arayüz "iPhone with Dynamic Island, medium display" 6.1/6.3" istiyor) |
 | `gorseller/app-store-ipad-13/` | 8 kare, 2064×2752 |
-| `gorseller/google-play-telefon/` | 8 kare, 1320×2640 (Play 2:1 oran sınırı) |
+| `gorseller/google-play-telefon/` | 8 kare, 1350×2400 (Play tam 9:16 istiyor) |
 | `gorseller/google-play-diger/` | Öne çıkan görsel 1024×500, simge 512×512 |
 | `_uretim/` | Görselleri yeniden üretmek için betikler |
 
@@ -47,6 +47,15 @@ Hazırlanma: 1 Aralık 2026. Durum: **kullanıcı onayladı; App Store Connect d
 - Fiyat: Ücretsiz (0 $), taban ABD. Onaylandı.
 - Build 78 seçildi, sürüm numarası 1.1.21 yapıldı. Content Rights: "Evet, gerekli haklar var" (kullanıcı onayı).
 - Demo hesap: appreview@obihub.app (şifre kullanıcıda). Yeni cihaz e-posta kodu istisnası ve canlı demo firma PM'e iletildi.
+
+## Google Play Console'da yapılanlar (1 Ara 2026)
+
+Hesap: FIKIRIZM kurumsal geliştirici hesabı (info@fikirizm.com), uygulama "obihub" taslağı.
+- Ana mağaza girişi (tr-TR): ad, kısa ve tam açıklama, simge 512, öne çıkan görsel, 8 telefon görseli (sıra doğru). Taslak kaydedildi.
+- Mağaza ayarları: kategori İş; iletişim destek@obihub.app (sitede herkese açık adres), web https://obihub.app.
+- Uygulama içeriği: gizlilik politikası URL'si; reklam yok; oturum açma bilgisi (appreview@obihub.app + İngilizce talimat, **şifre boş**); hedef kitle 18+; reklam kimliği yok; resmi kurum değil; finans özelliği yok; sağlık özelliği yok; veri güvenliği (9 tür, toplanıyor/paylaşılmıyor, aktarımda şifreli, hesap oluşturma uygulamada yok, kurumsal hesapla giriş).
+- **Yapılmadı:** İçerik derecelendirmesi (IARC şartlarını kabul gerektiriyor, kullanıcı onayı bekliyor). Veri silme URL'si (isteğe bağlı, sayfa yok).
+- Hesap kısıtlı: "Satıcı statüsünü beyan edin" ve "Telefon numaralarını doğrulayın" kullanıcıda. Android .aab yok (mobil oturum).
 
 ## Kullanıcı adımları
 
