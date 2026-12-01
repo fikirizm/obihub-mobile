@@ -1,12 +1,13 @@
 # ObiHub mobil 1.1.21 — sürüm notu taslağı
 
-Durum: hazır, yüklenmedi. TestFlight'a yalnız kullanıcının bu mobil oturumdaki açık sözüyle gönderilir.
+Durum: kullanıcı bu mobil oturumda "TestFlight yükleyelim" dedi (1 Ara 2026).
 Kapsam: 1.1.20 (aad7b89) sonrası, dal `surum-1.1.03` ucu. Sunucu: pm/yayin-14 (bekleyen koli adedi, ürün besin değerleri) canlıya alınmış olmalı.
 
 ## TestFlight "Neler yeni" metni (kullanıcıya)
 
 - Ürün besin değerleri: ürün kartında porsiyon ve "1 porsiyon / 100 g" seçimiyle besin tablosu; diğer sütun kendiliğinden hesaplanır (web ile aynı hesap). Web mağazası teması destekliyorsa görünür.
 - Koli: koli değişiminde yeni gönderi açılamazsa istenen adet hatırlanır; "Barkod oluştur" ya da "Yeni barkod" sayacı o adetle başlar.
+- Mağazaya ilet: e-belge modülleriyle (Turkcell, E-Faturam, EDM) resmileşen faturada düğme; taslak, iptal ya da e-belgesi iptal edilmiş faturada gizli.
 - Küçük düzeltmeler: Ürünler'de stok kısayolları tek satırda; ayrı gönderi düğmesinde metin bölünmesi giderildi.
 
 ## Teknik özet (PM için)
