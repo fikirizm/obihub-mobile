@@ -45,6 +45,8 @@ Hazırlanma: 1 Aralık 2026. Durum: **kullanıcı onayladı; App Store Connect d
 - App Privacy: gizlilik URL'si + 9 veri türü (hepsi Uygulama işlevselliği, kimliğe bağlı, takip yok). **Publish'e basılmadı.**
 - Yaş derecelendirmesi: tüm sorular Hayır/Yok → 4+. Kaydedildi.
 - Fiyat: Ücretsiz (0 $), taban ABD. Onaylandı.
+- Build 78 seçildi, sürüm numarası 1.1.21 yapıldı. Content Rights: "Evet, gerekli haklar var" (kullanıcı onayı).
+- Demo hesap: appreview@obihub.app (şifre kullanıcıda). Yeni cihaz e-posta kodu istisnası ve canlı demo firma PM'e iletildi.
 
 ## Kullanıcı adımları
 
@@ -53,8 +55,8 @@ Hazırlanma: 1 Aralık 2026. Durum: **kullanıcı onayladı; App Store Connect d
 - [x] App Store Connect sürüm sayfası dolduruldu (incelemeye gönderilmedi).
 - [ ] App Privacy sayfasında **Publish** (gizlilik etiketini yayınla).
 - [ ] Sürüm sayfası > App Review Information: iletişim adı, soyadı, telefon, e-posta.
-- [ ] Sürüm sayfası > Build: mobil oturumun yüklediği sürümü seç.
-- [ ] Uygulama Bilgileri > Content Rights: "üçüncü taraf içerik" sorusu (öneri: Hayır).
+- [x] Build 78 (1.1.21) seçildi.
+- [x] Content Rights: Evet, haklar var.
 - [ ] Fiyat ve Erişilebilirlik > App Availability: ülkeler (öneri: yalnız Türkiye ya da tümü). Mac ve Vision Pro'da kullanılabilirlik kutuları varsayılan olarak işaretli; test edilmediyse kaldır.
 - [ ] App Review demo hesap e-posta/şifresini kendin gir.
 - [ ] Google Play Console geliştirici hesabını aç (kimlik doğrulama, 25 $ kayıt ücreti, D-U-N-S kuruluş hesabı için). Açılınca uygulamayı oluştur ya da ajana söyle; ajan mağaza girişini doldurur.
