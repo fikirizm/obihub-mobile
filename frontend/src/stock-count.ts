@@ -17,6 +17,12 @@ export function setCount(lines: CountLine[], code: string, text: string): CountL
   if (!/^\d{1,9}$/.test(t)) return lines;
   return lines.map((l) => (l.code === code ? { ...l, counted: Number(t) } : l));
 }
+// Son istek kazanır: liste ya da depo değişince uçuştaki önizleme yanıtı kullanılmaz.
+export function createLatest() {
+  let n = 0;
+  return { next: () => ++n, isCurrent: (ticket: number) => ticket === n };
+}
+
 export const removeLine = (lines: CountLine[], code: string) => lines.filter((l) => l.code !== code);
 
 export const previewBody = (warehouseId: string, lines: CountLine[]) => ({

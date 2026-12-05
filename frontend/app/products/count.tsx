@@ -10,7 +10,7 @@ import { useAuth } from "../../src/auth/AuthProvider";
 import { canManage } from "../../src/auth/permissions";
 import { newIdempotencyKey, request } from "../../src/api";
 import { getDocumentMeta, sendKeyedMoney } from "../../src/api-finans";
-import { addScan, applyBody, applyResultText, canApply, countErrorText, previewBody, removeLine, setCount, summaryText, type CountLine } from "../../src/stock-count";
+import { addScan, applyBody, applyResultText, canApply, countErrorText, createLatest, previewBody, removeLine, setCount, summaryText, type CountLine } from "../../src/stock-count";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
@@ -39,6 +39,8 @@ export default function StockCountScreen() {
   const [error, setError] = useState("");
   const key = useRef<string | null>(null);
   const lastScan = useRef({ code: "", at: 0 });
+  const latest = useRef(createLatest());
+  const applying = useRef(false);
 
   useEffect(() => {
     if (!token) return;
@@ -50,10 +52,20 @@ export default function StockCountScreen() {
   }, [token]);
 
   // Liste ya da depo değişince önizleme geçersizleşir (yeni anahtar).
-  const touch = (next: CountLine[]) => {
-    setLines(next);
+  const invalidate = () => {
+    latest.current.next();
     setPreview(null);
     key.current = null;
+  };
+  // Güncelleme önceki listeye uygulanır: art arda okutmalar birbirini ezmez. Onay yazılırken liste değişmez.
+  const touch = (update: (prev: CountLine[]) => CountLine[]) => {
+    if (applying.current) return;
+    setLines(update);
+    invalidate();
+  };
+  const add = (raw: string) => {
+    touch((prev) => addScan(prev, raw));
+    setCode("");
   };
   const onScanned = ({ data }: { data: string }) => {
     const now = Date.now();
@@ -61,18 +73,21 @@ export default function StockCountScreen() {
     if (!data || (lastScan.current.code === data && now - lastScan.current.at < 1200)) return;
     lastScan.current = { code: data, at: now };
     Haptics.selectionAsync().catch(() => {});
-    touch(addScan(lines, data));
+    touch((prev) => addScan(prev, data));
   };
 
   const runPreview = async () => {
     if (!token || !warehouseId || !lines.length || busy) return;
     setBusy(true);
     setError("");
+    const ticket = latest.current.next();
     try {
-      setPreview(await request<any>("/stock/count-bulk/preview", { method: "POST", body: JSON.stringify(previewBody(warehouseId, lines)) }, token));
+      const result = await request<any>("/stock/count-bulk/preview", { method: "POST", body: JSON.stringify(previewBody(warehouseId, lines)) }, token);
+      if (!latest.current.isCurrent(ticket)) return;
+      setPreview(result);
       key.current = newIdempotencyKey("count");
     } catch (e: any) {
-      setError(countErrorText(e));
+      if (latest.current.isCurrent(ticket)) setError(countErrorText(e));
     } finally {
       setBusy(false);
     }
@@ -86,10 +101,12 @@ export default function StockCountScreen() {
     const k = key.current;
     setBusy(true);
     setError("");
+    applying.current = true;
     const out = await sendKeyedMoney(
       () => request<any>("/stock/count-bulk/apply", { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": k } }, token),
       () => confirm({ title: "Sonuç alınamadı", message: "Sayım kaydedilmiş olabilir. Aynı sayımı yeniden gönderirseniz ikinci kez yazılmaz.", confirmLabel: "Yeniden gönder" })
     );
+    applying.current = false;
     setBusy(false);
     if (out.ok) {
       const partial = out.result?.status === "partial";
@@ -124,7 +141,7 @@ export default function StockCountScreen() {
               <SectionTitle title="Depo" />
               <ChipRow>
                 {warehouses.map((w) => (
-                  <Chip key={w.id} testID={`count-wh-${w.id}`} label={w.name} selected={warehouseId === w.id} onPress={() => (setWarehouseId(w.id), setPreview(null), (key.current = null))} />
+                  <Chip key={w.id} testID={`count-wh-${w.id}`} label={w.name} selected={warehouseId === w.id} onPress={() => (setWarehouseId(w.id), invalidate())} />
                 ))}
               </ChipRow>
             </>
@@ -161,10 +178,12 @@ export default function StockCountScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   returnKeyType="done"
-                  onSubmitEditing={() => (touch(addScan(lines, code)), setCode(""))}
+                  // El okuyucusu: metin olaydan okunur (state gecikebilir), odak alanda kalır ki sonraki okutma kaybolmasın.
+                  submitBehavior="submit"
+                  onSubmitEditing={(e) => add(e.nativeEvent.text)}
                 />
               </View>
-              <Button testID="count-add" size="sm" label="Ekle" disabled={!code.trim()} onPress={() => (touch(addScan(lines, code)), setCode(""))} />
+              <Button testID="count-add" size="sm" label="Ekle" disabled={!code.trim()} onPress={() => add(code)} />
             </View>
           </View>
 
@@ -192,14 +211,14 @@ export default function StockCountScreen() {
                         </Text>
                       </View>
                       <View style={styles.stepper}>
-                        <Pressable accessibilityLabel="Azalt" onPress={() => touch(setCount(lines, l.code, String(Math.max(0, l.counted - 1))))} style={[styles.step, { borderColor: colors.border }]}>
+                        <Pressable accessibilityLabel="Azalt" onPress={() => touch((prev) => setCount(prev, l.code, String(Math.max(0, l.counted - 1))))} style={[styles.step, { borderColor: colors.border }]}>
                           <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>−</Text>
                         </Pressable>
                         <Text style={[type.bodyStrong, tabular, { color: colors.textPrimary, minWidth: 32, textAlign: "center" }]}>{l.counted}</Text>
-                        <Pressable accessibilityLabel="Artır" onPress={() => touch(setCount(lines, l.code, String(l.counted + 1)))} style={[styles.step, { borderColor: colors.border }]}>
+                        <Pressable accessibilityLabel="Artır" onPress={() => touch((prev) => setCount(prev, l.code, String(l.counted + 1)))} style={[styles.step, { borderColor: colors.border }]}>
                           <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>+</Text>
                         </Pressable>
-                        <Pressable accessibilityLabel="Satırı sil" onPress={() => touch(removeLine(lines, l.code))} hitSlop={8}>
+                        <Pressable accessibilityLabel="Satırı sil" onPress={() => touch((prev) => removeLine(prev, l.code))} hitSlop={8}>
                           <Text style={[type.caption, { color: colors.error }]}>Sil</Text>
                         </Pressable>
                       </View>

@@ -59,4 +59,16 @@ t("Faz A M8: STOCK_RESERVED_FLOOR: sunucu metni, yoksa adetli yedek metin", () =
   assert.equal(m.countErrorText({ code: "STOCK_RESERVED_FLOOR" }),
     "Bu ürünün bir kısmı web mağaza sepetlerinde müşteriler için ayrılmış; stok ayrılan miktarın altına indirilemez. Sepetler boşalınca ya da rezervasyon süresi dolunca yeniden deneyin.");
 });
+t("benzer varyant kodları ayrı satırdır; kod aynen gönderilir (T-0031)", () => {
+  let l = m.addScan([], "4521524-010-XL");
+  l = m.addScan(l, "4521524-010-L");
+  assert.deepEqual(m.previewBody("w", l).lines, [{ code: "4521524-010-L", counted_quantity: 1 }, { code: "4521524-010-XL", counted_quantity: 1 }]);
+});
+t("geç gelen önizleme yok sayılır: liste ya da depo değiştiyse bilet geçersiz (T-0031)", () => {
+  const g = m.createLatest();
+  const first = g.next();
+  assert.equal(g.isCurrent(first), true);
+  g.next();
+  assert.equal(g.isCurrent(first), false);
+});
 console.log(`\n${n} test geçti`);
