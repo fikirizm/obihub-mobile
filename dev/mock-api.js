@@ -109,6 +109,7 @@ const stockTransfers = [
     note: null, status: "cancelled", cancel_reason: "Yanlış depo seçildi", cancelled_at: "2026-11-20T12:10:00Z", error: null, parasut_sync: null,
     lines: [{ line_index: 0, product_id: "p2", product_name: "Defter A5", sku: "DFT-A5", quantity: 5, applied: true, reversed: true, warnings: [] }] },
 ];
+const companyProfile = { title: "Deneme Ticaret Ltd. Şti.", legal_form: "limited", tax_office: "Kadıköy", tax_number: "1234567890", city: "İstanbul", district: "Kadıköy", email: "bilgi@ornek.test" };
 const products = Array.from({ length: 48 }, (_, i) => ({
   id: `p${i + 1}`, name: `Deneme Ürün ${i + 1}`, sku: `SKU-${i + 1}`, barcode: `86900000${String(i + 1).padStart(5, "0")}`,
   stock: (i * 7) % 40, price: 99.9 + i * 12.5,
@@ -778,6 +779,13 @@ http
       return;
     }
     if (path.startsWith("/orders/")) return send(res, 200, orders.find((o) => path.endsWith("/" + o.id)) || orders[0]);
+    if (path === "/company-profile") {
+      const reply = () => send(res, 200, { profile: companyProfile, sources: { title: "account", tax_number: "obihub" }, parasut: { connected: false } });
+      if (req.method !== "PUT") return reply();
+      let b = "";
+      req.on("data", (c) => (b += c));
+      return req.on("end", () => { Object.assign(companyProfile, JSON.parse(b || "{}")); reply(); });
+    }
     if (path === "/dashboard/stats")
       return send(res, 200, {
         total_orders: orders.length,

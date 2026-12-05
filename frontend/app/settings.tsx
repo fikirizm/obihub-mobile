@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { useAuth } from "../src/auth/AuthProvider";
 import { useAppLock } from "../src/security/AppLock";
+import { canAccess } from "../src/auth/permissions";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { spacing, type } from "../src/theme/tokens";
 import { StackHeader } from "../src/ui/Header";
@@ -58,7 +59,19 @@ export default function SettingsScreen() {
           <ListRow divider title="Firma" trailing={<Value>{user?.company_name || "-"}</Value>} />
           {user?.role ? <ListRow divider title="Rol" trailing={<Value>{ROLE_LABELS[user.role] || user.role}</Value>} /> : null}
         </Card>
-        <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Profil bilgileri web panelinden değiştirilir.</Text>
+        <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Ad ve e-posta web panelinden değiştirilir.</Text>
+
+        {canAccess(user, "settings") ? (
+          <Card style={[styles.block, { marginTop: spacing.sm }]}>
+            <ListRow
+              testID="settings-company-profile"
+              title="Firma Bilgileri"
+              subtitle="Ünvan, vergi bilgileri, adres ve iletişim"
+              chevron
+              onPress={() => router.push("/company-profile" as any)}
+            />
+          </Card>
+        ) : null}
 
         <SectionTitle title="Görünüm" />
         <SegmentedControl

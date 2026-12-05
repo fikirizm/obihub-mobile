@@ -64,6 +64,7 @@ const ROUTE_AREAS: Record<string, Area[]> = {
   "marketplace-returns": ["orders"],
   // Netgsm SMS: GET /netgsm Ayarlar modülüyle açılır (team_access ("netgsm","mod",("settings",))).
   sms: ["settings"],
+  "company-profile": ["settings"],
   reports: ["reports"],
   "finance-reports": ["reports"],
 };
