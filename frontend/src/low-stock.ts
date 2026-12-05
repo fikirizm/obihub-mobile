@@ -4,11 +4,11 @@ export type CriticalStock = { total?: number | null; by_warehouse?: Record<strin
 export const LOW_PAGE = 200;
 
 // Mobil ürün listesi is_low taşımayan uçtan okunduğu için düşük ürünlerin kimlikleri ayrıca alınır.
-export async function lowStockIds(get: (path: string) => Promise<unknown>): Promise<Set<string>> {
+export async function lowStockIds(get: (path: string) => Promise<unknown>, state: "low" | "zero" = "low"): Promise<Set<string>> {
   const ids = new Set<string>();
   for (let skip = 0; skip < LOW_PAGE * 50; skip += LOW_PAGE) {
-    const rows = await get(`/products?stock_state=low&limit=${LOW_PAGE}&skip=${skip}`);
-    if (!Array.isArray(rows)) throw new Error("Düşük stok listesi okunamadı.");
+    const rows = await get(`/products?stock_state=${state}&limit=${LOW_PAGE}&skip=${skip}`);
+    if (!Array.isArray(rows)) throw new Error("Stok süzgeci okunamadı.");
     rows.forEach((r: any) => ids.add(String(r.id)));
     if (rows.length < LOW_PAGE) break;
   }
@@ -29,8 +29,8 @@ export function alertText(a: { type: string; title: string; desc?: string }): { 
   return { title: first, subtitle: rest.length ? rest.join(" · ") : a.desc };
 }
 
-// Sunucu hedefi "/urunler?filter=low|out". Mobilde tükenen süzgeci yok: "out" ürün listesinin tamamını açar.
-export function stockAlertParams(path?: string): { filter?: "low" } | null {
+// Sunucu hedefi "/urunler?filter=low|out" (out = web "Stok bitti" sekmesi).
+export function stockAlertParams(path?: string): { filter: "low" | "out" } | null {
   if (path === "/stok" || path === "/urunler?filter=low") return { filter: "low" };
-  return path === "/urunler?filter=out" ? {} : null;
+  return path === "/urunler?filter=out" ? { filter: "out" } : null;
 }

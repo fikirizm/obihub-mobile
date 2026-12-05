@@ -37,7 +37,7 @@ import { lowStockIds } from "../../src/low-stock";
 import type { CatalogProduct, ChannelRef } from "../../src/types";
 
 const PER_PAGE = 30;
-// Düşük stok görünümü: ürünler 100'erli sayfalarla taranır, sunucunun düşük kümesiyle süzülür (src/low-stock.ts).
+// Düşük stok / stok bitti görünümü: ürünler 100'erli sayfalarla taranır, sunucunun kümesiyle süzülür (src/low-stock.ts).
 const SCAN_PER_PAGE = 100;
 const SCAN_MAX_PAGES = 30;
 const SCAN_PARALLEL = 3;
@@ -106,8 +106,12 @@ export default function ProductsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [channels, setChannels] = useState<ChannelRef[]>([]);
-  // Panel uyarısından gelindiğinde yalnızca düşük stoklu ürünler gösterilir.
-  const [lowOnly, setLowOnly] = useState(params.filter === "low");
+  // Panel uyarısından gelindiğinde ilgili süzgeç açık gelir. "out" = web "Stok bitti" (sunucuda stock_state=zero).
+  const [filter, setFilter] = useState<"all" | "low" | "out">(params.filter === "low" || params.filter === "out" ? params.filter : "all");
+  const filtered = filter !== "all";
+  const readFilterIds = () => (filter === "out" ? lowStockIds((path) => request<unknown>(path, { method: "GET" }, token || undefined), "zero") : readLowIds());
+  const readFilterIdsRef = useRef(readFilterIds);
+  readFilterIdsRef.current = readFilterIds;
   // Sunucunun düşük stok kümesi: satır rozeti ve düşük stok görünümü aynı kümeyi kullanır.
   const [lowIds, setLowIds] = useState<Set<string>>(() => new Set());
   const lowIdsRef = useRef(lowIds);
@@ -134,8 +138,8 @@ export default function ProductsScreen() {
       if (mode === "reset") setLoading(true);
       if (mode === "more") setLoadingMore(true);
       try {
-        if (lowOnly) {
-          const ids = await readLowIds();
+        if (filtered) {
+          const ids = await readFilterIdsRef.current();
           const search = debounced || undefined;
           const first = await getCatalog(token, {
             page: 1,
@@ -196,7 +200,7 @@ export default function ProductsScreen() {
         if (id !== requestId.current) return;
         setError(e?.message || "Ürünler yüklenemedi.");
         // Eksik taramayla yanlış sayı gösterilmez; hata durumu "Tekrar dene" ile görünür.
-        if (lowOnly) {
+        if (filtered) {
           setProducts([]);
           setTotal(0);
         }
@@ -208,7 +212,9 @@ export default function ProductsScreen() {
         }
       }
     },
-    [token, debounced, lowOnly, readLowIds],
+    // "filter" ref üzerinden okunur ama bağımlılıkta kalmalı: düşük ↔ bitti geçişinde liste yeniden okunur.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [token, debounced, filter, filtered, readLowIds],
   );
 
   useEffect(() => {
@@ -221,8 +227,8 @@ export default function ProductsScreen() {
   // Düşük stok görünümünde stoğu yükselen ürün listeden ve sayıdan düşer.
   const productsRef = useRef(products);
   productsRef.current = products;
-  const lowOnlyRef = useRef(lowOnly);
-  lowOnlyRef.current = lowOnly;
+  const filteredRef = useRef(filtered);
+  filteredRef.current = filtered;
   useFocusEffect(
     useCallback(() => {
       // Yeni ürün eklendiyse liste baştan okunur.
@@ -243,9 +249,10 @@ export default function ProductsScreen() {
       if (!changed) return;
       setProducts(merged);
       // Stok değişmiş olabilir: kural sunucuda, küme yeniden okunur.
-      readLowIds()
+      readLowIds().catch(() => {});
+      if (!filteredRef.current) return;
+      readFilterIdsRef.current()
         .then((ids) => {
-          if (!lowOnlyRef.current) return;
           const next = merged.filter((p) => ids.has(p.id));
           setProducts(next);
           setTotal(next.length);
@@ -266,8 +273,8 @@ export default function ProductsScreen() {
         subtitle={
           loading
             ? undefined
-            : lowOnly
-              ? `${total} düşük stoklu ürün`
+            : filtered
+              ? `${total} ${filter === "out" ? "stoğu biten" : "düşük stoklu"} ürün`
               : `${total} ürün`
         }
         right={
@@ -328,15 +335,21 @@ export default function ProductsScreen() {
       <ChipRow>
         <Chip
           label="Tümü"
-          selected={!lowOnly}
-          onPress={() => setLowOnly(false)}
+          selected={!filtered}
+          onPress={() => setFilter("all")}
           testID="products-filter-all"
         />
         <Chip
           label="Düşük stok"
-          selected={lowOnly}
-          onPress={() => setLowOnly(true)}
+          selected={filter === "low"}
+          onPress={() => setFilter("low")}
           testID="products-filter-low"
+        />
+        <Chip
+          label="Stok bitti"
+          selected={filter === "out"}
+          onPress={() => setFilter("out")}
+          testID="products-filter-out"
         />
       </ChipRow>
       {loading ? (
@@ -376,14 +389,14 @@ export default function ProductsScreen() {
               {/* Mağaza düzeyinde duran stok gönderimi (ör. Amazon Listings yetkisi yok). */}
               <StockPushWarnings channels={channels} style={styles.pushWarn} />
               {/* Muhasebe farkları yalnız tüm ürünler görünümünde; açık fark yoksa hiç görünmez. */}
-              {!lowOnly && !debounced ? (
+              {!filtered && !debounced ? (
                 <AccountingDifferences
                   onChanged={() => fetchPage(1, "refresh")}
                 />
               ) : null}
               {/* Web "Stok" sayfası: toplamlar ve son hareketler, yalnız tüm ürünler görünümünde. */}
-              {!lowOnly && !debounced ? <StockOverview /> : null}
-              {lowOnly && products.length > 0 ? (
+              {!filtered && !debounced ? <StockOverview /> : null}
+              {filtered && products.length > 0 ? (
                 <View style={styles.resultHead}>
                   <SearchIcon size={14} color={colors.textTertiary} />
                   <Text
@@ -393,7 +406,7 @@ export default function ProductsScreen() {
                     ]}
                     numberOfLines={2}
                   >
-                    Kritik stok seviyesine inen ürünler
+                    {filter === "out" ? "Stoğu biten ürünler" : "Kritik stok seviyesine inen ürünler"}
                     {scanLimit
                       ? ` · yalnızca ilk ${scanLimit} ürün tarandı`
                       : ""}
@@ -570,16 +583,16 @@ export default function ProductsScreen() {
               title={
                 error
                   ? "Ürünler yüklenemedi"
-                  : lowOnly
-                    ? "Düşük stoklu ürün yok"
+                  : filtered
+                    ? filter === "out" ? "Stoğu biten ürün yok" : "Düşük stoklu ürün yok"
                     : debounced
                       ? "Sonuç bulunamadı"
                       : "Ürün yok"
               }
               description={
                 error ||
-                (lowOnly
-                  ? `Kritik stok seviyesine inen ürün yok.${scanLimit ? ` Yalnızca ilk ${scanLimit} ürün tarandı.` : ""}`
+                (filtered
+                  ? `${filter === "out" ? "Stoğu biten" : "Kritik stok seviyesine inen"} ürün yok.${scanLimit ? ` Yalnızca ilk ${scanLimit} ürün tarandı.` : ""}`
                   : debounced
                     ? "Farklı bir ad, SKU veya barkod deneyin."
                     : "Ürünler web panelinden eklenir.")

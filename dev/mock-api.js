@@ -1158,6 +1158,7 @@ http
       });
       return;
     }
+    if (path === "/products" && req.method === "GET" && url.searchParams.get("stock_state") === "zero") return send(res, 200, products.filter((p) => p.stock === 0).map((p) => ({ id: p.id })));
     if (path === "/products" && req.method === "GET" && url.searchParams.get("stock_state") === "low") return send(res, 200, products.slice(1, 2).map((p) => ({ id: p.id })));
     const prodMatch = path.match(/^\/products\/([^/]+)$/);
     if (prodMatch && (req.method === "GET" || req.method === "PATCH")) {

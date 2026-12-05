@@ -46,7 +46,16 @@ await t("panel uyarısı: düşük ve tükenen iki satır; tek parça varsa aç�
 await t("uyarı hedefi: sunucunun /urunler yolu ürün listesine gider", () => {
   assert.deepEqual(m.stockAlertParams("/urunler?filter=low"), { filter: "low" });
   assert.deepEqual(m.stockAlertParams("/stok"), { filter: "low" });
-  assert.deepEqual(m.stockAlertParams("/urunler?filter=out"), {});
+  assert.deepEqual(m.stockAlertParams("/urunler?filter=out"), { filter: "out" });
   assert.equal(m.stockAlertParams("/siparisler"), null);
+});
+await t("stok bitti: sunucu süzgeci stock_state=zero (web sekmesi) ve ürün ekranında çip", async () => {
+  const paths = [];
+  const ids = await m.lowStockIds(async (path) => { paths.push(path); return [{ id: "p1" }]; }, "zero");
+  assert.deepEqual([...ids], ["p1"]);
+  assert.equal(paths[0], `/products?stock_state=zero&limit=${m.LOW_PAGE}&skip=0`);
+  const list = read("app/products/index.tsx");
+  assert.match(list, /label="Stok bitti"/);
+  assert.match(list, /products-filter-out/);
 });
 console.log(`\n${n} test geçti`);
