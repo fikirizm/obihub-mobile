@@ -33,19 +33,14 @@ import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { StackHeader } from "../../src/ui/Header";
 import { SearchField } from "../../src/ui/SearchField";
+import { lowStockIds } from "../../src/low-stock";
 import type { CatalogProduct, ChannelRef } from "../../src/types";
 
 const PER_PAGE = 30;
-// Düşük stok görünümü: sunucuda stok süzgeci olmadığı için ürünler 100'erli sayfalarla taranır ve burada süzülür.
-// Eşik panel uyarısıyla aynıdır (0-5 adet).
-// Sunucunun düşük stok listesi okunamazsa yedek: eşiği girilmemiş eski ürün kuralı (0 < stok < 10).
-const LEGACY_LOW_STOCK = 10;
+// Düşük stok görünümü: ürünler 100'erli sayfalarla taranır, sunucunun düşük kümesiyle süzülür (src/low-stock.ts).
 const SCAN_PER_PAGE = 100;
 const SCAN_MAX_PAGES = 30;
 const SCAN_PARALLEL = 3;
-const isLowStock = (p: CatalogProduct) =>
-  p.stock > 0 && p.stock < LEGACY_LOW_STOCK;
-
 // Barkod okutma simgesi: köşe çerçevesi içinde çizgiler.
 function BarcodeIcon({ size = 18, color }: { size?: number; color: string }) {
   return (
@@ -113,8 +108,16 @@ export default function ProductsScreen() {
   const [channels, setChannels] = useState<ChannelRef[]>([]);
   // Panel uyarısından gelindiğinde yalnızca düşük stoklu ürünler gösterilir.
   const [lowOnly, setLowOnly] = useState(params.filter === "low");
-  const lowIdsRef = useRef<Set<string> | null>(null);
-  const [lowTotal, setLowTotal] = useState<number | null>(null);
+  // Sunucunun düşük stok kümesi: satır rozeti ve düşük stok görünümü aynı kümeyi kullanır.
+  const [lowIds, setLowIds] = useState<Set<string>>(() => new Set());
+  const lowIdsRef = useRef(lowIds);
+  lowIdsRef.current = lowIds;
+  const readLowIds = useCallback(async () => {
+    const ids = await lowStockIds((path) => request<unknown>(path, { method: "GET" }, token || undefined));
+    lowIdsRef.current = ids;
+    setLowIds(ids);
+    return ids;
+  }, [token]);
   // Tarama sınırı aşıldıysa taranan ürün sayısı; liste eksik olabilir.
   const [scanLimit, setScanLimit] = useState<number | null>(null);
   const requestId = useRef(0);
@@ -132,16 +135,7 @@ export default function ProductsScreen() {
       if (mode === "more") setLoadingMore(true);
       try {
         if (lowOnly) {
-          // Dalga 4: düşük stok tek kural sunucuda (catalog_item.is_low: kritik stok eşiği, depo eşiği, eşiksiz eski üründe < 10).
-          // GET /dashboard/low-stock (en çok 20 ürün + toplam); okunamazsa yerel yedek kural.
-          let serverLow: { ids: Set<string>; count: number } | null = null;
-          try {
-            const r = await request<any>("/dashboard/low-stock", { method: "GET" }, token);
-            serverLow = { ids: new Set((Array.isArray(r?.items) ? r.items : []).map((x: any) => String(x.id))), count: Number(r?.count) || 0 };
-          } catch {
-            serverLow = null;
-          }
-          lowIdsRef.current = serverLow?.ids || null;
+          const ids = await readLowIds();
           const search = debounced || undefined;
           const first = await getCatalog(token, {
             page: 1,
@@ -168,14 +162,10 @@ export default function ProductsScreen() {
           setChannels(first.channels);
           const seen = new Set<string>();
           const low = all
-            .filter(
-              (p) =>
-                (serverLow ? serverLow.ids.has(p.id) : isLowStock(p)) && !seen.has(p.id) && Boolean(seen.add(p.id)),
-            )
+            .filter((p) => ids.has(p.id) && !seen.has(p.id) && Boolean(seen.add(p.id)))
             .sort((a, b) => a.stock - b.stock);
           setProducts(low);
           setTotal(low.length);
-          setLowTotal(serverLow && !search ? serverLow.count : null);
           setPage(1);
           setScanLimit(
             first.total > pages * SCAN_PER_PAGE ? pages * SCAN_PER_PAGE : null,
@@ -183,6 +173,8 @@ export default function ProductsScreen() {
           setError(null);
           return;
         }
+        // Rozet okunamazsa liste yine açılır (rozetsiz); yerel tahmin yapılmaz.
+        if (mode !== "more") readLowIds().catch(() => {});
         const res = await getCatalog(token, {
           page: nextPage,
           perPage: PER_PAGE,
@@ -216,7 +208,7 @@ export default function ProductsScreen() {
         }
       }
     },
-    [token, debounced, lowOnly],
+    [token, debounced, lowOnly, readLowIds],
   );
 
   useEffect(() => {
@@ -249,11 +241,17 @@ export default function ProductsScreen() {
         return p;
       });
       if (!changed) return;
-      const ids = lowIdsRef.current;
-      const next = lowOnlyRef.current ? merged.filter((p) => (ids ? ids.has(p.id) : isLowStock(p))) : merged;
-      setProducts(next);
-      if (lowOnlyRef.current) setTotal(next.length);
-    }, []),
+      setProducts(merged);
+      // Stok değişmiş olabilir: kural sunucuda, küme yeniden okunur.
+      readLowIds()
+        .then((ids) => {
+          if (!lowOnlyRef.current) return;
+          const next = merged.filter((p) => ids.has(p.id));
+          setProducts(next);
+          setTotal(next.length);
+        })
+        .catch(() => {});
+    }, [readLowIds]),
   );
 
   const hasMore = products.length < total;
@@ -395,7 +393,7 @@ export default function ProductsScreen() {
                     ]}
                     numberOfLines={2}
                   >
-                    {lowTotal != null && lowTotal > products.length ? `Kritik stok seviyesine inen ${lowTotal} ürünün en düşük ${products.length} tanesi` : "Kritik stok seviyesine inen ürünler"}
+                    Kritik stok seviyesine inen ürünler
                     {scanLimit
                       ? ` · yalnızca ilk ${scanLimit} ürün tarandı`
                       : ""}
@@ -427,9 +425,10 @@ export default function ProductsScreen() {
             </>
           }
           ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
+          extraData={lowIds}
           renderItem={({ item, index }) => {
             const out = item.stock <= 0;
-            const low = !out && item.stock <= 5;
+            const low = !out && lowIds.has(item.id);
             const stateColor = out
               ? colors.error
               : low

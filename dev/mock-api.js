@@ -1150,6 +1150,7 @@ http
       });
       return;
     }
+    if (path === "/products" && req.method === "GET" && url.searchParams.get("stock_state") === "low") return send(res, 200, products.slice(1, 2).map((p) => ({ id: p.id })));
     const prodMatch = path.match(/^\/products\/([^/]+)$/);
     if (prodMatch && (req.method === "GET" || req.method === "PATCH")) {
       const p = products.find((x) => x.id === decodeURIComponent(prodMatch[1]));
@@ -1162,7 +1163,7 @@ http
           : x.id === "p3"
           ? { i2: { provider: "trendyol", ok: null, state: "pending", at: new Date().toISOString(), code: null, detail: null } }
           : {};
-      const view = () => ({ id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, stock: p.stock, price: p.price, regular_price: p.regular_price ?? p.price, short_description: p.short_description ?? "", description: p.description ?? "", channel_push: pushFor(p), channel_links: p.links, channel_details: p.details, images: p.images || [], image_url: p.image_url || null, channel_sales_status: p.sales || {} });
+      const view = () => ({ is_low: p.stock > 0 && p.id === products[1]?.id, critical_stock: p.id === products[1]?.id ? { total: 15 } : {}, id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, stock: p.stock, price: p.price, regular_price: p.regular_price ?? p.price, short_description: p.short_description ?? "", description: p.description ?? "", channel_push: pushFor(p), channel_links: p.links, channel_details: p.details, images: p.images || [], image_url: p.image_url || null, channel_sales_status: p.sales || {} });
       if (req.method === "GET") return send(res, 200, view());
       let raw = "";
       req.on("data", (c) => (raw += c));

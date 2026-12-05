@@ -1,0 +1,24 @@
+// Düşük stok kuralı sunucudadır (T-0042: is_low, ?stock_state=low). Eşik girilmemiş ürün düşük sayılmaz; yerel yedek kural yok.
+export type CriticalStock = { total?: number | null; by_warehouse?: Record<string, number | null> | null } | null;
+
+export const LOW_PAGE = 200;
+
+// Mobil ürün listesi is_low taşımayan uçtan okunduğu için düşük ürünlerin kimlikleri ayrıca alınır.
+export async function lowStockIds(get: (path: string) => Promise<unknown>): Promise<Set<string>> {
+  const ids = new Set<string>();
+  for (let skip = 0; skip < LOW_PAGE * 50; skip += LOW_PAGE) {
+    const rows = await get(`/products?stock_state=low&limit=${LOW_PAGE}&skip=${skip}`);
+    if (!Array.isArray(rows)) throw new Error("Düşük stok listesi okunamadı.");
+    rows.forEach((r: any) => ids.add(String(r.id)));
+    if (rows.length < LOW_PAGE) break;
+  }
+  return ids;
+}
+
+const entered = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+export function criticalText(critical: CriticalStock | undefined, warehouseNames: Record<string, string> = {}): string {
+  const parts = entered(critical?.total) ? [`Toplam ${critical!.total}`] : [];
+  for (const [id, v] of Object.entries(critical?.by_warehouse || {})) if (entered(v)) parts.push(`${warehouseNames[id] || "Depo"} ${v}`);
+  return parts.join(" · ") || "tanımlı değil";
+}

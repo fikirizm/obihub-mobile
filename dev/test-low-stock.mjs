@@ -1,0 +1,41 @@
+// Birim testi: src/low-stock.ts (T-0043 madde 2). Sunucu (T-0042): ürün yanıtında is_low; GET /products?stock_state=low;
+// critical_stock {total, by_warehouse}. Eşik girilmemiş ürün düşük sayılmaz; istemcide yedek kural yok.
+// Çalıştırma: node dev/test-low-stock.mjs
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import assert from "node:assert/strict";
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(join(here, "../frontend/package.json"));
+const ts = require("typescript");
+const read = (f) => readFileSync(join(here, "../frontend", f), "utf8");
+const js = ts.transpileModule(read("src/low-stock.ts"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
+const m = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
+let n = 0;
+async function t(name, fn) { await fn(); n++; console.log("ok -", name); }
+
+await t("düşük kümesi sunucu süzgecinden, tüm sayfalar", async () => {
+  const paths = [];
+  const rows = Array.from({ length: m.LOW_PAGE + 2 }, (_, i) => ({ id: `p${i}` }));
+  const ids = await m.lowStockIds(async (path) => {
+    paths.push(path);
+    const skip = Number(/skip=(\d+)/.exec(path)[1]);
+    return rows.slice(skip, skip + m.LOW_PAGE);
+  });
+  assert.equal(ids.size, m.LOW_PAGE + 2);
+  assert.deepEqual(paths, [`/products?stock_state=low&limit=${m.LOW_PAGE}&skip=0`, `/products?stock_state=low&limit=${m.LOW_PAGE}&skip=${m.LOW_PAGE}`]);
+});
+await t("kritik seviye metni: toplam, depo, tanımsız", () => {
+  assert.equal(m.criticalText(null), "tanımlı değil");
+  assert.equal(m.criticalText({}), "tanımlı değil");
+  assert.equal(m.criticalText({ total: null, by_warehouse: {} }), "tanımlı değil");
+  assert.equal(m.criticalText({ total: 0 }), "Toplam 0");
+  assert.equal(m.criticalText({ total: 5, by_warehouse: { w1: 2, w9: 3 } }, { w1: "Merkez" }), "Toplam 5 · Merkez 2 · Depo 3");
+});
+await t("ekranlarda istemci eşiği kalmadı", () => {
+  const list = read("app/products/index.tsx"), detail = read("app/products/[id].tsx");
+  assert.doesNotMatch(list, /LEGACY_LOW_STOCK|stock <= 5|\/dashboard\/low-stock/);
+  assert.doesNotMatch(detail, /stock <= 5/);
+});
+console.log(`\n${n} test geçti`);

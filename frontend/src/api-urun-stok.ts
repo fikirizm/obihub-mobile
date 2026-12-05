@@ -206,6 +206,9 @@ export type ProductLinks = {
   parasutProductId: string;
   parasutProductName: string;
   push: Record<string, ChannelPush>;
+  // T-0042: düşük stok kararı sunucudan; kritik seviye yoksa null.
+  isLow: boolean;
+  criticalStock: import("./low-stock").CriticalStock;
 };
 
 export async function getProductLinks(token: string, productId: string): Promise<ProductLinks> {
@@ -230,6 +233,8 @@ export async function getProductLinks(token: string, productId: string): Promise
     parasutProductId: String(p?.parasut_product_id || links.parasut || ""),
     parasutProductName: String(p?.parasut_product_name || ""),
     push: obj(p?.channel_push),
+    isLow: p?.is_low === true,
+    criticalStock: p?.critical_stock ?? null,
   };
 }
 

@@ -15,6 +15,9 @@ import { discountView, priceEditPlan, resolveDiscount, type Discount } from "../
 import { getCatalog, retryChannelLink, setChannelPrice, setChannelStock, setProductPrice, setProductStock, SYNC_NONE } from "../../src/api";
 import { Button } from "../../src/ui/Button";
 import { recallChannels, recallProduct, rememberCatalog } from "../../src/catalogCache";
+import { request } from "../../src/api";
+import { criticalText } from "../../src/low-stock";
+import { listPath } from "../../src/warehouses";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { palette, radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { formatTry } from "../../src/utils";
@@ -232,6 +235,15 @@ export default function ProductDetailScreen() {
       alive = false;
     };
   }, [token, id, pushKey]);
+  // Depo eşiği varsa depo adları okunur; okunamazsa "Depo" yazılır.
+  const [whNames, setWhNames] = useState<Record<string, string>>({});
+  const needsWhNames = Object.keys(links?.criticalStock?.by_warehouse || {}).length > 0;
+  useEffect(() => {
+    if (!token || !needsWhNames) return;
+    request<any>(listPath(true), { method: "GET" }, token)
+      .then((r) => setWhNames(Object.fromEntries((r?.items || []).map((w: any) => [String(w.id), String(w.name)]))))
+      .catch(() => {});
+  }, [token, needsWhNames]);
   const pushRaw = (ch: ChannelRef) => pushMap[ch.id] || pushMap[ch.platform.toLowerCase()];
   // Fiyat satırı stok sonucunu göstermez; Amazon'a fiyat gönderilmez (bilgi rozeti).
   const pricePushOf = (ch: ChannelRef): PushBadge | null =>
@@ -637,7 +649,8 @@ export default function ProductDetailScreen() {
         ]
       : []),
   ];
-  const lowStock = product.stock <= 5;
+  const outOfStock = product.stock <= 0;
+  const lowStock = outOfStock || Boolean(links?.isLow);
   const reserved = Number(product.reserved || 0);
   const onHand = typeof product.onHand === "number" ? product.onHand : product.stock + reserved;
   // Özet kartının başlığı iki satırla sınırlıdır; uzun adlar ve kodlar kesilmeden, seçilebilir biçimde altında gösterilir.
@@ -721,11 +734,14 @@ export default function ProductDetailScreen() {
             ))}
           </View>
           <Text style={styles.figureHint}>Ayrılmış: stoğu düşülmüş, henüz kargoya verilmemiş siparişler.</Text>
+          {links ? (
+            <Text testID="product-critical-stock" style={styles.figureHint}>Kritik seviye: {criticalText(links.criticalStock, whNames)}</Text>
+          ) : null}
           {lowStock ? (
             <View style={styles.lowRow}>
               <View style={[styles.lowDot, { backgroundColor: HERO_BAD }]} />
               <Text style={styles.lowText} numberOfLines={1}>
-                Stok azaldı
+                {outOfStock ? "Stok yok" : "Stok azaldı"}
               </Text>
             </View>
           ) : null}
