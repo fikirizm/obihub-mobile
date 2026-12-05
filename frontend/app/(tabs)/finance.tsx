@@ -224,7 +224,7 @@ export default function FinanceScreen() {
               testID="finance-customers"
               divider={billing}
               leading={<IconTile tint={colors.emeraldSoft}><UserIcon size={18} color={colors.emerald} /></IconTile>}
-              title="Cari hesaplar"
+              title="Cariler"
               subtitle="Bakiye, ekstre ve tahsilat"
               chevron
               onPress={() => router.push("/customers")}

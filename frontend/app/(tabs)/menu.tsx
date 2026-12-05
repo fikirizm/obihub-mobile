@@ -194,7 +194,7 @@ export default function MenuScreen() {
               testID="menu-products"
               divider={canPos || canSeeReceipts(user)}
               leading={<IconTile tint={colors.primarySoft}><PackageIcon size={18} color={colors.primary} /></IconTile>}
-              title="Ürünler ve stok"
+              title="Ürünler"
               subtitle="Arama, barkod, stok ve fiyat"
               chevron
               onPress={() => router.push("/products")}

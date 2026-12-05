@@ -142,7 +142,7 @@ export default function DashboardScreen() {
       key: "reports", title: "Sipariş Raporu", desc: "Ciro, kanal ve ürün", fg: colors.violet, bg: colors.violetSoft, Icon: ChartIcon, go: () => router.push("/reports"),
     },
     canAccess(user, "customers") && {
-      key: "customers", title: "Cari hesaplar", desc: "Bakiye ve tahsilat", fg: colors.emerald, bg: colors.emeraldSoft, Icon: UserIcon, go: () => router.push("/customers"),
+      key: "customers", title: "Cariler", desc: "Bakiye ve tahsilat", fg: colors.emerald, bg: colors.emeraldSoft, Icon: UserIcon, go: () => router.push("/customers"),
     },
     billing && {
       key: "cash", title: "Kasa ve banka", desc: "Bakiye ve hareketler", fg: colors.amber, bg: colors.amberSoft, Icon: WalletIcon, go: () => router.push("/cash"),

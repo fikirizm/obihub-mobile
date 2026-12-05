@@ -123,7 +123,7 @@ const ROUTES: [RegExp, string, string][] = [
   [/^\/panel\/stok\/transferler/, "/stock-transfers", "Depo transferleri"],
   [/^\/panel\/stok\/gecmis/, "/stock-history", "Stok geçmişi"],
   [/^\/panel\/gelen-faturalar/, "/incoming", "Gelen faturalar"],
-  [/^\/panel\/(cariler|musteriler)/, "/customers", "Cari hesaplar"],
+  [/^\/panel\/(cariler|musteriler)/, "/customers", "Cariler"],
   [/^\/panel\/irsaliyeler/, "/dispatch", "İrsaliyeler"],
   [/^\/panel\/?$/, "/(tabs)/dashboard", "Panel"],
 ];

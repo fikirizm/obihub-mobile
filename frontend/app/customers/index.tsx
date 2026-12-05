@@ -184,7 +184,7 @@ export default function CustomersScreen() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="customers-screen">
-      <StackHeader title="Cari hesaplar" subtitle={list.loading ? undefined : `${list.total} cari`} />
+      <StackHeader title="Cariler" subtitle={list.loading ? undefined : `${list.total} cari`} />
       {hasSummary && summary ? (
         <SafeAnimatedView entering={FadeInDown.duration(380)}>
           <SummaryHero summary={summary} foreign={foreign} />
