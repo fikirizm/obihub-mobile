@@ -119,7 +119,7 @@ export default function DashboardScreen() {
   // Bugün: web paneliyle aynı sunucu değeri (İstanbul günü, sipariş tarihi, iptal/silinen hariç).
   const todayRevenue = Number(data.stats?.revenue_today ?? 0);
   const todayOrders = Number(data.stats?.orders_today ?? 0);
-  const channelLine = channelParts(data.stats?.today_channels).map((p) => `${p.label} ${formatTry(p.revenue)}`).join(" · ");
+  const channelLine = channelParts(data.stats?.today_channels).map((p) => `${p.label}\u00a0${formatTry(p.revenue)}`).join(" · ");
   // Bugün dahil son 7 ya da 30 gün. Dönem toplamı Raporlar ekranıyla aynı sunucu verisinden gelir.
   const periodReady = Array.isArray(data.daily);
   const points = useMemo(() => (data.daily || []).slice(-Number(range)), [data.daily, range]);
