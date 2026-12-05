@@ -779,8 +779,8 @@ http
       return;
     }
     if (path.startsWith("/orders/")) return send(res, 200, orders.find((o) => path.endsWith("/" + o.id)) || orders[0]);
-    if (path === "/company-profile") {
-      const reply = () => send(res, 200, { profile: companyProfile, sources: { title: "account", tax_number: "obihub" }, parasut: { connected: false } });
+    if (path === "/company-profile" || path === "/company-profile/logo") {
+      const reply = () => send(res, 200, { profile: companyProfile, sources: { title: "account", tax_number: "obihub" }, parasut: { connected: false }, logo: { has_logo: false, data_url: null } });
       if (req.method !== "PUT") return reply();
       let b = "";
       req.on("data", (c) => (b += c));

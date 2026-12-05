@@ -64,3 +64,16 @@ export function profileError(err: any): { field: string | null; text: string } {
 // Paraşüt/Hesap değeri olan alan boşaltılırsa sunucu o değere döner; sessizce geri dolmasın.
 export const returnedLabels = (patch: Record<string, unknown>, saved: any): string[] =>
   Object.keys(patch).filter((k) => patch[k] === null && clean(saved?.[k])).map((k) => LABEL[k]);
+
+// Logo: sunucu kuralı PNG/JPEG, en çok 256 KB, her kenar en çok 2000 px (documents/company_settings.py).
+export const LOGO_PATH = "/company-profile/logo";
+export const LOGO_MAX_BYTES = 256 * 1024;
+
+export function logoUpload(asset: { base64?: string | null; width?: number; height?: number }): { dataUrl: string } | { error: string } {
+  const b64 = String(asset?.base64 || "");
+  const type = b64.startsWith("/9j/") ? "jpeg" : b64.startsWith("iVBORw0KGgo") ? "png" : "";
+  if (!type) return { error: "Logo PNG ya da JPEG biçiminde olmalıdır." };
+  if ((b64.length * 3) / 4 - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0) > LOGO_MAX_BYTES) return { error: "Logo en çok 256 KB olabilir. Görseli küçültüp tekrar seçin." };
+  if (Math.max(Number(asset.width) || 0, Number(asset.height) || 0) > 2000) return { error: "Logo en çok 2000 × 2000 piksel olabilir." };
+  return { dataUrl: `data:image/${type};base64,${b64}` };
+}

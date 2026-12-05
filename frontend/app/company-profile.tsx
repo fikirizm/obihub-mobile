@@ -1,11 +1,11 @@
 // Firma Bilgileri (web: Ayarlar → Firma Bilgileri). Görüntüleme settings izni, düzenleme settings yönetme izni ister.
-// Logo yükleme web panelindedir.
 import React, { useCallback, useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../src/auth/AuthProvider";
-import { canManage } from "../src/auth/permissions";
+import { canAccess, canManage } from "../src/auth/permissions";
 import { request } from "../src/api";
-import { buildPatch, LEGAL_FORMS, PROFILE_PATH, profileError, returnedLabels, SECTIONS, SOURCE_LABEL, toDraft, type Draft } from "../src/company-profile";
+import { buildPatch, LEGAL_FORMS, LOGO_PATH, logoUpload, PROFILE_PATH, profileError, returnedLabels, SECTIONS, SOURCE_LABEL, toDraft, type Draft } from "../src/company-profile";
 import { OptionPicker } from "../src/components/OptionPicker";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { spacing, type } from "../src/theme/tokens";
@@ -18,7 +18,8 @@ import { SectionTitle } from "../src/ui/ListRow";
 export default function CompanyProfileScreen() {
   const { token, user } = useAuth();
   const { colors } = useTheme();
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
+  const canView = canAccess(user, "settings");
   const canEdit = canManage(user, "settings");
   const [data, setData] = useState<any>(null);
   const [draft, setDraft] = useState<Draft>({});
@@ -32,14 +33,15 @@ export default function CompanyProfileScreen() {
     setErrors({});
   };
   const load = useCallback(async () => {
-    if (!token) return;
+    // Sunucu okumayı her üyeye açar; ekran yetkisiz rolde hiç istek atmaz.
+    if (!token || !canView) return;
     setLoadError("");
     try {
       apply(await request<any>(PROFILE_PATH, { method: "GET" }, token));
     } catch (e: any) {
       setLoadError(e?.message || "Firma bilgileri yüklenemedi.");
     }
-  }, [token]);
+  }, [token, canView]);
   useEffect(() => {
     load();
   }, [load]);
@@ -69,6 +71,43 @@ export default function CompanyProfileScreen() {
     }
   };
 
+  // Alan değişikliği yazmayan işlemler (kaynağa dön, logo): yanıt ekrana uygulanır.
+  const send = async (path: string, method: "PUT" | "DELETE", body: unknown, done: string) => {
+    if (!token || busy) return;
+    setBusy(true);
+    try {
+      apply(await request<any>(path, { method, body: body ? JSON.stringify(body) : undefined }, token));
+      toast(done, "success");
+    } catch (e: any) {
+      toast(profileError(e).text, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const pickLogo = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return toast("Fotoğraflara erişim izni verilmedi.", "error");
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7, base64: true, allowsEditing: true });
+    if (res.canceled || !res.assets?.[0]) return;
+    const logo = logoUpload(res.assets[0]);
+    if ("error" in logo) return toast(logo.error, "error");
+    await send(LOGO_PATH, "PUT", { data_url: logo.dataUrl }, "Logo yüklendi");
+  };
+  const removeLogo = async () => {
+    if (await confirm({ title: "Logo kaldırılsın mı?", message: "Belgelerde logo görünmez.", confirmLabel: "Kaldır", destructive: true }))
+      await send(LOGO_PATH, "DELETE", null, "Logo kaldırıldı");
+  };
+
+  if (!canView)
+    return (
+      <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="company-profile-screen">
+        <StackHeader title="Firma Bilgileri" />
+        <View style={styles.pad}>
+          <Text style={[type.body, { color: colors.textSecondary }]}>Firma bilgilerini görme yetkiniz yok.</Text>
+        </View>
+      </View>
+    );
+
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="company-profile-screen">
       <StackHeader title="Firma Bilgileri" />
@@ -86,6 +125,21 @@ export default function CompanyProfileScreen() {
                 Burada değiştirdiğiniz alan yalnızca ObiHub belgelerinde geçerli olur; Paraşüt&apos;e yazılmaz.
               </Text>
             ) : null}
+            <SectionTitle title="Logo" />
+            <View style={styles.fields}>
+              {data.logo?.data_url ? (
+                <Image source={{ uri: data.logo.data_url }} style={styles.logo} resizeMode="contain" accessibilityLabel="Firma logosu" />
+              ) : (
+                <Text style={[type.caption, { color: colors.textTertiary }]}>Logo yok</Text>
+              )}
+              {canEdit ? (
+                <>
+                  <Text style={[type.caption, { color: colors.textTertiary }]}>PNG ya da JPEG, en çok 256 KB</Text>
+                  <Button testID="company-logo-pick" variant="secondary" label={data.logo?.has_logo ? "Logoyu değiştir" : "Logo yükle"} onPress={pickLogo} disabled={busy || dirty} />
+                  {data.logo?.has_logo ? <Button testID="company-logo-delete" variant="ghost" label="Logoyu kaldır" onPress={removeLogo} disabled={busy || dirty} /> : null}
+                </>
+              ) : null}
+            </View>
             {SECTIONS.map((s) => (
               <View key={s.title}>
                 <SectionTitle title={s.title} />
@@ -106,8 +160,8 @@ export default function CompanyProfileScreen() {
                         </View>
                       );
                     return (
+                      <View key={f.key}>
                       <FormField
-                        key={f.key}
                         testID={`company-${f.key}`}
                         label={f.label}
                         value={draft[f.key] ?? ""}
@@ -120,12 +174,17 @@ export default function CompanyProfileScreen() {
                         error={errors[f.key]}
                         hint={source && SOURCE_LABEL[source] ? `Kaynak: ${SOURCE_LABEL[source]}` : undefined}
                       />
+                      {canEdit && source === "obihub" && !dirty ? (
+                        <Button testID={`company-reset-${f.key}`} variant="ghost" size="sm" label="Kaynağa dön" disabled={busy}
+                          onPress={() => send(PROFILE_PATH, "PUT", { [f.key]: null }, "Alan kaynağa döndürüldü")} />
+                      ) : null}
+                      </View>
                     );
                   })}
                 </View>
               </View>
             ))}
-            {canEdit ? <Button label={busy ? "Kaydediliyor…" : "Kaydet"} onPress={save} disabled={!dirty || busy} style={styles.save} /> : null}
+            {canEdit ? <Button testID="company-save" label={busy ? "Kaydediliyor…" : "Kaydet"} onPress={save} disabled={!dirty || busy} style={styles.save} /> : null}
           </ScrollView>
         </KeyboardAvoidingView>
       )}
@@ -139,5 +198,6 @@ const styles = StyleSheet.create({
   note: { paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   fields: { paddingHorizontal: spacing.lg, gap: spacing.md },
   row: { flexDirection: "row" },
+  logo: { height: 80, width: "100%" },
   save: { marginHorizontal: spacing.lg, marginTop: spacing.lg },
 });
