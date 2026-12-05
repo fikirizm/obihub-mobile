@@ -78,4 +78,21 @@ t("hata metni", () => {
   assert.equal(m.errorText(null), "Stok geçmişi okunamadı.");
 });
 
+t("cari filtresi ve özel tarih aralığı (web eşdeğerliği, T-0030)", () => {
+  assert.equal(m.historyPath({ partyId: "c1" }), "/stock/history?party_id=c1&limit=50");
+  assert.deepEqual(m.filterRange("custom", " 2026-11-01 ", "2026-11-30"), { from: "2026-11-01", to: "2026-11-30" });
+  assert.deepEqual(m.filterRange("custom", "2026-11", ""), { from: "", to: "" }); // yarım yazılan tarih gönderilmez
+  assert.deepEqual(m.filterRange("custom", "2026-02-31", ""), { from: "", to: "" });
+  assert.deepEqual(m.filterRange("7", "x", "y", "2026-11-29"), { from: "2026-11-23", to: "2026-11-29" });
+  assert.ok(m.PERIODS.some((p) => p.id === "custom"));
+});
+
+t("cari seçenekleri: yalnız ObiHub carileri, önek atılır", () => {
+  assert.deepEqual(m.partyOptions({ items: [{ id: "obihub:c1", name: "Ayşe" }, { id: "p9", name: "Dış", source: "parasut" }, { id: "c2", name: "" }] }), [
+    { id: "", label: "Tüm cariler" },
+    { id: "c1", label: "Ayşe" },
+  ]);
+  assert.deepEqual(m.partyOptions(null), [{ id: "", label: "Tüm cariler" }]);
+});
+
 console.log(`\n${n} test geçti`);

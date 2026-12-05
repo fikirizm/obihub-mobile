@@ -1,19 +1,22 @@
 // Stok geçmişi — GET /stock/history (depo, hareket türü grubu, dönem, ürün araması, imleçli "Daha fazla"). Web: pages/stock/StockHistoryPage.jsx.
 // Parametre: ?product_id=&product_name= (ürün detayından), ?warehouse_id= . Okuma yetkisi inventory.view. Kurallar: src/stock-history.ts.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../src/auth/AuthProvider";
 import { request } from "../src/api";
-import { docLink, errorText, historyPath, PERIODS, periodRange, rowView, TYPE_FILTERS } from "../src/stock-history";
+import { searchable, searchPath } from "../src/stock-transfer";
+import { docLink, errorText, filterRange, historyPath, partyOptions, PERIODS, rowView, TYPE_FILTERS } from "../src/stock-history";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../src/theme/tokens";
 import { EmptyState } from "../src/components/EmptyState";
 import { AlertIcon, PackageIcon } from "../src/components/Icons";
+import { OptionPicker } from "../src/components/OptionPicker";
 import { FormSkeleton } from "../src/components/Skeleton";
 import { StatusBadge } from "../src/components/StatusBadge";
 import { Button } from "../src/ui/Button";
 import { Chip, ChipRow } from "../src/ui/Chip";
+import { FormField } from "../src/ui/FormField";
 import { StackHeader } from "../src/ui/Header";
 import { Card } from "../src/ui/ListRow";
 import { SearchField } from "../src/ui/SearchField";
@@ -23,7 +26,12 @@ export default function StockHistoryScreen() {
   const { token } = useAuth();
   const { colors } = useTheme();
   const [productId, setProductId] = useState(String(p.product_id || ""));
-  const productName = String(p.product_name || "");
+  const [productName, setProductName] = useState(String(p.product_name || ""));
+  const [matches, setMatches] = useState<any[]>([]);
+  const [partyId, setPartyId] = useState("");
+  const [parties, setParties] = useState(() => partyOptions(null));
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [warehouseId, setWarehouseId] = useState(String(p.warehouse_id || ""));
   const [warehouses, setWarehouses] = useState<{ id: string; name: string }[]>([]);
   const [kind, setKind] = useState("");
@@ -43,15 +51,40 @@ export default function StockHistoryScreen() {
       .catch(() => setWarehouses([]));
   }, [token]);
 
+  // Cari listesi okunamazsa (modül kapalı) süzgeç gizlenir.
+  useEffect(() => {
+    if (!token) return;
+    request<any>("/accounting/read-model/parties?per_page=100", { method: "GET" }, token)
+      .then((r) => setParties(partyOptions(r)))
+      .catch(() => setParties(partyOptions(null)));
+  }, [token]);
+
+  // Aramaya uyan ürünler; birine dokunulunca geçmiş yalnız o ürüne süzülür.
+  useEffect(() => {
+    const term = q.trim();
+    setMatches([]);
+    if (!token || productId || term.length < 2) return;
+    let live = true;
+    const t = setTimeout(() => {
+      request<any>(searchPath(term, ""), { method: "GET" }, token)
+        .then((r) => live && setMatches(searchable(r?.items).slice(0, 5)))
+        .catch(() => {});
+    }, 350);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [token, q, productId]);
+
+  const range = filterRange(period, from, to);
   const load = useCallback(
     async (next: string | null = null) => {
       if (!token) return;
       const my = ++seq.current;
-      const range = periodRange(period);
       if (next) setMore(true);
       try {
         const r = await request<any>(
-          historyPath({ productId, warehouseId, type: kind, dateFrom: range.from, dateTo: range.to, q: productId ? "" : q, cursor: next }),
+          historyPath({ productId, warehouseId, type: kind, partyId, dateFrom: range.from, dateTo: range.to, q: productId ? "" : q, cursor: next }),
           { method: "GET" },
           token
         );
@@ -69,7 +102,7 @@ export default function StockHistoryScreen() {
         }
       }
     },
-    [token, productId, warehouseId, kind, period, q]
+    [token, productId, warehouseId, kind, partyId, range.from, range.to, q]
   );
   useEffect(() => {
     setItems(null);
@@ -77,7 +110,7 @@ export default function StockHistoryScreen() {
     return () => clearTimeout(t);
   }, [load, q]);
 
-  const filtered = Boolean(kind || warehouseId || q || period !== "all");
+  const filtered = Boolean(kind || warehouseId || partyId || q || range.from || range.to);
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="stock-history-screen">
       <StackHeader title="Stok geçmişi" subtitle={productId ? "Tek ürün" : "Tüm ürünler"} />
@@ -93,6 +126,24 @@ export default function StockHistoryScreen() {
         ) : (
           <View style={{ marginTop: spacing.sm }}>
             <SearchField testID="history-search" value={q} onChangeText={setQ} placeholder="Ürün adı, stok kodu ya da barkod" />
+            {matches.length ? (
+              <Card style={[styles.block, { marginTop: spacing.xs }]}>
+                {matches.map((m) => (
+                  <Pressable
+                    key={m.id}
+                    testID={`history-product-${m.id}`}
+                    accessibilityRole="button"
+                    onPress={() => (setProductName(String(m.name || "")), setProductId(String(m.id)), setQ(""))}
+                    style={styles.match}
+                  >
+                    <Text style={[type.body, { color: colors.textPrimary }]} numberOfLines={1}>{m.name}</Text>
+                    <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={1}>
+                      {[m.sku, m.barcode].filter(Boolean).join(" · ") || "Yalnız bu ürünün hareketleri"}
+                    </Text>
+                  </Pressable>
+                ))}
+              </Card>
+            ) : null}
           </View>
         )}
         <ChipRow>
@@ -105,6 +156,17 @@ export default function StockHistoryScreen() {
             <Chip key={f.id} testID={`history-period-${f.id}`} label={f.label} selected={period === f.id} onPress={() => setPeriod(f.id)} />
           ))}
         </ChipRow>
+        {period === "custom" ? (
+          <View style={[styles.block, styles.dates]}>
+            <FormField testID="history-from" style={{ flex: 1 }} label="Başlangıç" value={from} onChangeText={setFrom} placeholder="YYYY-AA-GG" keyboardType="numbers-and-punctuation" maxLength={10} />
+            <FormField testID="history-to" style={{ flex: 1 }} label="Bitiş" value={to} onChangeText={setTo} placeholder="YYYY-AA-GG" keyboardType="numbers-and-punctuation" maxLength={10} />
+          </View>
+        ) : null}
+        {parties.length > 1 ? (
+          <View style={styles.block}>
+            <OptionPicker testID="history-party" label="Cari" value={parties.find((o) => o.id === partyId) || null} options={parties} placeholder="Tüm cariler" onSelect={(o) => setPartyId(o.id)} />
+          </View>
+        ) : null}
         {warehouses.length > 1 ? (
           <ChipRow>
             <Chip testID="history-wh-all" label="Tüm depolar" selected={!warehouseId} onPress={() => setWarehouseId("")} />
@@ -176,5 +238,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   row: { padding: spacing.md, gap: 4 },
+  match: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  dates: { flexDirection: "row", gap: spacing.sm },
   top: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
 });

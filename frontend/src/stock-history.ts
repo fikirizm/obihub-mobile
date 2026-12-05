@@ -17,13 +17,15 @@ export const PERIODS = [
   { id: "7", label: "Son 7 gün" },
   { id: "30", label: "Son 30 gün" },
   { id: "month", label: "Bu ay" },
+  { id: "custom", label: "Tarih aralığı" },
 ];
 
-export type HistoryFilters = { productId?: string; warehouseId?: string; type?: string; dateFrom?: string; dateTo?: string; q?: string; cursor?: string | null };
+export type HistoryFilters = { productId?: string; warehouseId?: string; partyId?: string; type?: string; dateFrom?: string; dateTo?: string; q?: string; cursor?: string | null };
 export function historyPath(f: HistoryFilters) {
   const p = new URLSearchParams();
   const pairs: [string, unknown][] = [
     ["product_id", f.productId], ["warehouse_id", f.warehouseId], ["type", f.type], ["date_from", f.dateFrom], ["date_to", f.dateTo],
+    ["party_id", f.partyId],
     ["q", f.q], ["cursor", f.cursor], ["limit", LIMIT],
   ];
   for (const [k, v] of pairs) if (v !== undefined && v !== null && String(v).trim() !== "") p.set(k, String(v).trim());
@@ -41,6 +43,22 @@ export function periodRange(id: string, today: string = trToday()): { from: stri
   if (id === "30") return { from: shift(today, -29), to: today };
   if (id === "month") return { from: `${today.slice(0, 8)}01`, to: today };
   return { from: "", to: "" };
+}
+
+const validDay = (v: string) => {
+  const s = String(v || "").trim();
+  const t = Date.parse(`${s}T12:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === s ? s : "";
+};
+// Seçili döneme göre sorgu tarihleri; "custom" elle girilen günleri kullanır (geçersiz/yarım olan gönderilmez).
+export function filterRange(id: string, from: string, to: string, today: string = trToday()) {
+  return id === "custom" ? { from: validDay(from), to: validDay(to) } : periodRange(id, today);
+}
+
+// Web listPartyOptions ile aynı kural (GET /accounting/read-model/parties).
+export function partyOptions(res: any): { id: string; label: string }[] {
+  const items = (Array.isArray(res?.items) ? res.items : []).filter((p: any) => p?.id && p.name && (p.source === undefined || p.source === "obihub"));
+  return [{ id: "", label: "Tüm cariler" }, ...items.map((p: any) => ({ id: String(p.id).replace(/^obihub:/, ""), label: String(p.name) }))];
 }
 
 const qty = (n: unknown) => (n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "—" : Number(n).toLocaleString("tr-TR"));
