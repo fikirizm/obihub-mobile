@@ -10,7 +10,8 @@ import { useAuth } from "../../src/auth/AuthProvider";
 import { canManage } from "../../src/auth/permissions";
 import { newIdempotencyKey, request } from "../../src/api";
 import { getDocumentMeta, sendKeyedMoney } from "../../src/api-finans";
-import { addScan, applyBody, applyResultText, canApply, countErrorText, createLatest, previewBody, removeLine, setCount, summaryText, type CountLine } from "../../src/stock-count";
+import { searchable, searchPath } from "../../src/stock-transfer";
+import { addScan, applyBody, applyResultText, canApply, countErrorText, createLatest, needsPick, pickProduct, previewBody, removeLine, setCount, summaryText, type CountLine } from "../../src/stock-count";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
@@ -25,7 +26,7 @@ import { Card, SectionTitle } from "../../src/ui/ListRow";
 export default function StockCountScreen() {
   const { token, user } = useAuth();
   const { colors } = useTheme();
-  const { toast, confirm } = useFeedback();
+  const { toast, confirm, choose } = useFeedback();
   const mayWrite = canManage(user, "inventory");
   const [permission, requestPermission] = useCameraPermissions();
   const [warehouses, setWarehouses] = useState<{ id: string; name: string }[] | null>(null);
@@ -74,6 +75,23 @@ export default function StockCountScreen() {
     lastScan.current = { code: data, at: now };
     Haptics.selectionAsync().catch(() => {});
     touch((prev) => addScan(prev, data));
+  };
+
+  const fix = async (lineCode: string) => {
+    if (!token || busy) return;
+    let items: any[] = [];
+    try {
+      items = searchable((await request<any>(searchPath(lineCode, warehouseId), { method: "GET" }, token))?.items);
+    } catch (e: any) {
+      return toast(e?.message || "Ürünler aranamadı.", "error");
+    }
+    if (!items.length) return toast("Bu koda benzeyen ürün bulunamadı.", "info");
+    const id = await choose<string>({
+      title: "Hangi ürün?",
+      options: items.map((i) => ({ value: String(i.id), label: [i.name, i.sku || i.barcode].filter(Boolean).join(" · ") })),
+    });
+    const item = items.find((i) => String(i.id) === id);
+    if (item) touch((prev) => pickProduct(prev, lineCode, item));
   };
 
   const runPreview = async () => {
@@ -196,7 +214,13 @@ export default function StockCountScreen() {
                   const tone = !r ? colors.textTertiary : r.status === "error" ? colors.error : r.status === "change" ? colors.amber : colors.success;
                   return (
                     <View key={l.code} testID={`count-line-${i}`} style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-                      <View style={{ flex: 1, gap: 2 }}>
+                      <Pressable
+                        testID={`count-fix-${i}`}
+                        disabled={!needsPick(r)}
+                        accessibilityRole={needsPick(r) ? "button" : undefined}
+                        onPress={() => fix(l.code)}
+                        style={{ flex: 1, gap: 2 }}
+                      >
                         <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>
                           {r?.name || l.code}
                         </Text>
@@ -209,7 +233,8 @@ export default function StockCountScreen() {
                                 ? `Beklenen ${r.expected} → sayılan ${r.counted} (${r.diff > 0 ? "+" : ""}${r.diff})`
                                 : `Beklenen ${r.expected} · fark yok`}
                         </Text>
-                      </View>
+                        {needsPick(r) ? <Text style={[type.caption, { color: colors.primary, fontWeight: "600" }]}>Ürün seçmek için dokunun</Text> : null}
+                      </Pressable>
                       <View style={styles.stepper}>
                         <Pressable accessibilityLabel="Azalt" onPress={() => touch((prev) => setCount(prev, l.code, String(Math.max(0, l.counted - 1))))} style={[styles.step, { borderColor: colors.border }]}>
                           <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>−</Text>

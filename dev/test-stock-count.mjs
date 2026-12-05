@@ -71,4 +71,21 @@ t("geç gelen önizleme yok sayılır: liste ya da depo değiştiyse bilet geçe
   g.next();
   assert.equal(g.isCurrent(first), false);
 });
+t("aday seçimi satırı düzeltir: kod ve ürün değişir, miktar korunur, yeniden okutma ürünü düşürmez", () => {
+  const l = m.pickProduct([{ code: "4521524-010", counted: 2 }], "4521524-010", { id: "pL", sku: "4521524-010-L" });
+  assert.deepEqual(l, [{ code: "4521524-010-L", counted: 2, productId: "pL" }]);
+  assert.deepEqual(m.addScan(l, "4521524-010-L"), [{ code: "4521524-010-L", counted: 3, productId: "pL" }]);
+  assert.deepEqual(m.previewBody("w", l).lines, [{ code: "4521524-010-L", counted_quantity: 2, product_id: "pL" }]);
+});
+t("aday zaten listedeyse miktarlar birleşir (ürün iki satır olmaz)", () => {
+  const l = [{ code: "X", counted: 1 }, { code: "4521524-010-XL", counted: 3 }];
+  assert.deepEqual(m.pickProduct(l, "X", { id: "pXL", sku: "4521524-010-XL" }), [{ code: "4521524-010-XL", counted: 4, productId: "pXL" }]);
+});
+t("düzeltilebilir satır: yalnız belirsiz ya da bulunamayan kod", () => {
+  assert.equal(m.needsPick({ status: "error", code: "AMBIGUOUS_CODE" }), true);
+  assert.equal(m.needsPick({ status: "error", code: "PRODUCT_NOT_FOUND" }), true);
+  assert.equal(m.needsPick({ status: "error", code: "ITEM_NOT_TRACKED" }), false);
+  assert.equal(m.needsPick(undefined), false);
+});
+
 console.log(`\n${n} test geçti`);

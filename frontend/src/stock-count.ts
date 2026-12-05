@@ -3,13 +3,13 @@
 // counted_quantity, expected_quantity}]} + Idempotency-Key (zorunlu). Tek satır engelliyse (muhasebe sahipli, Paraşüt aynası, takipsiz,
 // değişmiş) HİÇBİR satır yazılmaz (409); onaya yalnız farkı olan satırlar gönderilir.
 
-export type CountLine = { code: string; counted: number };
+export type CountLine = { code: string; counted: number; productId?: string };
 
 export function addScan(lines: CountLine[], raw: string): CountLine[] {
   const code = String(raw || "").trim();
   if (!code) return lines;
   const hit = lines.find((l) => l.code === code);
-  if (hit) return [{ code, counted: hit.counted + 1 }, ...lines.filter((l) => l.code !== code)];
+  if (hit) return [{ ...hit, counted: hit.counted + 1 }, ...lines.filter((l) => l.code !== code)];
   return [{ code, counted: 1 }, ...lines];
 }
 export function setCount(lines: CountLine[], code: string, text: string): CountLine[] {
@@ -27,8 +27,18 @@ export const removeLine = (lines: CountLine[], code: string) => lines.filter((l)
 
 export const previewBody = (warehouseId: string, lines: CountLine[]) => ({
   warehouse_id: warehouseId,
-  lines: lines.map((l) => ({ code: l.code, counted_quantity: l.counted })),
+  lines: lines.map((l) => ({ code: l.code, counted_quantity: l.counted, ...(l.productId ? { product_id: l.productId } : {}) })),
 });
+
+// Belirsiz ya da bulunamayan satırda kullanıcı adayı seçer; hiçbir zaman kendiliğinden seçilmez.
+export const needsPick = (r: { status?: string; code?: string } | null | undefined) =>
+  r?.status === "error" && (r.code === "AMBIGUOUS_CODE" || r.code === "PRODUCT_NOT_FOUND");
+export function pickProduct(lines: CountLine[], code: string, item: { id: string; sku?: string | null; barcode?: string | null }): CountLine[] {
+  const next = String(item.sku || item.barcode || code).trim();
+  const same = (l: CountLine) => l.code !== code && (l.productId === item.id || l.code === next);
+  const extra = lines.filter(same).reduce((n, l) => n + l.counted, 0);
+  return lines.filter((l) => !same(l)).map((l) => (l.code === code ? { code: next, counted: l.counted + extra, productId: String(item.id) } : l));
+}
 
 type Row = { product_id?: string | null; counted?: number; expected?: number; diff?: number; status?: string };
 const changeRows = (rows: Row[]) => rows.filter((r) => r.status === "change" && r.product_id);
