@@ -267,6 +267,7 @@ export type DashboardStats = {
   low_stock_count: number;
   orders_today: number;
   revenue_today: number;
+  today_channels?: import("./dashboard-channels").TodayChannel[]; // T-0040: bugünün kanal kırılımı
 };
 
 export type SalesChartPoint = { date: string; total: number; count: number };

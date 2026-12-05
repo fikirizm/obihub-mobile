@@ -1,4 +1,5 @@
 import { todoCard } from "../../src/order-status";
+import { channelParts } from "../../src/dashboard-channels";
 import React, { useCallback, useMemo, useState } from "react";
 import { InlineEmpty } from "../../src/components/InlineEmpty";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -118,6 +119,7 @@ export default function DashboardScreen() {
   // Bugün: web paneliyle aynı sunucu değeri (İstanbul günü, sipariş tarihi, iptal/silinen hariç).
   const todayRevenue = Number(data.stats?.revenue_today ?? 0);
   const todayOrders = Number(data.stats?.orders_today ?? 0);
+  const channelLine = channelParts(data.stats?.today_channels).map((p) => `${p.label} ${formatTry(p.revenue)}`).join(" · ");
   // Bugün dahil son 7 ya da 30 gün. Dönem toplamı Raporlar ekranıyla aynı sunucu verisinden gelir.
   const periodReady = Array.isArray(data.daily);
   const points = useMemo(() => (data.daily || []).slice(-Number(range)), [data.daily, range]);
@@ -208,13 +210,14 @@ export default function DashboardScreen() {
               disabled={!canAccess(user, "reports")}
               onPress={() => router.push("/reports")}
               accessibilityRole={canAccess(user, "reports") ? "button" : undefined}
-              accessibilityLabel={`Bugün ${formatTry(todayRevenue)} ciro, ${todayOrders} sipariş${canAccess(user, "reports") ? ". Sipariş Raporu'nu aç" : ""}`}
+              accessibilityLabel={`Bugün ${formatTry(todayRevenue)} ciro, ${todayOrders} satış${channelLine ? `. ${channelLine}` : ""}${canAccess(user, "reports") ? ". Sipariş Raporu'nu aç" : ""}`}
             >
               <AnimatedNumber testID="dash-today-revenue" value={todayRevenue} format={(n) => formatTry(n)} style={[styles.heroValue, tabular]} />
               <View style={styles.todayRow}>
-                <Text testID="dash-today-orders" style={styles.heroSub}>{todayOrders} sipariş</Text>
+                <Text testID="dash-today-orders" style={styles.heroSub}>{todayOrders} satış</Text>
                 {canAccess(user, "reports") ? <Text style={styles.reportLink}>Sipariş Raporu ›</Text> : null}
               </View>
+              {channelLine ? <Text testID="dash-today-channels" style={styles.heroSub}>{channelLine}</Text> : null}
             </PressableScale>
 
             <View
@@ -245,7 +248,7 @@ export default function DashboardScreen() {
               </View>
               <View style={styles.heroDivider} />
               <View style={styles.heroCell}>
-                <Text style={styles.heroCellLabel}>Sipariş</Text>
+                <Text style={styles.heroCellLabel}>Satış</Text>
                 <Text testID="dash-period-orders" style={[styles.heroCellValue, tabular]}>{periodReady ? periodOrders : "—"}</Text>
               </View>
               <View style={styles.heroDivider} />

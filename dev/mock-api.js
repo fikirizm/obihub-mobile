@@ -786,6 +786,7 @@ http
         stale_unshipped: 2,
         shipped_orders: orders.filter((o) => o.status === "shipped").length,
         total_revenue: 184250.4, total_products: 320, low_stock_count: 4, orders_today: 5, revenue_today: 6480.75,
+        today_channels: [{ provider: "pos", orders: 2, revenue: 1800 }, { provider: "trendyol", orders: 2, revenue: 3930.75 }, { provider: "invoice", orders: 1, revenue: 750 }],
       });
     if (path === "/dashboard/sales-chart") {
       const days = Number(url.searchParams.get("days") || 7);
