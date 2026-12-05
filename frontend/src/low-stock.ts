@@ -22,3 +22,15 @@ export function criticalText(critical: CriticalStock | undefined, warehouseNames
   for (const [id, v] of Object.entries(critical?.by_warehouse || {})) if (entered(v)) parts.push(`${warehouseNames[id] || "Depo"} ${v}`);
   return parts.join(" · ") || "tanımlı değil";
 }
+
+// Panel uyarısı: sunucu başlığı "N ürün kritik seviyenin altında · M ürün tükendi"; mobilde iki satır olur.
+export function alertText(a: { type: string; title: string; desc?: string }): { title: string; subtitle?: string } {
+  const [first, ...rest] = a.type === "low_stock" ? a.title.split(" · ") : [a.title];
+  return { title: first, subtitle: rest.length ? rest.join(" · ") : a.desc };
+}
+
+// Sunucu hedefi "/urunler?filter=low|out". Mobilde tükenen süzgeci yok: "out" ürün listesinin tamamını açar.
+export function stockAlertParams(path?: string): { filter?: "low" } | null {
+  if (path === "/stok" || path === "/urunler?filter=low") return { filter: "low" };
+  return path === "/urunler?filter=out" ? {} : null;
+}

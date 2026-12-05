@@ -38,4 +38,15 @@ await t("ekranlarda istemci eşiği kalmadı", () => {
   assert.doesNotMatch(list, /LEGACY_LOW_STOCK|stock <= 5|\/dashboard\/low-stock/);
   assert.doesNotMatch(detail, /stock <= 5/);
 });
+await t("panel uyarısı: düşük ve tükenen iki satır; tek parça varsa açıklama kalır", () => {
+  assert.deepEqual(m.alertText({ type: "low_stock", title: "3 ürün kritik seviyenin altında · 2 ürün tükendi", desc: "A" }), { title: "3 ürün kritik seviyenin altında", subtitle: "2 ürün tükendi" });
+  assert.deepEqual(m.alertText({ type: "low_stock", title: "2 ürün tükendi", desc: "A" }), { title: "2 ürün tükendi", subtitle: "A" });
+  assert.deepEqual(m.alertText({ type: "stale_orders", title: "x · y", desc: "B" }), { title: "x · y", subtitle: "B" });
+});
+await t("uyarı hedefi: sunucunun /urunler yolu ürün listesine gider", () => {
+  assert.deepEqual(m.stockAlertParams("/urunler?filter=low"), { filter: "low" });
+  assert.deepEqual(m.stockAlertParams("/stok"), { filter: "low" });
+  assert.deepEqual(m.stockAlertParams("/urunler?filter=out"), {});
+  assert.equal(m.stockAlertParams("/siparisler"), null);
+});
 console.log(`\n${n} test geçti`);

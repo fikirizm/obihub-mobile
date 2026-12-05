@@ -1,4 +1,5 @@
 import { todoCard } from "../../src/order-status";
+import { alertText, stockAlertParams } from "../../src/low-stock";
 import { channelParts } from "../../src/dashboard-channels";
 import React, { useCallback, useMemo, useState } from "react";
 import { InlineEmpty } from "../../src/components/InlineEmpty";
@@ -62,7 +63,8 @@ function alertTarget(alert: SmartAlert, user: User | null): (() => void) | undef
     const params = alert.type === "stale_unshipped" || alert.type === "stale_orders" ? { filter: "all", stale: "1", open: "" } : { filter: "all", stale: "", open: "" };
     return () => router.push({ pathname: "/(tabs)/orders", params: { ...params, t: String(Date.now()) } });
   }
-  if (path === "/stok" && (canAccess(user, "catalog") || canAccess(user, "inventory"))) return () => router.push({ pathname: "/products", params: { filter: "low" } });
+  const stock = stockAlertParams(path);
+  if (stock && (canAccess(user, "catalog") || canAccess(user, "inventory"))) return () => router.push({ pathname: "/products", params: stock });
   if (path === "/entegrasyon-isleri" && canAccess(user, "catalog")) return () => router.push("/jobs");
   return undefined;
 }
@@ -320,8 +322,7 @@ export default function DashboardScreen() {
                           <AlertIcon size={18} color={isError ? colors.error : colors.warning} />
                         </IconTile>
                       }
-                      title={a.title}
-                      subtitle={a.desc}
+                      {...alertText(a)}
                       chevron={Boolean(go)}
                       onPress={go}
                     />
