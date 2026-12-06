@@ -1193,7 +1193,7 @@ http
     }
     if (req.method === "GET" && path === "/stock/summary") {
       const tot = products.reduce((t, p) => { const r = p.id === "p2" ? 2 : 0; t.products++; t.sellable += p.stock; t.reserved += r; t.on_hand += p.stock + r; return t; }, { products: 0, sellable: 0, reserved: 0, on_hand: 0 });
-      return send(res, 200, { items: [], totals: tot });
+      return send(res, 200, { items: [], totals: { ...tot, out_of_stock: 3, negative_stock: 1, low_stock: 2, level_defined: 5 } });
     }
     if (req.method === "GET" && path === "/stock/movements") {
       const pid = url.searchParams.get("product_id") || "";
@@ -2303,6 +2303,15 @@ http
         send(res, 200, out);
       });
     }
+    // T-0062: aldığı ürünler (sayılar dize; satır toplamı KDV dahil)
+    if ((tm = path.match(/^\/customers\/([^/]+)\/purchased-items$/))) {
+      const items = [
+        { date: "2026-11-02", source_type: "invoice", source_id: "li1", document_no: "OBI2026101", line_index: 0, product_id: "p1", name: "Kahve Fincanı", unit: "Adet", quantity: "4", unit_price: "250.00", line_total: "1200.00", currency: "TRY" },
+        { date: "2026-10-12", source_type: "pos_sale", source_id: "rcp1", document_no: "POS-101", line_index: 0, product_id: "p1", name: "Kahve Fincanı", unit: "Adet", quantity: "2", unit_price: "250.00", line_total: "600.00", currency: "TRY" },
+        { date: "2026-10-12", source_type: "pos_sale", source_id: "rcp1", document_no: "POS-101", line_index: 1, product_id: null, name: "Hediye paketi", unit: "", quantity: "1", unit_price: "35.00", line_total: "35.00", currency: "TRY" },
+      ];
+      return send(res, 200, { customer: { id: tm[1] }, total: 3, page: 1, per_page: 50, truncated: false, items, summary: [{ product_id: "p1", name: "Kahve Fincanı", currency: "TRY", quantity: "6", total: "1800.00", line_count: 2, last_date: "2026-11-02" }, { product_id: null, name: "Hediye paketi", currency: "TRY", quantity: "1", total: "35.00", line_count: 1, last_date: "2026-10-12" }] });
+    }
     const partyMatch = path.match(/^\/customers\/([^/]+)\/(ledger|payments)$/);
     if (partyMatch) {
       const party = parties.find((p) => p.id === partyMatch[1]);
@@ -2319,7 +2328,7 @@ http
             return { id: "tr-" + t.id, date: t.date, kind: "adjustment", description: out ? `Virman: ${t.target_name} carisine` : `Virman: ${t.source_name} carisinden`, reference: t.note,
               credit: out ? Number(t.amount) : undefined, debit: out ? undefined : Number(t.amount), currency: "TRY", reversed: t.voided, transfer: { ...t, direction: out ? "out" : "in" }, actions: t.voided ? { edit: false, void: false } : { edit: true, void: true } };
           }),
-          { id: "l1", date: "2026-11-02", description: "Satış faturası OBI2026101", debit: 6200, balance: 6200, currency: "TRY", reversed: false },
+          { id: "l1", date: "2026-11-02", description: "Satış faturası OBI2026101", debit: 6200, balance: 6200, currency: "TRY", reversed: false, source_type: "invoice", source_id: "li1" },
           { id: "l2", date: "2026-10-30", description: "Satış faturası OBI2026099", debit: 900, balance: 0, currency: "TRY", reversed: true },
           ...Array.from({ length: 127 }, (_, i) => ({ id: "old" + i, date: "2026-0" + (1 + (i % 9)) + "-15", description: "Satış faturası ESK" + (1000 + i), debit: 100, balance: 0, currency: "TRY" })),
         ];

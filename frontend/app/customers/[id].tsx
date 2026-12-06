@@ -25,7 +25,7 @@ import { useClassNames } from "../../src/classification-store";
 import { hasClass } from "../../src/classification";
 import { ON_HERO } from "../../src/ui/HeroCard";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
-import { Chip } from "../../src/ui/Chip";
+import { Chip, ChipRow } from "../../src/ui/Chip";
 import { AlertIcon, ArrowRightIcon, DownloadIcon, InboxIcon, ReceiptIcon, RefreshIcon, WalletIcon } from "../../src/components/Icons";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Skeleton } from "../../src/components/Skeleton";
@@ -461,9 +461,9 @@ export default function CustomerDetailScreen() {
             action={ledgerTotal > rows.length && rows.length > 0 ? <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${rows.length} / ${ledgerTotal}`}</Text> : undefined}
           />
           {!loading && !error && cancelledCount(rows) > 0 ? (
-            <View style={styles.classRow}>
+            <ChipRow>
               <Chip testID="ledger-show-cancelled" label={showCancelled ? "İptalleri gizle" : `İptalleri göster (${cancelledCount(rows)})`} selected={showCancelled} onPress={() => setShowCancelled((v) => !v)} />
-            </View>
+            </ChipRow>
           ) : null}
           {loading ? (
             <Card style={styles.block}>

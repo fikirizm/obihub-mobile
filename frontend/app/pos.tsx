@@ -95,7 +95,7 @@ export default function PosScreen() {
   const term = useDebounce(search.trim(), 300);
   const [results, setResults] = useState<PosProduct[]>([]);
   const [searching, setSearching] = useState(false);
-  // T-0070: boş aramada sunucu Kasa dizilişinin ilk satırları (çok satanlar).
+  // T-0070: boş aramada sunucu Kasa dizilişinin ilk satırları (favori/çok satan önde; başlık "Hızlı seçim": sıra sunucudan, çok satan garanti edilmez).
   const [quick, setQuick] = useState<PosProduct[]>([]);
   const [discountText, setDiscountText] = useState("");
   const [stage, setStage] = useState<"cart" | "pay" | "done">("cart");
@@ -518,7 +518,7 @@ export default function PosScreen() {
                 </Card>
               ) : quick.length ? (
                 <>
-                  <SectionTitle title="Çok satanlar" />
+                  <SectionTitle title="Hızlı seçim" />
                   <View testID="pos-quick"><Card style={styles.block}>{quick.map((p, i) => renderProduct(p, i))}</Card></View>
                 </>
               ) : null}
