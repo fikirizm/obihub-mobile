@@ -399,6 +399,11 @@ export type PartyLedgerRow = {
   // 13 Kas 2026 K9: virman satırı (kind "adjustment"); düzenle/sil actions'a göre.
   transfer?: import("./api-finans").CustomerTransfer | null;
   kind?: string;
+  // T-0060: iptal/ters kayıt ve kaynak belge (satırdan belgeye).
+  cancelled?: boolean;
+  reverses_entry_id?: string | null;
+  source_type?: string | null;
+  source_id?: string | null;
 };
 
 export type LocalInvoice = {

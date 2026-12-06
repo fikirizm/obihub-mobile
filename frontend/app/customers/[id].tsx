@@ -24,10 +24,12 @@ import { useClassNames } from "../../src/classification-store";
 import { hasClass } from "../../src/classification";
 import { ON_HERO } from "../../src/ui/HeroCard";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { Chip } from "../../src/ui/Chip";
 import { AlertIcon, ArrowRightIcon, DownloadIcon, InboxIcon, ReceiptIcon, RefreshIcon, WalletIcon } from "../../src/components/Icons";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Skeleton } from "../../src/components/Skeleton";
 import type { PartyLedgerRow } from "../../src/types";
+import { cancelledCount, isCancelledRow, sourceTarget, visibleLedger } from "../../src/ledger-view";
 
 // Cari adından en fazla iki harflik baş harf üretir (avatar için).
 function initialsOf(name: string): string {
@@ -87,6 +89,7 @@ export default function CustomerDetailScreen() {
     }, [canEditParty, token, id])
   );
   const [rows, setRows] = useState<PartyLedgerRow[]>([]);
+  const [showCancelled, setShowCancelled] = useState(false);
   // Aşama 4 P3: ekstre sayfalı gelir (100'er satır, en yeni önce).
   const [ledgerTotal, setLedgerTotal] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -267,6 +270,7 @@ export default function CustomerDetailScreen() {
   };
 
   const hasMore = rows.length < ledgerTotal;
+  const shown = visibleLedger(rows, showCancelled);
   const loadMore = async () => {
     if (!token || loadingMore || !hasMore) return;
     setLoadingMore(true);
@@ -455,6 +459,11 @@ export default function CustomerDetailScreen() {
             title="Hareketler"
             action={ledgerTotal > rows.length && rows.length > 0 ? <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${rows.length} / ${ledgerTotal}`}</Text> : undefined}
           />
+          {!loading && !error && cancelledCount(rows) > 0 ? (
+            <View style={styles.classRow}>
+              <Chip testID="ledger-show-cancelled" label={showCancelled ? "İptalleri gizle" : `İptalleri göster (${cancelledCount(rows)})`} selected={showCancelled} onPress={() => setShowCancelled((v) => !v)} />
+            </View>
+          ) : null}
           {loading ? (
             <Card style={styles.block}>
               {[0, 1, 2, 3].map((i) => (
@@ -488,7 +497,7 @@ export default function CustomerDetailScreen() {
             </Card>
           ) : (
             <Card style={styles.block}>
-              {rows.map((r, i) => {
+              {shown.map((r, i) => {
                 const debit = Number(r.debit || 0);
                 const credit = Number(r.credit || 0);
                 const isCredit = credit > 0;
@@ -496,6 +505,7 @@ export default function CustomerDetailScreen() {
                 // 15 Kas 2026 ödeme silme: borç ödemesi satırı okuma modeli ekstresinde de gelir; düğme yalnız sunucunun actions'ına göre.
                 const acts = mayCollect || mayVoidAny ? ledgerRowActions(r) : null;
                 const tActs = mayCollect && !acts ? transferRowActions(r) : null;
+                const src = sourceTarget(r);
                 return (
                   <View key={r.id || i}>
                   <ListRow
@@ -506,7 +516,7 @@ export default function CustomerDetailScreen() {
                       </IconTile>
                     }
                     title={r.description || r.reference || "Hareket"}
-                    subtitle={r.reversed ? `${formatDate(r.date)} · iptal edildi` : formatDate(r.date)}
+                    subtitle={isCancelledRow(r) ? `${formatDate(r.date)} · iptal edildi` : formatDate(r.date)}
                     meta={r.balance != null ? `Bakiye ${formatMoney(r.balance, rowCur)}` : undefined}
                     trailing={
                       <Text style={[type.bodyStrong, tabular, { color: isCredit ? colors.success : colors.textPrimary }]}>
@@ -514,6 +524,11 @@ export default function CustomerDetailScreen() {
                       </Text>
                     }
                   />
+                  {src ? (
+                    <Pressable testID={`ledger-source-${r.id}`} onPress={() => router.push({ pathname: src.pathname as any, params: src.params })} hitSlop={6} accessibilityRole="link" style={styles.srcLink}>
+                      <Text style={[type.caption, { color: colors.primary, fontWeight: "600" }]}>{src.label}</Text>
+                    </Pressable>
+                  ) : null}
                   {acts ? (
                     <View style={styles.rowActs}>
                       {acts.edit ? (
@@ -560,6 +575,7 @@ export default function CustomerDetailScreen() {
 
 const styles = StyleSheet.create({
   classRow: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
+  srcLink: { alignSelf: "flex-start", paddingHorizontal: spacing.md, paddingBottom: spacing.sm, marginTop: -spacing.xs },
   rowActs: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.sm, marginTop: -spacing.xs },
   manageRow: { flexDirection: "row", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.md },
   wrap: { flex: 1 },

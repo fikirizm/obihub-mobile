@@ -261,6 +261,10 @@ export async function getPartyLedgerCompat(
         balance: decimalOf(x?.balance_after) ?? undefined,
         // 15 Kas 2026 ödeme silme: borç ödemesi satırında collection (type payable, path, confirm_text) + actions.void.
         reversed: x?.reversed === true,
+        kind: typeof x?.kind === "string" ? x.kind : undefined,
+        reverses_entry_id: x?.reverses_entry_id ?? null,
+        source_type: x?.source_type ?? null,
+        source_id: x?.source_id ?? null,
         collection: x?.collection && typeof x.collection === "object" ? x.collection : null,
         actions: x?.actions && typeof x.actions === "object" ? x.actions : null,
       } as PartyLedgerRow;
