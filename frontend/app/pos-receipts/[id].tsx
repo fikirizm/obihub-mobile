@@ -1,7 +1,7 @@
 // Faz A (M2a): Satış fişi detayı — GET /pos/receipts/{id} (404 "Satış fişi bulunamadı."). Web: pages/POSReceiptsPage.jsx.
 // M3a/M3b: fiş silme (DELETE, açık onay, pending → yeniden denenebilir) ve faturaya dönüştürme (POST …/invoice → taslak fatura).
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canSell } from "../../src/auth/permissions";
@@ -29,7 +29,7 @@ export default function PosReceiptScreen() {
   const id = String(useLocalSearchParams<{ id: string }>().id || "");
   const { token, user } = useAuth();
   const { colors } = useTheme();
-  const { toast, confirm } = useFeedback();
+  const { toast, confirm, choose } = useFeedback();
   const [raw, setRaw] = useState<any>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"" | "convert" | "delete">("");
@@ -95,6 +95,12 @@ export default function PosReceiptScreen() {
     }
   };
 
+  // T-0070: silme birincil işlem değil; başlıktaki ⋯ menüsünde (web ile aynı). Onay penceresi korunur.
+  const openMenu = async () => {
+    const pick = await choose({ title: "Satış fişi", options: [{ value: "delete", label: "Satış fişini sil" }] });
+    if (pick === "delete") remove();
+  };
+
   if (error || !raw)
     return (
       <View style={[styles.wrap, { backgroundColor: colors.background }]}>
@@ -107,7 +113,17 @@ export default function PosReceiptScreen() {
   const value = (t: string, c = colors.textPrimary) => <Text style={[type.callout, tabular, { color: c }]}>{t}</Text>;
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="pos-receipt-detail">
-      <StackHeader title={d.number} subtitle="Satış fişi" />
+      <StackHeader
+        title={d.number}
+        subtitle="Satış fişi"
+        right={
+          canSell(user) && acts.remove ? (
+            <Pressable testID="pos-receipt-menu" onPress={openMenu} disabled={!!busy} hitSlop={10} accessibilityRole="button" accessibilityLabel="Diğer işlemler" style={{ paddingHorizontal: spacing.sm }}>
+              <Text style={[type.title3, { color: colors.textPrimary }]}>⋯</Text>
+            </Pressable>
+          ) : undefined
+        }
+      />
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.huge, gap: spacing.xs }}>
         <View style={[styles.block, styles.badges]}>
           <StatusBadge label={d.status} kind={d.status === "Tamamlandı" ? "success" : d.status === "İşlem tamamlanıyor" ? "info" : "warning"} size="sm" />
@@ -159,7 +175,6 @@ export default function PosReceiptScreen() {
           <View style={[styles.block, { gap: spacing.xs, marginTop: spacing.md }]}>
             {acts.convert ? <Button testID="pos-receipt-convert" label={acts.convert} busy={busy === "convert"} disabled={!!busy} onPress={convert} /> : null}
             {acts.removeNote ? <Text style={[type.caption, { color: colors.textTertiary }]}>{acts.removeNote}</Text> : null}
-            {acts.remove ? <Button testID="pos-receipt-delete" variant="ghost" label="Satış fişini sil" busy={busy === "delete"} disabled={!!busy} onPress={remove} /> : null}
           </View>
         ) : null}
       </ScrollView>

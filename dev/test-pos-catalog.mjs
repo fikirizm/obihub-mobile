@@ -51,7 +51,9 @@ t("satılamaz: izlenen ve satılabilir ≤ 0", () => {
 });
 t("katalog sorgusu: q, for=sale, limit (en çok 50)", () => {
   assert.equal(pc.catalogPath("kupa a", 20), "/catalog/items?q=kupa+a&for=sale&limit=20");
-  assert.equal(pc.catalogPath("", 500), "/catalog/items?for=sale&limit=50");
+  // T-0070: boş aramada sunucu Kasa dizilişi (favori > çok satan > diğerleri > ₺0/tükenmiş); arama sunucu sıralamasında kalır.
+  assert.equal(pc.catalogPath("", 500), "/catalog/items?for=sale&order=pos&limit=50");
+  assert.equal(pc.catalogPath("  ", 20), "/catalog/items?for=sale&order=pos&limit=20");
 });
 t("barkod tam eşleşme: barkod / EAN / SKU, büyük-küçük harf duyarsız", () => {
   const list = [pc.posProductFromItem(item()), pc.posProductFromItem(item({ id: "p2", barcode: "", ean: "4006", sku: "ab-1" }))];
@@ -80,4 +82,12 @@ t("posErrorAction: kodlu 409'lar kesin ret; kodsuz eski 409 'rezerve'/'silinmiş
   assert.equal(pm.posErrorAction({ status: 409, message: "Stok işlemi sürüyor" }), "retry-same");
 });
 
+t("T-0070: ₺0 ürün uyarısı", () => {
+  assert.equal(pc.isZeroPrice({ price: 0 }), true);
+  assert.equal(pc.isZeroPrice({ price: 12.5 }), false);
+  assert.equal(pc.ZERO_PRICE_LABEL, "Fiyat girilmemiş");
+  assert.deepEqual(pc.zeroPriceNames([{ product: { name: "A", price: 0 } }, { product: { name: "B", price: 5 } }, { product: { name: "C", price: 0 } }]), ["A", "C"]);
+  assert.equal(pc.zeroPriceConfirmText(["A"]), "A için fiyat girilmemiş (₺0). Yine de satılsın mı?");
+  assert.equal(pc.zeroPriceConfirmText(["A", "C"]), "2 üründe fiyat girilmemiş (₺0): A, C. Yine de satılsın mı?");
+});
 console.log(`${n} test geçti`);

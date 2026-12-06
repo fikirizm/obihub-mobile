@@ -26,6 +26,8 @@ export function catalogPath(q: string, limit = 20) {
   const term = String(q || "").trim();
   if (term) qs.set("q", term);
   qs.set("for", "sale");
+  // T-0070: boş aramada sunucu Kasa dizilişi (favori > son 30 gün çok satan > diğerleri > ₺0/tükenmiş en sonda); arama sunucu sıralamasında kalır.
+  if (!term) qs.set("order", "pos");
   qs.set("limit", String(Math.min(Math.max(1, Math.trunc(limit) || 20), POS_CATALOG_MAX)));
   return `/catalog/items?${qs.toString()}`;
 }
@@ -87,3 +89,10 @@ export function posSaleErrorText(e: Err, cart: { product: { id: string; name: st
   }
   return `Satış kaydedilemedi: ${base}`;
 }
+
+// T-0070: fiyatı girilmemiş (₺0) ürün sessizce satılmaz; kartta etiket, eklenince uyarı, satışta onay.
+export const ZERO_PRICE_LABEL = "Fiyat girilmemiş";
+export const isZeroPrice = (p: { price: number }) => !(p.price > 0);
+export const zeroPriceNames = (lines: { product: { name: string; price: number } }[]) => lines.filter((l) => isZeroPrice(l.product)).map((l) => l.product.name);
+export const zeroPriceConfirmText = (names: string[]) =>
+  names.length === 1 ? `${names[0]} için fiyat girilmemiş (₺0). Yine de satılsın mı?` : `${names.length} üründe fiyat girilmemiş (₺0): ${names.join(", ")}. Yine de satılsın mı?`;

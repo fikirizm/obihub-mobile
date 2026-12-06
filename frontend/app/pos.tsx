@@ -14,6 +14,7 @@ import { canSell } from "../src/auth/permissions";
 import { getParties, newIdempotencyKey, request } from "../src/api";
 import { CREATE_HINT, createBody, createdParty, createdText, createErrorText, createLabel, existingText, PROBE_FAILED_TEXT, probePath, quickOption, resolveProbe, SEARCH_FAILED_TEXT, SUGGEST_HINT, suggestLabel } from "../src/pos-quick-customer";
 import { getUiCapabilities } from "../src/api-gider";
+import { isZeroPrice, zeroPriceConfirmText, zeroPriceNames, ZERO_PRICE_LABEL } from "../src/pos-catalog";
 import { cartTotals, cashPostingText, createPosSale, findByBarcode, getPosPaymentSettings, posPayload, rememberPosCardAccount, searchPosProducts, splitCents, toCents, type CartLine, type PaymentType, type PosProduct, type PosSale } from "../src/api-pos";
 import { accountLabel, FIRST_USE_TEXT, keepSelection, NONE_TEXT, pickerMode, REMEMBER_FAILED, rememberBody, rememberDefault, reloadsSettings, WEB_PAYMENT_WARNING, type CardAccount } from "../src/pos-card";
 import { nextPosKey, openAccountBlock, posErrorAction } from "../src/pos-money";
@@ -94,6 +95,8 @@ export default function PosScreen() {
   const term = useDebounce(search.trim(), 300);
   const [results, setResults] = useState<PosProduct[]>([]);
   const [searching, setSearching] = useState(false);
+  // T-0070: boş aramada sunucu Kasa dizilişinin ilk satırları (çok satanlar).
+  const [quick, setQuick] = useState<PosProduct[]>([]);
   const [discountText, setDiscountText] = useState("");
   const [stage, setStage] = useState<"cart" | "pay" | "done">("cart");
   const [payment, setPayment] = useState<PaymentType>("nakit");
@@ -236,19 +239,28 @@ export default function PosScreen() {
 
   const discount = discountText.trim() ? parseAmount(discountText, true) : 0;
   const totals = useMemo(() => cartTotals(cart, discount || 0), [cart, discount]);
+  useEffect(() => {
+    if (!token) return;
+    let live = true;
+    searchPosProducts(token, "", 8).then((r) => live && setQuick(r)).catch(() => live && setQuick([]));
+    return () => {
+      live = false;
+    };
+  }, [token]);
   const locked = uncertain || busy;
 
   const addProduct = useCallback(
     (p: PosProduct) => {
       if (locked) return;
       haptic.success();
+      if (isZeroPrice(p)) toast(`${p.name}: ${ZERO_PRICE_LABEL} (₺0).`, "error");
       setCart((prev) => {
         const i = prev.findIndex((l) => l.product.id === p.id);
         if (i >= 0) return prev.map((l, j) => (j === i ? { ...l, quantity: l.quantity + 1 } : l));
         return [{ product: p, quantity: 1 }, ...prev];
       });
     },
-    [locked]
+    [locked, toast]
   );
 
   const onCode = useCallback(
@@ -297,6 +309,32 @@ export default function PosScreen() {
   const cardMode = pickerMode(cardAccounts, cardConfigured);
   const pickedCard = cardAccounts.find((a) => a.id === cardAccountId);
 
+  const renderProduct = (p: PosProduct, i: number) => (
+                      <PressableScale
+                        key={p.id}
+                        testID={`pos-result-${p.id}`}
+                        onPress={() => {
+                          addProduct(p);
+                          setSearch("");
+                        }}
+                        style={[styles.result, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+                      >
+                        <View style={[styles.thumb, { backgroundColor: colors.primarySoft }]}>
+                          {p.imageUrl ? <ExpoImage source={{ uri: p.imageUrl }} style={styles.thumbImg} contentFit="cover" /> : <PackageIcon size={18} color={colors.primary} />}
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>
+                            {p.name}
+                          </Text>
+                          <Text style={[type.caption, tabular, { color: soldOut(p) ? colors.error : p.reserved > 0 ? colors.amber : colors.textTertiary }]} numberOfLines={2}>
+                            {[p.barcode || p.sku, stockText(p)].filter(Boolean).join(" · ")}
+                          </Text>
+                        </View>
+                        <Text style={[type.callout, tabular, { color: isZeroPrice(p) ? colors.amber : colors.textPrimary, fontWeight: "700" }]}>{isZeroPrice(p) ? ZERO_PRICE_LABEL : formatTry(p.price)}</Text>
+                        <PlusIcon size={18} color={colors.primary} />
+                      </PressableScale>
+  );
+
   const charge = async () => {
     if (!token || sending.current || !cart.length) return;
     if (discount === null) return setError("İndirim tutarı geçersiz: en çok 2 ondalık, ör. 12,50.");
@@ -309,6 +347,9 @@ export default function PosScreen() {
     }
     if (usesCard && !cardAccountId) return setError(cardAccounts.length ? "Kart ödemesinin yazılacağı hesabı seçin." : NONE_TEXT);
     if (payment === "acik_hesap" && !customer) return setError("Açık hesap için satışın yazılacağı cariyi seçin.");
+    // T-0070: fiyatı girilmemiş (₺0) ürün varsa satış onayla yapılır.
+    const free = zeroPriceNames(cart);
+    if (free.length && !(await confirm({ title: "Fiyatsız ürün var", message: zeroPriceConfirmText(free), confirmLabel: "Yine de sat" }))) return;
     setError("");
     sending.current = true;
     setBusy(true);
@@ -470,35 +511,16 @@ export default function PosScreen() {
                   {searching ? (
                     <ActivityIndicator color={colors.primary} style={{ margin: spacing.md }} />
                   ) : results.length ? (
-                    results.map((p, i) => (
-                      <PressableScale
-                        key={p.id}
-                        testID={`pos-result-${p.id}`}
-                        onPress={() => {
-                          addProduct(p);
-                          setSearch("");
-                        }}
-                        style={[styles.result, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
-                      >
-                        <View style={[styles.thumb, { backgroundColor: colors.primarySoft }]}>
-                          {p.imageUrl ? <ExpoImage source={{ uri: p.imageUrl }} style={styles.thumbImg} contentFit="cover" /> : <PackageIcon size={18} color={colors.primary} />}
-                        </View>
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>
-                            {p.name}
-                          </Text>
-                          <Text style={[type.caption, tabular, { color: soldOut(p) ? colors.error : p.reserved > 0 ? colors.amber : colors.textTertiary }]} numberOfLines={2}>
-                            {[p.barcode || p.sku, stockText(p)].filter(Boolean).join(" · ")}
-                          </Text>
-                        </View>
-                        <Text style={[type.callout, tabular, { color: colors.textPrimary, fontWeight: "700" }]}>{formatTry(p.price)}</Text>
-                        <PlusIcon size={18} color={colors.primary} />
-                      </PressableScale>
-                    ))
+                    results.map((p, i) => renderProduct(p, i))
                   ) : (
                     <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Eşleşen ürün yok.</Text>
                   )}
                 </Card>
+              ) : quick.length ? (
+                <>
+                  <SectionTitle title="Çok satanlar" />
+                  <View testID="pos-quick"><Card style={styles.block}>{quick.map((p, i) => renderProduct(p, i))}</Card></View>
+                </>
               ) : null}
             </>
           ) : null}
@@ -524,7 +546,7 @@ export default function PosScreen() {
                   </View>
                   <View style={styles.lineTop}>
                     <Text style={[type.caption, tabular, { color: reservedIds.includes(l.product.id) ? colors.amber : colors.textTertiary, flex: 1 }]} testID={reservedIds.includes(l.product.id) ? `pos-reserved-${l.product.id}` : undefined}>
-                      {reservedIds.includes(l.product.id) ? `Web sepetinde rezerve · ${stockText(l.product) || "satılamaz"}` : `${formatTry(l.product.price)} · KDV %${l.product.vatRate}`}
+                      {reservedIds.includes(l.product.id) ? `Web sepetinde rezerve · ${stockText(l.product) || "satılamaz"}` : isZeroPrice(l.product) ? `${ZERO_PRICE_LABEL} (₺0) · KDV %${l.product.vatRate}` : `${formatTry(l.product.price)} · KDV %${l.product.vatRate}`}
                     </Text>
                     <View style={[styles.stepper, { borderColor: colors.border }]}>
                       <PressableScale testID={`pos-minus-${l.product.id}`} disabled={locked || stage !== "cart"} onPress={() => setQty(l.product.id, l.quantity - 1)} style={styles.stepBtn} hitSlop={4} accessibilityRole="button" accessibilityLabel={l.quantity === 1 ? `${l.product.name} sepetten çıkar` : `${l.product.name} adedini azalt`}>
