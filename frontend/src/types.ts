@@ -328,7 +328,7 @@ export type FinanceOverview = {
   // TL dışında para biriminde alacak/borç var mı.
   multiCurrency?: boolean;
   today?: string;
-  upcoming: { kind: "receivable" | "payable"; date?: string | null; amount: number; currency?: string; title?: string; reference?: string }[];
+  upcoming: { kind: "receivable" | "payable"; date?: string | null; amount: number; currency?: string; title?: string; reference?: string; source_type?: string | null; source_id?: string | null; party_id?: string | null; customer_id?: string | null }[];
 };
 
 export type CashAccount = {

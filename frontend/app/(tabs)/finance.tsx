@@ -1,3 +1,4 @@
+import { upcomingSubtitle } from "../../src/finance-upcoming";
 import { CashWarnings } from "../../src/components/CashWarnings";
 import React, { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -170,7 +171,7 @@ export default function FinanceScreen() {
                         key={`${u.reference || u.title}-${i}`}
                         divider={i > 0}
                         title={u.title || (u.kind === "receivable" ? "Alacak" : "Borç")}
-                        subtitle={`${u.kind === "receivable" ? "Alacak" : "Borç"} · ${u.date ? formatDate(u.date) : "Vadesiz"}${overdue ? " · vadesi geçti" : ""}`}
+                        subtitle={upcomingSubtitle(u, u.date ? formatDate(u.date) : "", overdue)}
                         trailing={
                           <Text style={[type.bodyStrong, tabular, { color: overdue ? colors.error : colors.textPrimary }]}>
                             {formatMoney(u.amount, u.currency)}
