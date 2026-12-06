@@ -14,6 +14,8 @@ export function Sparkline({
   width = 240,
   height = 64,
   color: colorProp,
+  lineColor,
+  labelColor,
   fillOpacity = 0.18,
   showDots = false,
   showAxis = false,
@@ -23,6 +25,9 @@ export function Sparkline({
   width?: number;
   height?: number;
   color?: string;
+  // Çizgi ve eksen yazısı için ayrı renk (imza yüzeyinde çizgi beyaz, dolgu turkuaz).
+  lineColor?: string;
+  labelColor?: string;
   fillOpacity?: number;
   showDots?: boolean;
   showAxis?: boolean;
@@ -66,18 +71,18 @@ export function Sparkline({
         </LinearGradient>
       </Defs>
       <Path d={area} fill="url(#sparkfill)" />
-      <Path d={line} stroke={color} strokeWidth={2.2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+      <Path d={line} stroke={lineColor ?? color} strokeWidth={2.2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
       {showDots
         ? dots.map((p, i) => (
-            <Circle key={i} cx={p.x} cy={p.y} r={2.4} fill={color} />
+            <Circle key={i} cx={p.x} cy={p.y} r={2.4} fill={lineColor ?? color} />
           ))
         : null}
       {showAxis && line ? (
         <>
-          <SvgText x={width - 2} y={padY + AXIS_FONT - 2} fill={color} fontSize={AXIS_FONT} fontWeight="700" textAnchor="end" opacity={0.75}>
+          <SvgText x={width - 2} y={padY + AXIS_FONT - 2} fill={labelColor ?? color} fontSize={AXIS_FONT} fontWeight="700" textAnchor="end" opacity={0.75}>
             {axisFormatter ? axisFormatter(maxVal) : maxVal >= 1000 ? `${(maxVal / 1000).toFixed(0)}k` : String(Math.round(maxVal))}
           </SvgText>
-          <SvgText x={width - 2} y={height - 2} fill={color} fontSize={AXIS_FONT} fontWeight="700" textAnchor="end" opacity={0.55}>
+          <SvgText x={width - 2} y={height - 2} fill={labelColor ?? color} fontSize={AXIS_FONT} fontWeight="700" textAnchor="end" opacity={0.55}>
             {axisFormatter ? axisFormatter(minVal) : minVal >= 1000 ? `${(minVal / 1000).toFixed(0)}k` : String(Math.round(minVal))}
           </SvgText>
         </>

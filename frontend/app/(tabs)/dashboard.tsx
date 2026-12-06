@@ -1,5 +1,6 @@
 import { todoCard } from "../../src/order-status";
 import { alertText, stockAlertParams } from "../../src/low-stock";
+import { greeting } from "../../src/greeting";
 import { channelParts } from "../../src/dashboard-channels";
 import React, { useCallback, useMemo, useState } from "react";
 import { InlineEmpty } from "../../src/components/InlineEmpty";
@@ -156,7 +157,7 @@ export default function DashboardScreen() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="dashboard-screen">
-      <TabHeader title="Panel" eyebrow={todayLabel} />
+      <TabHeader title={greeting(new Date().getHours(), user?.full_name)} eyebrow={todayLabel} company={user?.company_name} />
       <NetworkErrorBanner visible={offline && failed} offline />
       {loading ? (
         <ScrollView contentContainerStyle={{ paddingTop: spacing.sm }}>
@@ -175,14 +176,12 @@ export default function DashboardScreen() {
           contentContainerStyle={{ paddingBottom: spacing.xxl }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor={colors.primary} />}
         >
-          {canSell(user) ? (
-            <SafeAnimatedView entering={FadeInDown.duration(380)}>
-              <QuickSaleCard />
-            </SafeAnimatedView>
-          ) : null}
+          <SafeAnimatedView entering={FadeInDown.duration(380)}>
+            <ObiCard />
+          </SafeAnimatedView>
           {/* Ciro kartı: bugün, dönem cirosu ve günlük grafik */}
           <SafeAnimatedView entering={FadeInDown.duration(420)}>
-          <HeroCard tone="blue" style={{ marginTop: spacing.xs }}>
+          <HeroCard style={{ marginTop: spacing.md }}>
             <View style={styles.heroTop}>
               <View style={styles.liveChip}>
                 <View style={styles.liveDot} />
@@ -234,7 +233,9 @@ export default function DashboardScreen() {
                   data={chartValues.length > 1 ? chartValues : [0, 0]}
                   width={chartWidth}
                   height={64}
-                  color={colors.heroAccent}
+                  color={colors.accentGlow}
+                  lineColor={ON_HERO.text}
+                  labelColor={ON_HERO.soft}
                   fillOpacity={0.35}
                   showAxis
                   axisFormatter={(n) => compactTry(n)}
@@ -264,6 +265,11 @@ export default function DashboardScreen() {
             </View>
           </HeroCard>
           </SafeAnimatedView>
+          {canSell(user) ? (
+            <SafeAnimatedView entering={FadeInDown.duration(380)}>
+              <QuickSaleCard />
+            </SafeAnimatedView>
+          ) : null}
 
           {/* Bekleyen ve kargodaki siparişler */}
           <SafeAnimatedView entering={FadeInDown.delay(80).duration(420)} style={styles.kpiRow}>
@@ -361,11 +367,6 @@ export default function DashboardScreen() {
               </View>
             </SafeAnimatedView>
           ) : null}
-
-          {/* Kullanıcı kararı 29 Kas: "Obi'ye Sor" Panel kartı (destek modülü kapalıysa kendini gizler). */}
-          <SafeAnimatedView entering={FadeInDown.delay(230).duration(420)}>
-            <ObiCard />
-          </SafeAnimatedView>
 
           {/* Son siparişler */}
           <SafeAnimatedView entering={FadeInDown.delay(260).duration(420)}>

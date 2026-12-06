@@ -34,7 +34,7 @@ export function Button({
   const { colors } = useTheme();
   const bg =
     variant === "primary" ? colors.primary : variant === "destructive" ? DESTRUCTIVE_BG : variant === "secondary" ? colors.surface : "transparent";
-  const fg = variant === "primary" || variant === "destructive" ? "#FFFFFF" : variant === "ghost" ? colors.primary : colors.textPrimary;
+  const fg = variant === "destructive" ? "#FFFFFF" : variant === "primary" ? colors.onPrimary : variant === "ghost" ? colors.primary : colors.textPrimary;
   return (
     <PressableScale
       testID={testID}

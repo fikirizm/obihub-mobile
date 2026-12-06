@@ -65,6 +65,12 @@ export const ArrowRightIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2 }
   </Svg>
 );
 
+export const ArrowUpIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2.2 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M12 19V5m0 0-6 6m6-6 6 6" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
 export const ArrowLeftIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M19 12H5m5-5-5 5 5 5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />

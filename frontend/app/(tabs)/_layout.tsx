@@ -18,13 +18,14 @@ const MARK = require("../../assets/obihub/obihub-mark.png");
 // Kullanıcı kararı (13 Kas 2026): Mağaza · Sipariş · [ObiHub rozeti = Panel] · Finans · Menü (src/tab-layout.ts).
 // Rozet sıradan bir sekme değil, imza öğesi: marka gradyanlı daire, beyaz ObiHub işareti, çubukta yumuşak oyuk, altında marka ışığı.
 const SIDE_TABS: Record<Exclude<TabName, "dashboard">, { Icon: typeof HomeIcon; accent: (c: Palette) => string }> = {
-  integrations: { Icon: PlugIcon, accent: (c) => c.info },
-  orders: { Icon: BagIcon, accent: (c) => c.amber },
-  finance: { Icon: WalletIcon, accent: (c) => c.emerald },
-  menu: { Icon: MenuIcon, accent: (c) => c.violet },
+  integrations: { Icon: PlugIcon, accent: (c) => c.primary },
+  orders: { Icon: BagIcon, accent: (c) => c.primary },
+  finance: { Icon: WalletIcon, accent: (c) => c.primary },
+  menu: { Icon: MenuIcon, accent: (c) => c.primary },
 };
 // Marka gradyanı (lacivert → mavi → camgöbeği → yeşil), logodaki renklerle.
-const BRAND = ["#1E3A8A", "#2563EB", "#0EA5B7", "#22C55E"];
+// Rozet: logodaki lacivert → turkuaz → yeşil (prototip: #1f4e97 → #02aaac → #2fb089).
+const BRAND = ["#1F4E97", "#1F4E97", "#02AAAC", "#2FB089"];
 const BADGE = CENTER_BADGE.size; // rozet çapı
 const BAR_H = CENTER_BADGE.barH; // çubuk içerik yüksekliği (güvenli alan hariç)
 const NOTCH_R = CENTER_BADGE.notchR; // kavis yarıçapı (rozetle eş merkezli)
@@ -43,7 +44,7 @@ function luminance(hex: string) {
 
 // Vurgu rengi açıksa (koyu temadaki turuncu, sarı gibi) simge koyu çizilir.
 function inkOn(bg: string) {
-  return 1.05 / (luminance(bg) + 0.05) >= 3 ? "#FFFFFF" : "#0B1220";
+  return 1.05 / (luminance(bg) + 0.05) >= 3 ? "#FFFFFF" : "#060E1C";
 }
 
 function TabButton({ label, Icon, accent, active, onPress, testID }: { label: string; Icon: typeof HomeIcon; accent: string; active: boolean; onPress: () => void; testID: string }) {
@@ -114,7 +115,7 @@ function CenterBadge({ active, onPress }: { active: boolean; onPress: () => void
           <Svg width={BADGE * 2} height={BADGE * 2}>
             <Defs>
               <RadialGradient id="obi-glow" cx="50%" cy="50%" r="50%">
-                <Stop offset="0" stopColor="#2563EB" stopOpacity={active ? 0.45 : 0.28} />
+                <Stop offset="0" stopColor="#02AAAC" stopOpacity={active ? 0.45 : 0.28} />
                 <Stop offset="0.6" stopColor="#0EA5B7" stopOpacity={active ? 0.16 : 0.08} />
                 <Stop offset="1" stopColor="#0EA5B7" stopOpacity="0" />
               </RadialGradient>
@@ -124,7 +125,7 @@ function CenterBadge({ active, onPress }: { active: boolean; onPress: () => void
         </View>
         <Animated.View style={[styles.badgeWrap, pressStyle]}>
           {/* Aktif halka. */}
-          <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: mode === "dark" ? "rgba(96,165,250,0.55)" : "rgba(37,99,235,0.35)" }, ringStyle]} />
+          <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: mode === "dark" ? "rgba(33,198,199,0.55)" : "rgba(2,170,172,0.40)" }, ringStyle]} />
           <View style={[styles.badge, { borderColor: colors.surface }]}>
             <Svg width={BADGE} height={BADGE} style={StyleSheet.absoluteFill}>
               <Defs>

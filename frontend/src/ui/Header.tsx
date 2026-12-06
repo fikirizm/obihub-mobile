@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,20 +7,20 @@ import { useAuth } from "../auth/AuthProvider";
 import { useNotifications } from "../notifications/store";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
+import { BrandLogo } from "../brand/BrandLogo";
 import { ArrowLeftIcon, BellIcon, LogoutIcon, MoonIcon, SunIcon } from "../components/Icons";
 import { PressableScale } from "../components/KPICard";
 import { SafeAnimatedView } from "../components/SafeAnimatedView";
 import { DESTRUCTIVE_BG } from "./Button";
 import { useFeedback } from "./Feedback";
 
-const ICO = require("../../assets/obihub/obihub-ico.png");
-
 // Sekme ekranlarının üst çubuğu: logo ve karşılama solda; bildirim, tema ve çıkış sağda.
 // Altında ekranın büyük başlığı yer alır.
 // action: büyük başlığın sağındaki tek kısayol (ör. Sipariş sekmesinde "Sipariş Raporu"); sekme yapısını değiştirmez.
-export function TabHeader({ title, eyebrow, subtitle, action }: { title: string; eyebrow?: string; subtitle?: string; action?: React.ReactNode }) {
+// title boşsa (Panel) başlık satırı çizilmez: tarih, selam ve firma `greeting`/`company` ile verilir.
+export function TabHeader({ title, eyebrow, subtitle, action, company }: { title: string; eyebrow?: string; subtitle?: string; action?: React.ReactNode; company?: string }) {
   const insets = useSafeAreaInsets();
-  const { colors, mode, toggle, shadows } = useTheme();
+  const { colors, mode, toggle } = useTheme();
   const { user, logout } = useAuth();
   const { unread } = useNotifications();
   const { confirm } = useFeedback();
@@ -31,7 +31,7 @@ export function TabHeader({ title, eyebrow, subtitle, action }: { title: string;
     if (ok) await logout();
   };
 
-  const btn = [styles.iconBtn, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }];
+  const btn = styles.tabIconBtn;
 
   return (
     <View style={[styles.tabWrap, { paddingTop: Math.max(insets.top, 12) + 4, backgroundColor: colors.background }]}>
@@ -43,17 +43,7 @@ export function TabHeader({ title, eyebrow, subtitle, action }: { title: string;
           accessibilityLabel={`Profil ve ayarlar, ${user?.full_name || "kullanıcı"}`}
           style={styles.identity}
         >
-          <View style={[styles.logoTile, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-            <Image source={ICO} style={styles.logo} resizeMode="contain" accessibilityIgnoresInvertColors />
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={1}>
-              Hoş geldiniz
-            </Text>
-            <Text style={[type.bodyStrong, { color: colors.textPrimary, fontWeight: "700" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-              {user?.full_name || "Kullanıcı"}
-            </Text>
-          </View>
+          <BrandLogo height={26} />
         </PressableScale>
 
         <PressableScale
@@ -64,7 +54,7 @@ export function TabHeader({ title, eyebrow, subtitle, action }: { title: string;
           hitSlop={2}
           style={btn}
         >
-          <BellIcon size={20} color={colors.textPrimary} />
+          <BellIcon size={22} color={colors.primary} />
           {unread > 0 ? (
             <View style={[styles.badge, { backgroundColor: DESTRUCTIVE_BG, borderColor: colors.background }]}>
               <Text style={styles.badgeText}>{unread > 9 ? "9+" : String(unread)}</Text>
@@ -78,25 +68,32 @@ export function TabHeader({ title, eyebrow, subtitle, action }: { title: string;
           accessibilityLabel={mode === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
           style={btn}
         >
-          {mode === "dark" ? <SunIcon size={20} color={colors.amber} /> : <MoonIcon size={20} color={colors.textPrimary} />}
+          {mode === "dark" ? <SunIcon size={22} color={colors.primary} /> : <MoonIcon size={22} color={colors.primary} />}
         </PressableScale>
         <PressableScale testID="header-logout" onPress={onLogout} accessibilityRole="button" accessibilityLabel="Çıkış yap" style={btn}>
-          <LogoutIcon size={20} color={colors.textPrimary} />
+          <LogoutIcon size={22} color={colors.primary} />
         </PressableScale>
       </View>
 
       <SafeAnimatedView entering={FadeInDown.duration(350)} style={styles.titleBlock}>
         {lead ? (
-          <Text style={[type.caption, styles.eyebrow, { color: colors.primary }]} numberOfLines={1}>
+          <Text style={[type.caption, styles.eyebrow, { color: colors.textTertiary }]} numberOfLines={1}>
             {lead.toLocaleUpperCase("tr-TR")}
           </Text>
         ) : null}
-        <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.textPrimary, flexShrink: 1 }]} numberOfLines={1}>
-            {title}
+        {title ? (
+          <View style={styles.titleRow}>
+            <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.textPrimary, flexShrink: 1 }]} numberOfLines={1}>
+              {title}
+            </Text>
+            {action ? <View style={styles.titleAction}>{action}</View> : null}
+          </View>
+        ) : null}
+        {company ? (
+          <Text style={[type.body, { color: colors.textSecondary, marginTop: 2 }]} numberOfLines={1}>
+            {company}
           </Text>
-          {action ? <View style={styles.titleAction}>{action}</View> : null}
-        </View>
+        ) : null}
       </SafeAnimatedView>
     </View>
   );
@@ -136,14 +133,13 @@ const styles = StyleSheet.create({
   tabWrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   barRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  logoTile: { width: 44, height: 44, borderRadius: radius.md, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  logo: { width: 28, height: 28 },
   titleBlock: { marginTop: spacing.md },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   titleAction: { marginLeft: "auto" },
   eyebrow: { fontWeight: "700", letterSpacing: 0.4, marginBottom: 2 },
   stackWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   iconBtn: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", borderWidth: 1 },
+  tabIconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   rightSlot: { minWidth: 44, alignItems: "flex-end" },
   badge: {
     position: "absolute",
