@@ -119,7 +119,7 @@ export default function PosReceiptScreen() {
         right={
           canSell(user) && acts.remove ? (
             <Pressable testID="pos-receipt-menu" onPress={openMenu} disabled={!!busy} hitSlop={10} accessibilityRole="button" accessibilityLabel="Diğer işlemler" style={{ paddingHorizontal: spacing.sm }}>
-              <Text style={[type.title3, { color: colors.textPrimary }]}>⋯</Text>
+              <Text style={[type.headline, { color: colors.textPrimary }]}>⋯</Text>
             </Pressable>
           ) : undefined
         }
