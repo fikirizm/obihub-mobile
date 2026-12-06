@@ -1,9 +1,10 @@
+import { CashWarnings } from "../../src/components/CashWarnings";
 import React, { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canAccess } from "../../src/auth/permissions";
-import { getFinanceOverview, request } from "../../src/api";
+import { getFinanceOverview, request, getCashAccounts } from "../../src/api";
 import { capsPath as mfCapsPath, financeMenuVisible } from "../../src/marketplace-finance";
 import { getExpenseModuleEnabled, hasNonBizimhesapIncomingSource } from "../../src/api-gider";
 import { todayIso } from "../../src/finance";
@@ -21,7 +22,7 @@ import { InlineEmpty } from "../../src/components/InlineEmpty";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
 import { AgingCard } from "../../src/components/AgingCard";
 import { CountersCard } from "../../src/components/finance/CountersCard";
-import type { FinanceOverview } from "../../src/types";
+import type { FinanceOverview, CashAccount } from "../../src/types";
 
 export default function FinanceScreen() {
   const { token, user, parasutConnected, accountingProvider } = useAuth();
@@ -43,8 +44,12 @@ export default function FinanceScreen() {
   // pazaryeri entegrasyonu olan firmada; okunamazsa gizli.
   const [mfVisible, setMfVisible] = useState(false);
 
+  // Kasa uyarıları: okunamazsa gösterilmez (özet yine açılır).
+  const [cashAccounts, setCashAccounts] = useState<CashAccount[]>([]);
+
   const load = useCallback(async () => {
     if (!token || !financeRead) return;
+    getCashAccounts(token).then(setCashAccounts).catch(() => setCashAccounts([]));
     request<any>(mfCapsPath, { method: "GET" }, token)
       .then((r) => setMfVisible(financeMenuVisible(r)))
       .catch(() => setMfVisible(false));
@@ -138,6 +143,7 @@ export default function FinanceScreen() {
                 </View>
               </View>
             </HeroCard>
+            <CashWarnings accounts={cashAccounts} />
             <View style={styles.stats}>
               <StatCard label="Alacak" value={formatTry(data.receivable)} tone="success" />
               <StatCard label="Borç" value={formatTry(data.payable)} />

@@ -13,6 +13,7 @@ import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { formatMoney } from "../../src/utils";
 import { BagIcon, HomeIcon, PlusIcon, ReceiptIcon, RefreshIcon, TagIcon, WalletIcon } from "../../src/components/Icons";
+import { CashWarnings } from "../../src/components/CashWarnings";
 import { EmptyState } from "../../src/components/EmptyState";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Button } from "../../src/ui/Button";
@@ -176,6 +177,7 @@ export default function CashScreen() {
             </SafeAnimatedView>
           ) : null}
 
+          {status === "active" ? <CashWarnings accounts={accounts} /> : null}
           {status === "active" && approx ? (
             <Text testID="cash-approx-try" style={[type.caption, { color: colors.textTertiary, marginHorizontal: spacing.lg, marginTop: spacing.sm }]}>
               {`Tümü yaklaşık ${formatMoney(approx.amount, "TRY")} (${approx.currencies.join(", ")} güncel kurla)`}

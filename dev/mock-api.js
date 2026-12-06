@@ -1427,6 +1427,7 @@ http
       if (path === "/finance/accounts" && req.method === "GET") {
         const st = url.searchParams.get("status") || "active";
         const rows = all().map(view).filter((a) => (st === "all" ? true : st === "archived" ? a.archived : !a.archived));
+        rows.slice(0, 20).forEach((a) => { if (a.account_type === "cash" && a.group !== "parasut" && !a.archived) Object.assign(a, a.name === "Nakit Kasa" ? { opening_missing: true, negative_cash: true, balance: -250 } : { opening_missing: true }); });
         const tot = {}; rows.forEach((a) => { tot[a.currency] = (tot[a.currency] || 0) + a.balance; });
         const arch = {}; all().filter((a) => a.archived).forEach((a) => { arch[a.currency] = (arch[a.currency] || 0) + a.balance; });
         const prs = rows.filter((a) => a.group === "parasut").map((a) => a.id);
@@ -1465,7 +1466,7 @@ http
           ...(url.searchParams.get("include_undone") === "true" ? { undone_items: a.id === "a1" ? [{ id: "u1", entry_type: "income", amount: 75, entry_date: "2026-11-10", description: "Yanlış giriş", undone: true }, { id: "u2", entry_type: "income", amount: 300, entry_date: "2026-11-09", description: "Tahsilat · Deniz Ltd", undone_kind: "payment_voided" }] : [] } : {}) });
       }
     }
-    if (path === "/finance/accounts") return send(res, 200, { items: state.posAccts === "2" ? [...accounts, { id: "a5", name: "Yapı Kredi POS", account_type: "pos", currency: "TRY", balance: 0 }] : accounts });
+    if (path === "/finance/accounts") return send(res, 200, { items: state.posAccts === "2" ? [...accounts, { id: "a5", name: "Yapı Kredi POS", account_type: "pos", currency: "TRY", balance: 0 }] : accounts.map((a) => (a.name === "Nakit Kasa" ? { ...a, balance: -250, opening_missing: true, negative_cash: true } : a)) });
     if (path.startsWith("/finance/accounts/")) {
       const acc = accounts.find((a) => path.endsWith("/" + a.id));
       if (!acc) return send(res, 404, { detail: "Hesap bulunamadı" });

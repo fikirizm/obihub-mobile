@@ -332,6 +332,10 @@ export type FinanceOverview = {
 };
 
 export type CashAccount = {
+  // T-0049: sunucu uyarı işaretleri.
+  opening_missing?: boolean;
+  negative_cash?: boolean;
+  source_kind?: string;
   id: string;
   name: string;
   account_type?: string;

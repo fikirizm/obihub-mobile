@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { FadeInDown } from "react-native-reanimated";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canManage } from "../../src/auth/permissions";
+import { CashWarnings } from "../../src/components/CashWarnings";
 import { createCashEntry, getCashAccount, newIdempotencyKey, request } from "../../src/api";
 import { archiveAccount, deleteAccount, getAccountMovements, moneyRetryable, unarchiveAccount, type MovementsPage } from "../../src/api-finans";
 import { canUndo, movementLabel } from "../../src/kasa-ui";
@@ -286,6 +287,7 @@ export default function CashAccountScreen() {
             </View>
           </DetailHero>
 
+          <CashWarnings accounts={[account]} />
           {isReadOnly(account) ? (
             <View testID="cash-mirror-notice" style={[styles.mirrorNote, { backgroundColor: colors.infoBg }]}>
               <Text style={[type.footnote, { color: colors.textSecondary }]}>Bu hesap Paraşüt'ten geliyor; hareketleri Paraşüt'te girin.</Text>
