@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canManage } from "../../src/auth/permissions";
 import { getProductIdentity, updateProductIdentity } from "../../src/api-urun-stok";
+import { duplicateNotice } from "../../src/product-warnings";
 import { isPlainText, plainPreview } from "../../src/product-text";
 import { recallProduct, rememberCatalog } from "../../src/catalogCache";
 import { useTheme } from "../../src/theme/ThemeProvider";
@@ -25,7 +26,7 @@ export default function ProductEditScreen() {
   const id = String(params.id || "");
   const { token, user } = useAuth();
   const { colors } = useTheme();
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const cached = recallProduct(id);
   const allowed = canManage(user, "catalog");
 
@@ -135,6 +136,11 @@ export default function ProductEditScreen() {
       const row = recallProduct(id);
       if (row) rememberCatalog([{ ...row, name: written.name, sku: written.sku, barcode: written.barcode }], []);
       toast("Ürün bilgileri güncellendi", "success");
+      const dup = duplicateNotice(res.warnings);
+      if (dup && (await confirm({ title: dup.title, message: dup.message, confirmLabel: "Mevcut ürünü aç", cancelLabel: "Bu ürüne dön" }))) {
+        router.replace({ pathname: "/products/[id]", params: { id: dup.existingId } });
+        return;
+      }
       if (router.canGoBack()) router.back();
       else setSaved(written);
     } catch (e: any) {

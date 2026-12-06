@@ -8,6 +8,7 @@ export type ProductIdentity = {
   name: string;
   shortDescription?: string;
   description?: string;
+  warnings?: unknown[];
   sku?: string | null;
   barcode?: string | null;
 };
@@ -58,6 +59,7 @@ export async function updateProductIdentity(
   return {
     id: String(p?.id || productId), name: String(p?.name ?? data.name ?? ""), sku: p?.sku ?? data.sku ?? "", barcode: p?.barcode ?? data.barcode ?? "",
     shortDescription: String(p?.short_description ?? data.short_description ?? ""), description: String(p?.description ?? data.description ?? ""),
+    warnings: Array.isArray(p?.warnings) ? p.warnings : [],
   };
 }
 
@@ -352,7 +354,7 @@ export async function getStockSummary(token: string): Promise<StockTotals | null
 export async function createProduct(
   token: string,
   input: { name: string; sku: string; barcode: string; price: number; stock: number }
-): Promise<{ id: string }> {
+): Promise<{ id: string; warnings: unknown[] }> {
   const p = await request<any>(
     "/products",
     {
@@ -361,7 +363,7 @@ export async function createProduct(
     },
     token
   );
-  return { id: String(p?.id || "") };
+  return { id: String(p?.id || ""), warnings: Array.isArray(p?.warnings) ? p.warnings : [] };
 }
 
 export type UploadFile = { uri: string; name: string; type: string };

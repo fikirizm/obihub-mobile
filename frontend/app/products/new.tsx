@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canManage } from "../../src/auth/permissions";
 import { createProduct } from "../../src/api-urun-stok";
+import { duplicateNotice } from "../../src/product-warnings";
 import { SKU_HINT, createErrorText, skuProblem } from "../../src/product-form";
 import { getUiCapabilities } from "../../src/api-gider";
 import { markCatalogDirty, rememberCatalog } from "../../src/catalogCache";
@@ -29,7 +30,7 @@ const suggestSku = () => `SKU-${Date.now().toString().slice(-6)}`;
 export default function NewProductScreen() {
   const { token, user } = useAuth();
   const { colors } = useTheme();
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const allowed = canManage(user, "catalog");
   const [name, setName] = useState("");
   const [sku, setSku] = useState(suggestSku);
@@ -90,7 +91,10 @@ export default function NewProductScreen() {
       markCatalogDirty();
       draft.clear();
       toast("Ürün oluşturuldu.", "success");
-      router.replace({ pathname: "/products/[id]", params: { id: created.id } });
+      // T-0062: kayıt yapıldı; mükerrer olabilir uyarısı (engel değil). Mevcut ürüne gitmek isteğe bağlı.
+      const dup = duplicateNotice(created.warnings);
+      const openExisting = dup ? await confirm({ title: dup.title, message: dup.message, confirmLabel: "Mevcut ürünü aç", cancelLabel: "Yeni ürünü aç" }) : false;
+      router.replace({ pathname: "/products/[id]", params: { id: openExisting && dup ? dup.existingId : created.id } });
     } catch (e: any) {
       if (isUncertainWrite(e)) {
         // Ürün oluşmuş olabilir: ikinci kez göndermeden önce listeyi kontrol etmesi istenir.
