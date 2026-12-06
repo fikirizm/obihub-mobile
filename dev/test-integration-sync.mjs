@@ -37,7 +37,14 @@ t("entegrasyon durumu: auth_failed → yeniden bağlan; geçici hata durumu bozm
   assert.deepEqual(m.integrationStatus({ status: "connected", sync_running: true }), { label: "Bağlı", tone: "success", reconnect: false, note: "Sipariş çekimi sürüyor…" });
   assert.equal(m.integrationStatus({ status: "failed" }).label, "Bağlantı sorunu");
   assert.equal(m.integrationStatus({ status: "failed" }).reconnect, true);
-  assert.equal(m.integrationStatus({ status: "pending" }).label, "Kurulum bekliyor");
+  assert.equal(m.integrationStatus({ status: "pending" }).label, "Kurulum tamamlanmadı");
+  assert.equal(m.integrationStatus({}).label, "Kurulum tamamlanmadı");
+  // T-0064: kurulumu tamamlanmamış kayıt (pending/boş) bağlantı sorunu sayılmaz.
+  assert.equal(m.isConnectionProblem({ status: "pending" }), false);
+  assert.equal(m.isConnectionProblem({ status: "" }), false);
+  assert.equal(m.isConnectionProblem({}), false);
+  assert.equal(m.isConnectionProblem({ status: "connected" }), false);
+  assert.equal(m.isConnectionProblem({ status: " Failed " }), true);
 });
 
 console.log(`\n${n} test geçti`);

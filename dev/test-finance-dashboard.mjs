@@ -61,4 +61,21 @@ t("etiket notu: sunucu notu, yoksa varsayılan", () => {
   assert.equal(m.tagNote({ scope: { notes: { tags: "Sunucu notu." } } }), "Sunucu notu.");
   assert.match(m.tagNote({ scope: {} }), /^Etiketli belge her etiketinde sayılır/);
 });
+// T-0066 / T-0068: içeri alınmamış gelen fatura uyarısı (dashboard-counters.incoming_pending)
+t("T-0068: içeri alınmamış gelen fatura sayacı, tutar ve KDV", () => {
+  const tiles = m.counterTiles({ recurring: {}, unsent: null, incoming_pending: { count: 3, amount: "1200.50", vat: "200.08", vat_unknown_count: 0, currencies: [{ currency: "TRY", count: 3 }] } });
+  const x = tiles.find((t) => t.key === "incoming");
+  assert.equal(x.label, "İçeri alınmamış gelen fatura");
+  assert.equal(x.value, "3");
+  assert.equal(x.warn, true);
+  assert.equal(x.hint, "₺1.200,50 toplam · ₺200,08 KDV");
+  assert.equal(x.route, "/incoming");
+});
+t("T-0068: KDV'si bilinmeyen ve dövizli belge notu", () => {
+  const x = m.counterTiles({ recurring: {}, incoming_pending: { count: 4, amount: "100.00", vat: "0.00", vat_unknown_count: 2, currencies: [{ currency: "TRY", count: 3 }, { currency: "EUR", count: 1 }] } }).find((t) => t.key === "incoming");
+  assert.equal(x.hint, "₺100,00 toplam · ₺0,00 KDV · 2 faturanın KDV'si bilinmiyor · dövizli belge var");
+});
+t("T-0068: yok, 0 ya da yetkisiz (null) → sayaç görünmez", () => {
+  for (const v of [undefined, null, { count: 0 }, "x"]) assert.equal(m.counterTiles({ recurring: {}, incoming_pending: v }).some((t) => t.key === "incoming"), false);
+});
 console.log(`${n} test geçti`);

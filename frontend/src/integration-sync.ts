@@ -36,5 +36,8 @@ export function integrationStatus(i: any): { label: string; tone: "success" | "e
     return { label: "Bağlı", tone: "success", reconnect: false, note };
   }
   if (k === "failed") return { label: "Bağlantı sorunu", tone: "error", reconnect: true, note: null };
-  return { label: "Kurulum bekliyor", tone: "warning", reconnect: false, note: null };
+  return { label: "Kurulum tamamlanmadı", tone: "warning", reconnect: false, note: null };
 }
+
+// T-0064: yalnız "failed" bağlantı sorunudur; kurulumu tamamlanmamış (pending/boş) kayıt sayıya girmez.
+export const isConnectionProblem = (i: any): boolean => String(i?.status || "").trim().toLowerCase() === "failed";

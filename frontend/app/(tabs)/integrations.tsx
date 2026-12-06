@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { integrationStatus } from "../../src/integration-sync";
+import { integrationStatus, isConnectionProblem } from "../../src/integration-sync";
 import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { FadeInDown } from "react-native-reanimated";
@@ -103,7 +103,7 @@ export default function IntegrationsScreen() {
       } else {
         acc.missing += 1;
       }
-      if (String(it.status || "").trim().toLowerCase() === "failed") acc.problem += 1;
+      if (isConnectionProblem(it)) acc.problem += 1;
       return acc;
     },
     { pending: 0, shipped: 0, problem: 0, missing: 0 }

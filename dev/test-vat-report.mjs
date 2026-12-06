@@ -119,4 +119,14 @@ t("geçen ayda KDV'si bilinmeyen kayıt varsa eksik veri notu", () => {
   const clean = { ...data, previous: { ...data.previous, currencies: [{ ...data.previous.currencies[0], vat_unknown_count: 0 }] } };
   assert.ok(!m.vatNotes({ currency: "TRY", output: {}, input: {} }, clean).some((x) => /Geçen ay \d/.test(x)));
 });
+t("T-0068: içeri alınmamış gelen fatura varsa indirilecek KDV eksik notu", () => {
+  const cur = { currency: "TRY", output: {}, input: {} };
+  const pending = { count: 3, amount: "1200.50", vat: "200.08", vat_unknown_count: 0, incomplete_vat: true, currencies: [{ currency: "TRY", count: 3 }] };
+  const notes = m.vatNotes(cur, { month: "2026-11", pending_incoming: pending });
+  assert.ok(notes.includes("İçeri alınmamış 3 gelen fatura var (₺200,08 KDV). İndirilecek KDV eksik olabilir; içeri alınca rapora girer."));
+  const unknown = m.vatNotes(cur, { month: "2026-11", pending_incoming: { ...pending, vat_unknown_count: 2 } });
+  assert.ok(unknown.some((x) => /^İçeri alınmamış 3 gelen fatura var .*2 faturanın KDV tutarı bilinmiyor/.test(x)));
+  assert.ok(!m.vatNotes(cur, { month: "2026-11", pending_incoming: { count: 0 } }).some((x) => /İçeri alınmamış/.test(x)));
+  assert.ok(!m.vatNotes(cur, { month: "2026-11" }).some((x) => /İçeri alınmamış/.test(x)));
+});
 console.log(`${n} test geçti`);

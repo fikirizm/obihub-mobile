@@ -58,6 +58,12 @@ export function vatNotes(cur: any, data: any) {
     notes.push(
       `TL karşılığı (belge kuruyla, yalnız bilgi): hesaplanan KDV ${money(te.output_vat, "TRY")}, indirilecek KDV ${money(te.input_vat, "TRY")}.${Number(te.missing_rate_count) > 0 ? ` ${te.missing_rate_count} belgede kur yok; TL karşılığına dahil değil.` : ""}`
     );
+  // T-0068: içeri alınmamış gelen e-fatura varsa indirilecek KDV eksik olabilir (sunucu TL özeti; yalnız TL kartında).
+  const pend = data?.pending_incoming;
+  if (code === "TRY" && pend && Number(pend.count) > 0) {
+    const unk = Number(pend.vat_unknown_count) > 0 ? `; ${Number(pend.vat_unknown_count)} faturanın KDV tutarı bilinmiyor` : "";
+    notes.push(`İçeri alınmamış ${Number(pend.count)} gelen fatura var (${money(pend.vat, "TRY")} KDV${unk}). İndirilecek KDV eksik olabilir; içeri alınca rapora girer.`);
+  }
   const prev = (data?.previous?.currencies || []).find((c: any) => c.currency === code);
   if (prev) {
     const net = Number(prev.kdv1_net);

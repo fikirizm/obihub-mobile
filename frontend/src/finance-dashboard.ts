@@ -9,7 +9,14 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-export type CounterTile = { key: "recurring" | "unsent"; label: string; value: string; hint: string; warn: boolean; route: any };
+// Sunucu Decimal dizesi ("1200.50") → "₺1.200,50" (tutar hesaplanmaz, yalnız gösterilir).
+const tl = (v: unknown) => {
+  const n = Math.abs(Number(v));
+  const minor = Math.round((Number.isFinite(n) ? n : 0) * 100);
+  return `₺${Math.floor(minor / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${String(minor % 100).padStart(2, "0")}`;
+};
+
+export type CounterTile = { key: "recurring" | "unsent" | "incoming"; label: string; value: string; hint: string; warn: boolean; route: any };
 
 export function counterTiles(data: any): CounterTile[] {
   if (!data || typeof data !== "object") return [];
@@ -40,6 +47,19 @@ export function counterTiles(data: any): CounterTile[] {
       hint: `Son ${num(unsent.window_days) || 90} günde gönderilmemiş; sipariş faturaları hariç${unsent.capped ? " (en az)" : ""}`,
       route: { pathname: "/local-invoices", params: { unsent: "1" } },
     });
+  // T-0068: içeri alınmamış gelen e-fatura (Gelen Faturalar "İşlenmemiş" kümesi). null = Giderleri görme yetkisi yok ya da okunamadı.
+  const inc = data.incoming_pending && typeof data.incoming_pending === "object" ? data.incoming_pending : null;
+  if (inc && num(inc.count) > 0) {
+    const foreign = (Array.isArray(inc.currencies) ? inc.currencies : []).some((c: any) => c && c.currency && String(c.currency).toUpperCase() !== "TRY");
+    tiles.push({
+      key: "incoming",
+      label: "İçeri alınmamış gelen fatura",
+      value: String(num(inc.count)),
+      warn: true,
+      hint: [`${tl(inc.amount)} toplam`, `${tl(inc.vat)} KDV`, num(inc.vat_unknown_count) > 0 ? `${num(inc.vat_unknown_count)} faturanın KDV'si bilinmiyor` : "", foreign ? "dövizli belge var" : ""].filter(Boolean).join(" · "),
+      route: "/incoming",
+    });
+  }
   return tiles;
 }
 
