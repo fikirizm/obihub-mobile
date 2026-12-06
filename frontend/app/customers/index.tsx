@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canManage } from "../../src/auth/permissions";
-import { balanceListHint, partyRouteParams } from "../../src/cari-ui";
+import { balanceListHint, partyListSubtitle, partyRouteParams } from "../../src/cari-ui";
 import { getPartiesCompat } from "../../src/api-gider";
 import { useDebounce } from "../../src/hooks/useDebounce";
 import { usePagedList } from "../../src/hooks/usePagedList";
@@ -245,10 +245,10 @@ export default function CustomersScreen() {
                 />
               }
               title={name}
-              subtitle={p.phone || p.email || (p.source === "orders" ? "Siparişlerden" : p.source === "obihub" ? "ObiHub defteri" : undefined)}
+              subtitle={partyListSubtitle(p)}
               amount={balanceText}
               amountColor={bal > 0 ? colors.success : bal < 0 ? colors.error : colors.textTertiary}
-              meta={balanceListHint(bal)}
+              meta={balanceListHint(bal, p.contact_role)}
               onPress={() =>
                 router.push({ pathname: "/customers/[id]", params: partyRouteParams(p) })
               }

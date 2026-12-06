@@ -1,4 +1,5 @@
 import type { Order } from "./types";
+import { compactNumber, noNegativeZero } from "./money-format";
 import { isNotifiableNewOrder, orderStatusView } from "./order-status";
 
 export const PLATFORM_LOGOS = {
@@ -11,7 +12,7 @@ export const PLATFORM_LOGOS = {
 };
 
 export function formatTry(amount: number | string | undefined | null) {
-  const v = Number(amount || 0);
+  const v = noNegativeZero(amount);
   try {
     return new Intl.NumberFormat("tr-TR", {
       style: "currency",
@@ -33,10 +34,7 @@ export function formatNumber(n: number | string | undefined | null, fractionDigi
 }
 
 export function formatCompact(n: number | string | undefined | null) {
-  const v = Number(n || 0);
-  if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toFixed(1).replace(".0", "")}M`;
-  if (Math.abs(v) >= 1_000) return `${(v / 1_000).toFixed(1).replace(".0", "")}K`;
-  return formatNumber(v, 0);
+  return compactNumber(n);
 }
 
 export function cleanOrderNo(raw: unknown) {
@@ -249,7 +247,7 @@ export function getOrderTrackingNo(order: Order): string {
 export function formatMoney(amount: number | string | undefined | null, currency?: string | null) {
   const cur = String(currency || "TRY").toUpperCase().replace("TRL", "TRY");
   if (cur === "TRY") return formatTry(amount);
-  const n = Number(amount || 0);
+  const n = noNegativeZero(amount);
   try {
     return new Intl.NumberFormat("tr-TR", { style: "currency", currency: cur }).format(Number.isFinite(n) ? n : 0);
   } catch {

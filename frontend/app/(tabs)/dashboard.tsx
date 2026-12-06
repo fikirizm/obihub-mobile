@@ -12,7 +12,8 @@ import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { getDashboardStats, getFinanceOverview, getOrdersPage, getRecentOrders, getSalesChart, getSmartAlerts } from "../../src/api";
 import { canAccess, canManage, canSeeReceipts, canSell } from "../../src/auth/permissions";
 import { QuickSaleCard } from "../../src/components/QuickSaleCard";
-import { formatCompact, formatTry } from "../../src/utils";
+import { compactTry } from "../../src/money-format";
+import { formatTry } from "../../src/utils";
 import { AnimatedNumber, Sparkline } from "../../src/components/Charts";
 import { AlertIcon, ArrowRightIcon, BagIcon, ChartIcon, InboxIcon, PackageIcon, TruckIcon, UserIcon, WalletIcon } from "../../src/components/Icons";
 import { PressableScale } from "../../src/components/KPICard";
@@ -236,7 +237,7 @@ export default function DashboardScreen() {
                   color={colors.heroAccent}
                   fillOpacity={0.35}
                   showAxis
-                  axisFormatter={(n) => `${formatCompact(n)}₺`}
+                  axisFormatter={(n) => compactTry(n)}
                 />
               ) : null}
             </View>

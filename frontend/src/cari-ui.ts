@@ -143,8 +143,16 @@ export function transferRowActions(row: { transfer?: unknown; actions?: { edit?:
 export function balanceHint(balance: number): string {
   return balance > 0 ? "Alacağınız" : balance < 0 ? "Alacak bakiyesi · biz cariye borçluyuz" : "Bakiye";
 }
-export function balanceListHint(balance: number): string | undefined {
-  return balance > 0 ? "Alacağınız var" : balance < 0 ? "Alacak bakiyesi" : undefined;
+// T-0063: eksi bakiyede (biz carinin borçlusuyuz) kaynak role göre: müşteri → avans, tedarikçi → borç. Rol bilinmiyorsa/ikisiyse eski metin.
+export function balanceListHint(balance: number, role?: string): string | undefined {
+  if (balance > 0) return "Alacağınız var";
+  if (balance < 0) return role === "customer" ? "Müşteri avansı" : role === "supplier" ? "Tedarikçi borcu" : "Alacak bakiyesi";
+  return undefined;
+}
+// T-0063: liste alt satırı: cari kodu (sunucu verirse) · telefon; yoksa e-posta ya da kaynak etiketi.
+export function partyListSubtitle(p: { code?: string; phone?: string; email?: string; source?: string }): string | undefined {
+  const second = p.phone || p.email || (p.source === "orders" ? "Siparişlerden" : p.source === "obihub" ? "ObiHub defteri" : undefined);
+  return [p.code, second].filter((x) => typeof x === "string" && x.trim()).join(" · ") || undefined;
 }
 
 // Cari ekranının (/customers/[id]) parametreleri; cari listesi ve sipariş ayrıntısındaki "Cariye git" ortak kullanır.

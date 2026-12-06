@@ -388,6 +388,8 @@ export type Party = {
   // Carinin para birimi; bakiye bu para biriminde tutulur (boşsa TL).
   currency?: string;
   contact_role?: string;
+  // T-0063: cari kodu (sunucu alanı eklenirse; şimdilik yok).
+  code?: string;
 };
 
 export type PartyLedgerRow = {

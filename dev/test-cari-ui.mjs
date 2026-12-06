@@ -134,4 +134,22 @@ t("Dalga 1: hareketli cari silinmez → arşiv önerilir; bakiyeli cari değişm
   assert.equal(c.offerArchive, false); assert.match(c.text, /bakiyesi var/);
   assert.equal(m.partyDeleteOutcome({ message: "Olmadı" }).text, "Olmadı");
 });
+// T-0066 / T-0063: cari listesi
+t("T-0063: bakiye alt etiketi role göre (eksi bakiye)", () => {
+  assert.equal(m.balanceListHint(-5, "customer"), "Müşteri avansı");
+  assert.equal(m.balanceListHint(-5, "supplier"), "Tedarikçi borcu");
+  assert.equal(m.balanceListHint(-5, "both"), "Alacak bakiyesi");
+  assert.equal(m.balanceListHint(-5), "Alacak bakiyesi");
+  assert.equal(m.balanceListHint(5, "supplier"), "Alacağınız var");
+  assert.equal(m.balanceListHint(0, "supplier"), undefined);
+});
+t("T-0063: liste alt satırı telefon ve cari kodu", () => {
+  assert.equal(m.partyListSubtitle({ phone: "0532 111 22 33", code: "C-001", email: "a@b.c" }), "C-001 · 0532 111 22 33");
+  assert.equal(m.partyListSubtitle({ phone: "0532 111 22 33" }), "0532 111 22 33");
+  assert.equal(m.partyListSubtitle({ code: "C-9", email: "a@b.c" }), "C-9 · a@b.c");
+  assert.equal(m.partyListSubtitle({ email: "a@b.c" }), "a@b.c");
+  assert.equal(m.partyListSubtitle({ source: "orders" }), "Siparişlerden");
+  assert.equal(m.partyListSubtitle({ source: "obihub" }), "ObiHub defteri");
+  assert.equal(m.partyListSubtitle({}), undefined);
+});
 console.log(`\n${n} test geçti`);
