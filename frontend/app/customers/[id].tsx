@@ -9,6 +9,7 @@ import { getLegacyPartyCurrency, getPartyLedgerCompat, legacyIdOf } from "../../
 import { deleteCustomerTransfer, deleteParty, setPartyArchived, getAllocationState, getParty, getPartyOrders, sendKeyedMoney, type AllocationState, type PartyOrder } from "../../src/api-finans";
 import { newIdempotencyKey } from "../../src/api";
 import { PartyTimeline } from "../../src/components/PartyTimeline";
+import { PurchasedItems } from "../../src/components/PurchasedItems";
 import { balanceHint, matchLinkView, partyDeleteOutcome, transferErrorText, transferRowActions } from "../../src/cari-ui";
 import { ledgerCollection, ledgerRowActions } from "../../src/collection-actions";
 import { runVoidCollection } from "../../src/collection-flow";
@@ -566,6 +567,8 @@ export default function CustomerDetailScreen() {
             </View>
           ) : null}
         </SafeAnimatedView>
+        {/* T-0062: aldığı ürünler; yalnız kayıtlı cari kartında. */}
+        {token && registered ? <PurchasedItems token={token} customerId={legacyIdOf(id)} /> : null}
         {/* Dalga 2 (C-15): notlar ve mesajlar; yalnız kayıtlı cari kartında. */}
         {token && registered ? <PartyTimeline token={token} customerId={legacyIdOf(id)} mayWrite={mayManage} /> : null}
       </ScrollView>
