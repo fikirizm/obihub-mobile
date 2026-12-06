@@ -6,6 +6,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "../auth/AuthProvider";
 import { getStockSummary, type StockTotals } from "../api-urun-stok";
 import { haptic } from "../haptics";
+import { stockCountCells, stockCountsNote } from "../low-stock";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
 import { ArrowRightIcon, PackageIcon } from "./Icons";
@@ -14,7 +15,7 @@ import { StockMovements } from "./StockMovements";
 
 const fmt = (n: number) => Number(n || 0).toLocaleString("tr-TR");
 
-export function StockOverview({ refreshKey = 0 }: { refreshKey?: number }) {
+export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: number; onFilter?: (f: "out" | "low") => void }) {
   const { token } = useAuth();
   const { colors, shadows } = useTheme();
   const [totals, setTotals] = useState<StockTotals | null>(null);
@@ -87,6 +88,29 @@ export function StockOverview({ refreshKey = 0 }: { refreshKey?: number }) {
                 </View>
               ))}
         </View>
+        {totals && stockCountCells(totals.counts).length > 0 ? (
+          <View style={styles.cells}>
+            {stockCountCells(totals.counts).map((c) => (
+              <Pressable
+                key={c.key}
+                testID={`stock-count-${c.key}`}
+                disabled={!c.filter || !onFilter}
+                onPress={() => c.filter && onFilter?.(c.filter)}
+                accessibilityRole={c.filter && onFilter ? "button" : undefined}
+                accessibilityLabel={`${c.label}: ${fmt(c.value)}`}
+                style={[styles.cell, { backgroundColor: colors.surfaceMuted }]}
+              >
+                <Text style={[type.caption, { color: colors.textSecondary }]}>{c.label}</Text>
+                <Text style={[styles.big, tabular, { color: c.value > 0 && c.key !== "low" ? colors.error : c.value > 0 ? colors.amber : colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+                  {fmt(c.value)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {totals && stockCountsNote(totals.counts) ? (
+          <Text testID="stock-counts-note" style={[type.caption, styles.hint, { color: colors.textTertiary }]}>{stockCountsNote(totals.counts)}</Text>
+        ) : null}
         {totals && totals.reserved > 0 ? (
           <Text style={[type.caption, styles.hint, { color: colors.textTertiary }]}>
             Ayrılmış: stoğu düşülmüş, henüz kargoya verilmemiş siparişler.

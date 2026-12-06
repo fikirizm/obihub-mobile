@@ -395,7 +395,7 @@ export default function ProductsScreen() {
                 />
               ) : null}
               {/* Web "Stok" sayfası: toplamlar ve son hareketler, yalnız tüm ürünler görünümünde. */}
-              {!filtered && !debounced ? <StockOverview /> : null}
+              {!filtered && !debounced ? <StockOverview onFilter={setFilter} /> : null}
               {filtered && products.length > 0 ? (
                 <View style={styles.resultHead}>
                   <SearchIcon size={14} color={colors.textTertiary} />

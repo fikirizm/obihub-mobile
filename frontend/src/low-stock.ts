@@ -34,3 +34,22 @@ export function stockAlertParams(path?: string): { filter: "low" | "out" } | nul
   if (path === "/stok" || path === "/urunler?filter=low") return { filter: "low" };
   return path === "/urunler?filter=out" ? { filter: "out" } : null;
 }
+
+// T-0069: /stock/summary totals.out_of_stock, negative_stock, low_stock, level_defined (sunucu tek tanım; Ürünler listesiyle aynı sayı).
+// Eski sunucuda alanlar yoktur: hücre ve not üretilmez. Kritik altı yalnız seviyesi girilmiş ürün varken anlamlıdır.
+export type StockCounts = { out?: number; negative?: number; low?: number; levelDefined?: number };
+const cnt = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+export function stockCountCells(c: StockCounts | null | undefined): { key: "out" | "negative" | "low"; label: string; value: number; filter: "out" | "low" | null }[] {
+  if (!c) return [];
+  const out = cnt(c.out), neg = cnt(c.negative), low = cnt(c.low), lvl = cnt(c.levelDefined);
+  const cells: { key: "out" | "negative" | "low"; label: string; value: number; filter: "out" | "low" | null }[] = [];
+  if (out !== null) cells.push({ key: "out", label: "Tükendi", value: out, filter: "out" });
+  if (neg !== null && neg > 0) cells.push({ key: "negative", label: "Eksi stok", value: neg, filter: null });
+  if (low !== null && lvl !== null && lvl > 0) cells.push({ key: "low", label: "Kritik altı", value: low, filter: "low" });
+  return cells;
+}
+
+export function stockCountsNote(c: StockCounts | null | undefined): string | null {
+  return c && cnt(c.levelDefined) === 0 ? "Kritik seviye tanımlı değil; tükenenler dışında uyarı üretilmez." : null;
+}

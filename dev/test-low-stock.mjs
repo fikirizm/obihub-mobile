@@ -58,4 +58,23 @@ await t("stok bitti: sunucu süzgeci stock_state=zero (web sekmesi) ve ürün ek
   assert.match(list, /label="Stok bitti"/);
   assert.match(list, /products-filter-out/);
 });
+// T-0066 / T-0069: /stock/summary totals.out_of_stock, negative_stock, low_stock, level_defined (tek tanım; Ürünler ile aynı sayı)
+t("T-0069: stok sayı hücreleri: tükendi, eksi, kritik altı", () => {
+  const cells = m.stockCountCells({ out: 608, negative: 2, low: 14, levelDefined: 40 });
+  assert.deepEqual(cells.map((c) => [c.key, c.label, c.value, c.filter]), [
+    ["out", "Tükendi", 608, "out"],
+    ["negative", "Eksi stok", 2, null],
+    ["low", "Kritik altı", 14, "low"],
+  ]);
+});
+t("T-0069: eksi stok yoksa gizli; seviye girilmemişse kritik altı yok, not var", () => {
+  assert.deepEqual(m.stockCountCells({ out: 0, negative: 0, low: 0, levelDefined: 0 }).map((c) => c.key), ["out"]);
+  assert.equal(m.stockCountsNote({ out: 5, negative: 0, low: 0, levelDefined: 0 }), "Kritik seviye tanımlı değil; tükenenler dışında uyarı üretilmez.");
+  assert.equal(m.stockCountsNote({ out: 5, negative: 0, low: 0, levelDefined: 3 }), null);
+});
+t("T-0069: eski sunucu (alan yok) → hücre ve not yok", () => {
+  assert.deepEqual(m.stockCountCells(null), []);
+  assert.deepEqual(m.stockCountCells({}), []);
+  assert.equal(m.stockCountsNote({}), null);
+});
 console.log(`\n${n} test geçti`);

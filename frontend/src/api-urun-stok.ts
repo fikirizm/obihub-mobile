@@ -337,14 +337,17 @@ export async function unlinkProductParasut(token: string, productId: string) {
 
 
 // ---- Dalga 2 / B2: stok özeti (web StockPage: GET /stock/summary → totals) ----
-export type StockTotals = { products: number; sellable: number; reserved: number; onHand: number };
+export type StockTotals = { products: number; sellable: number; reserved: number; onHand: number; counts?: import("./low-stock").StockCounts };
 
 export async function getStockSummary(token: string): Promise<StockTotals | null> {
   const r = await request<any>("/stock/summary", {}, token);
   const t = r?.totals;
   if (!t || typeof t !== "object") return null;
   const n = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-  return { products: n(t.products), sellable: n(t.sellable), reserved: n(t.reserved), onHand: n(t.on_hand) };
+  // T-0069: tükendi / eksi / kritik altı sayıları (eski sunucuda yok).
+  const opt = (v: any) => (v == null || !Number.isFinite(Number(v)) ? undefined : Number(v));
+  const counts = { out: opt(t.out_of_stock), negative: opt(t.negative_stock), low: opt(t.low_stock), levelDefined: opt(t.level_defined) };
+  return { products: n(t.products), sellable: n(t.sellable), reserved: n(t.reserved), onHand: n(t.on_hand), counts };
 }
 
 
