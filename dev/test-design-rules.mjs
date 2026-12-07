@@ -36,4 +36,21 @@ t("SVG yazıları uygulamanın yazı tipinde", () => {
     for (const tag of read(f).match(/<SvgText\b[^\n]*>/g) || []) assert.match(tag, /fontFamily=/, `${f}: ${tag.trim()}`);
   }
 });
+t("satır/menü simgesi tek tonlu: renk yalnız hata/uyarı tonundan", () => {
+  assert.deepEqual(files.filter((f) => /<IconTile[^>]*\btint=/.test(read(f))), [], "IconTile tint kullanılmaz; tone ver");
+  assert.deepEqual(files.filter((f) => f !== "src/classification.ts" && /\b(violet|emerald)(Soft)?\b/.test(read(f))), [], "kategori rengi yok");
+});
+// Kart ortak parçadan gelir (src/ui): kenarlık ve gölge yok.
+t("ortak parça dışı kenarlıklı kart yok", () => {
+  const outside = (re) => files.filter((f) => !f.startsWith("src/ui/") && re.test(read(f)));
+  assert.deepEqual(outside(/borderColor: colors\.borderSubtle/), [], "Card/RowCard kullan");
+  // Yüzen yüzeyler (sekme çubuğu, alt sayfa, alt eylem çubuğu) gölge alabilir; kart almaz.
+  assert.deepEqual(outside(/shadows\.sm\b/), [], "kart gölgesi yok");
+});
+t("ortak parça dışı dolu düğme yok", () => {
+  // Kaydırma eylemi düğme değil, satır kaydırmasının zemini.
+  const filled = /<PressableScale\b(?:(?!<\/PressableScale>|<View)[\s\S])*?backgroundColor: colors\.primary \}/g;
+  const bad = files.filter((f) => !f.startsWith("src/ui/") && [...read(f).matchAll(filled)].some((m) => !m[0].includes("swipeAction")));
+  assert.deepEqual(bad, [], "Button/IconButton kullan");
+});
 console.log(`${n} test geçti`);

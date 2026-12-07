@@ -72,14 +72,14 @@ export function KPICard({
   onPress?: () => void;
   testID?: string;
 }) {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const hasTrend = typeof trendPct === "number" && !Number.isNaN(trendPct);
   const trendUp = (trendPct ?? 0) >= 0;
 
   return (
     <SafeAnimatedView
       entering={FadeInDown.delay(index * 70).springify().damping(18)}
-      style={[styles.card, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+      style={[styles.card, { backgroundColor: colors.surface }]}
     >
       <PressableScale onPress={onPress} testID={testID} style={{ flex: 1 }}>
         <View style={styles.cardHead}>
@@ -121,7 +121,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingRight: spacing.md,
     paddingLeft: spacing.lg,
-    borderWidth: 1,
     overflow: "hidden",
     minHeight: 96,
   },

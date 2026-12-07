@@ -88,7 +88,7 @@ export default function TicketScreen() {
                   <View
                     style={[
                       styles.bubble,
-                      mine ? { backgroundColor: colors.primary } : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSubtle },
+                      mine ? { backgroundColor: colors.primary } : { backgroundColor: colors.surface },
                     ]}
                   >
                     {!mine ? <Text style={[type.caption, { color: colors.textTertiary, marginBottom: 2 }]}>{m.sender_name || "ObiHub Destek"}</Text> : null}

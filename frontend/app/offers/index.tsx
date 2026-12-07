@@ -12,9 +12,10 @@ import { StackHeader } from "../../src/ui/Header";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { PressableScale } from "../../src/components/KPICard";
 import { PlusIcon } from "../../src/components/Icons";
+import { IconButton } from "../../src/ui/Button";
 
 export default function OffersScreen() {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const { user, parasutConnected } = useAuth();
   const canCreate = canManage(user, "billing");
   const [source, setSource] = useState<"local" | "parasut">("local");
@@ -26,15 +27,7 @@ export default function OffersScreen() {
         subtitle={showParasut ? "Paraşüt (salt okuma)" : "Hazırla, kabul edilince faturaya çevir"}
         right={
           canCreate && !showParasut ? (
-            <PressableScale
-              testID="offers-new"
-              onPress={() => router.push("/quotes/new")}
-              accessibilityRole="button"
-              accessibilityLabel="Yeni teklif"
-              style={[styles.addBtn, shadows.sm, { backgroundColor: colors.primary }]}
-            >
-              <PlusIcon size={20} color={colors.onPrimary} />
-            </PressableScale>
+            <IconButton testID="offers-new" icon={PlusIcon} label="Yeni teklif" onPress={() => router.push("/quotes/new")} />
           ) : undefined
         }
       />
@@ -50,5 +43,4 @@ export default function OffersScreen() {
 }
 
 const styles = StyleSheet.create({
-  addBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

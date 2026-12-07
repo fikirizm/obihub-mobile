@@ -302,7 +302,7 @@ export default function IncomingInvoicesScreen() {
                         {on ? <CheckIcon size={14} color={colors.onPrimary} /> : null}
                       </View>
                     ) : (
-                      <IconTile tint={colors.amberSoft}>
+                      <IconTile>
                         <InboxIcon size={18} color={colors.amber} />
                       </IconTile>
                     )

@@ -201,10 +201,10 @@ export default function InviteScreen() {
             {mode === "link" ? (
               <View style={styles.section}>
                 {link ? (
-                  <View style={[styles.linkCard, { backgroundColor: colors.emeraldSoft, borderColor: colors.emerald }]} testID="invite-link-card">
+                  <View style={[styles.linkCard, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]} testID="invite-link-card">
                     <View style={styles.linkHead}>
-                      <CheckIcon size={16} color={colors.emerald} />
-                      <Text style={[type.caption, { color: colors.emerald, fontWeight: "700" }]}>Bağlantı hazır · {planLabel(plan)}</Text>
+                      <CheckIcon size={16} color={colors.primary} />
+                      <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Bağlantı hazır · {planLabel(plan)}</Text>
                     </View>
                     <Text
                       testID="invite-link"
@@ -305,8 +305,8 @@ export default function InviteScreen() {
                       key={s.id}
                       divider={i > 0}
                       leading={
-                        <IconTile tint={s.delivered ? colors.emeraldSoft : colors.amberSoft}>
-                          {s.delivered ? <CheckIcon size={18} color={colors.emerald} /> : <ClockIcon size={18} color={colors.amber} />}
+                        <IconTile tone={s.delivered ? undefined : "warning"}>
+                          {s.delivered ? <CheckIcon size={18} color={colors.primary} /> : <ClockIcon size={18} color={colors.amber} />}
                         </IconTile>
                       }
                       title={s.title}

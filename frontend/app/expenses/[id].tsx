@@ -73,7 +73,6 @@ function DetailSkeleton() {
           styles.skHero,
           {
             backgroundColor: colors.surfaceElevated,
-            borderColor: colors.borderSubtle,
           },
         ]}
       >
@@ -588,7 +587,6 @@ const styles = StyleSheet.create({
     backgroundColor: ON_HERO.faint,
   },
   skHero: {
-    borderWidth: 1,
     borderRadius: radius.xl,
     padding: spacing.lg,
     gap: spacing.xs,

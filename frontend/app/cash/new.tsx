@@ -156,13 +156,13 @@ export default function NewCashAccountScreen() {
                   accessibilityRole="radio"
                   accessibilityLabel={`${t.label}, ${t.hint}`}
                   accessibilityState={{ selected: active }}
-                  style={[styles.typeCard, { backgroundColor: active ? colors.emeraldSoft : colors.surface, borderColor: active ? colors.emerald : colors.border }]}
+                  style={[styles.typeCard, { backgroundColor: active ? colors.primarySoft : colors.surface, borderColor: active ? colors.primary : colors.border }]}
                 >
                   <View style={styles.typeHead}>
-                    <View style={[styles.typeIcon, { backgroundColor: active ? colors.emerald : colors.surfaceMuted }]}>
+                    <View style={[styles.typeIcon, { backgroundColor: active ? colors.primary : colors.surfaceMuted }]}>
                       <Icon size={18} color={active ? colors.surface : colors.textSecondary} />
                     </View>
-                    {active ? <CheckIcon size={16} color={colors.emerald} /> : null}
+                    {active ? <CheckIcon size={16} color={colors.primary} /> : null}
                   </View>
                   <Text style={[type.bodyStrong, { color: colors.textPrimary, marginTop: spacing.xs }]} numberOfLines={1}>
                     {t.label}

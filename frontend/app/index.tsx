@@ -109,7 +109,7 @@ export default function Index() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <SafeAnimatedView entering={FadeIn.duration(500)} style={styles.topBar}>
-            <View style={[styles.brandPill, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }, shadows.sm]}>
+            <View style={[styles.brandPill, { backgroundColor: colors.surface }]}>
               <Image source={ICO} style={styles.brandIcoSmall} resizeMode="contain" accessible={false} />
               <Text style={[type.footnote, styles.brandText, { color: colors.textPrimary }]}>obihub</Text>
             </View>
@@ -119,7 +119,7 @@ export default function Index() {
               testID="theme-toggle"
               accessibilityRole="button"
               accessibilityLabel={mode === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
-              style={[styles.themeBtn, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }, shadows.sm]}
+              style={[styles.themeBtn, { backgroundColor: colors.surface }]}
             >
               {mode === "dark" ? (
                 <SunIcon size={20} color={colors.warning} />
@@ -145,7 +145,7 @@ export default function Index() {
 
           <SafeAnimatedView
             entering={FadeInUp.delay(160).duration(550)}
-            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }, shadows.lg]}
+            style={[styles.card, { backgroundColor: colors.surface }]}
           >
             <Text style={[type.caption, styles.formLabel, { color: colors.textSecondary }]}>E-posta</Text>
             <TextInput
@@ -248,7 +248,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
-    borderWidth: 1,
   },
   brandIcoSmall: { width: 22, height: 22 },
   brandText: { fontWeight: "700", letterSpacing: -0.2 },
@@ -258,7 +257,6 @@ const styles = StyleSheet.create({
     borderRadius: hitTarget / 2,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
   },
   heroBlock: { gap: spacing.xs, marginBottom: spacing.lg },
   heroChip: {
@@ -276,7 +274,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: radius.xl,
     padding: spacing.lg,
-    borderWidth: 1,
     marginTop: spacing.md,
   },
   formLabel: { marginBottom: 6 },

@@ -55,7 +55,7 @@ function Scanner({ onCode }: { onCode: (code: string) => void }) {
   if (!permission) return null;
   if (!permission.granted) {
     return (
-      <View style={[styles.scanDenied, { backgroundColor: colors.surfaceMuted, borderColor: colors.borderSubtle }]} testID="pos-camera-denied">
+      <View style={[styles.scanDenied, { backgroundColor: colors.surfaceMuted }]} testID="pos-camera-denied">
         <SearchIcon size={20} color={colors.textSecondary} />
         <View style={{ flex: 1 }}>
           <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Kamera kapalı</Text>
@@ -772,7 +772,7 @@ const styles = StyleSheet.create({
   camera: { height: 180, marginHorizontal: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: cameraBg },
   frame: { width: "78%", height: 90, borderRadius: radius.lg, borderWidth: 2, borderColor: palette.light.onSolid },
   camHint: { position: "absolute", bottom: spacing.sm, color: palette.light.onSolid, fontSize: 12, fontWeight: "600" },
-  scanDenied: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
+  scanDenied: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.md, borderRadius: radius.lg, },
   result: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, minHeight: 56 },
   quickCust: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, minHeight: 56, borderWidth: 1, borderRadius: radius.md },
   quickIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },

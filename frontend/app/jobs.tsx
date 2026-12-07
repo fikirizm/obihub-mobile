@@ -28,7 +28,7 @@ function when(ts?: string) {
 
 export default function JobsScreen() {
   const { token } = useAuth();
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const { toast } = useFeedback();
   const [filter, setFilter] = useState<Filter>("failed");
   const [jobs, setJobs] = useState<SyncJob[]>([]);
@@ -121,10 +121,10 @@ export default function JobsScreen() {
             const title = real(item.product_name) || (item.sku ? `SKU ${item.sku}` : "Silinmiş ürün");
             const message = real(item.message);
             const card = (
-              <View style={[styles.card, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+              <View style={[styles.card, { backgroundColor: colors.surface }]}>
                 <View style={[styles.accent, { backgroundColor: tone }]} />
                 <View style={styles.cardHead}>
-                  <IconTile tint={ok ? colors.successBg : colors.errorBg}>
+                  <IconTile tone={ok ? undefined : "error"}>
                     {ok ? <CheckIcon size={18} color={tone} /> : <AlertIcon size={18} color={tone} />}
                   </IconTile>
                   <View style={styles.cardBody}>
@@ -189,7 +189,7 @@ export default function JobsScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.huge },
-  card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md },
+  card: { borderRadius: radius.lg, padding: spacing.md },
   accent: { position: "absolute", left: 0, top: 12, bottom: 12, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   cardHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   cardBody: { flex: 1, minWidth: 0 },

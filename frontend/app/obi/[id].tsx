@@ -47,7 +47,7 @@ const VERSION = String(Constants.expoConfig?.version || "");
 export default function ObiChatScreen() {
   const param = String(useLocalSearchParams<{ id: string }>().id || "new");
   const { token } = useAuth();
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const { toast } = useFeedback();
   const insets = useSafeAreaInsets();
   const [status, setStatus] = useState(() => statusView(null));
@@ -211,7 +211,7 @@ export default function ObiChatScreen() {
                     key={s}
                     testID={`obi-starter-${s.slice(0, 12)}`}
                     onPress={() => send(s)}
-                    style={[styles.starter, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }, shadows.sm]}
+                    style={[styles.starter, { backgroundColor: colors.surface }]}
                   >
                     <Text style={[type.callout, { color: colors.textPrimary }]}>{s}</Text>
                   </PressableScale>
@@ -231,7 +231,7 @@ export default function ObiChatScreen() {
                     styles.bubble,
                     mine
                       ? { backgroundColor: colors.primary, borderBottomRightRadius: 6, opacity: m.pending ? 0.7 : 1 }
-                      : { backgroundColor: colors.surface, borderColor: colors.borderSubtle, borderWidth: 1, borderBottomLeftRadius: 6 },
+                      : { backgroundColor: colors.surface, borderBottomLeftRadius: 6 },
                   ]}
                 >
                   <Body text={m.content} mine={mine} />
@@ -243,7 +243,7 @@ export default function ObiChatScreen() {
           {sending ? (
             <View style={styles.row}>
               <View style={[styles.avatarTile, { backgroundColor: colors.primarySoft }]}><Image source={AVATAR} style={styles.avatar} accessibilityLabel="Obi" /></View>
-              <View style={[styles.bubble, { backgroundColor: colors.surface, borderColor: colors.borderSubtle, borderWidth: 1 }]}>
+              <View style={[styles.bubble, { backgroundColor: colors.surface, borderWidth: 1 }]}>
                 <Text style={[type.callout, { color: colors.textTertiary }]}>Obi yazıyor…</Text>
               </View>
             </View>
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: "center", gap: spacing.sm, paddingTop: spacing.md },
   heroImg: { width: 120, height: 196 },
   starters: { alignSelf: "stretch", gap: spacing.xs, marginTop: spacing.sm },
-  starter: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 44, justifyContent: "center" },
+  starter: { borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 44, justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, maxWidth: "100%" },
   rowMine: { justifyContent: "flex-end" },
   avatarTile: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", marginBottom: 2 },

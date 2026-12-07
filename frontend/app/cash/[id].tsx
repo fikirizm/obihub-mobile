@@ -47,7 +47,7 @@ function LoadingSkeleton() {
   );
   return (
     <View accessibilityLabel="Yükleniyor" style={{ paddingTop: spacing.xs }}>
-      <View style={[styles.skeletonHero, { backgroundColor: colors.backgroundElevated, borderColor: colors.borderSubtle }]}>
+      <View style={[styles.skeletonHero, { backgroundColor: colors.backgroundElevated }]}>
         <View style={styles.skeletonHead}>
           <View style={[styles.skeletonTile, { backgroundColor: colors.border }]} />
           <View style={{ flex: 1, gap: spacing.xs }}>
@@ -60,7 +60,7 @@ function LoadingSkeleton() {
           {bar("70%", 30)}
         </View>
       </View>
-      <View style={[styles.skeletonList, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+      <View style={[styles.skeletonList, { backgroundColor: colors.surface }]}>
         {[0, 1, 2, 3].map((i) => (
           <View key={i} style={[styles.skeletonRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
             <View style={[styles.skeletonIcon, { backgroundColor: colors.backgroundElevated }]} />
@@ -365,7 +365,7 @@ export default function CashAccountScreen() {
                       divider={i > 0}
                       onPress={canManage(user, "billing") && !isReadOnly(account) && canUndo(e as any) ? () => undoMove(e) : undefined}
                       leading={
-                        <IconTile tint={incoming ? colors.successBg : colors.errorBg}>
+                        <IconTile>
                           {incoming ? <TrendUpIcon size={18} color={colors.success} /> : <TrendDownIcon size={18} color={colors.error} />}
                         </IconTile>
                       }
@@ -450,10 +450,10 @@ const styles = StyleSheet.create({
   balanceLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
   negativePill: { paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: radius.pill },
   balance: { color: ON_HERO.text, fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -1, marginTop: 2 },
-  skeletonHero: { marginHorizontal: spacing.lg, borderRadius: radius.xxl, borderWidth: 1, padding: spacing.lg },
+  skeletonHero: { marginHorizontal: spacing.lg, borderRadius: radius.xxl, padding: spacing.lg },
   skeletonHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   skeletonTile: { width: 44, height: 44, borderRadius: radius.md },
-  skeletonList: { marginHorizontal: spacing.lg, marginTop: spacing.xl, borderRadius: radius.lg, borderWidth: 1 },
+  skeletonList: { marginHorizontal: spacing.lg, marginTop: spacing.xl, borderRadius: radius.lg, },
   skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingHorizontal: spacing.md },
   skeletonIcon: { width: 36, height: 36, borderRadius: 10 },
 });

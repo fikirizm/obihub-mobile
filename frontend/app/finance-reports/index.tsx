@@ -10,13 +10,13 @@ import { Card, IconTile, ListRow } from "../../src/ui/ListRow";
 
 export default function FinanceReportsHub() {
   const { colors } = useTheme();
-  const rows: { id: string; title: string; subtitle: string; href: Href; icon: React.ReactNode; tint: string }[] = [
-    { id: "sales", title: "Satışlar", subtitle: "Fatura, POS ve Paraşüt satışları; müşteri ve kategori", href: { pathname: "/finance-reports/period", params: { kind: "sales" } } as any, icon: <TrendUpIcon size={18} color={colors.success} />, tint: colors.successBg },
-    { id: "expenses", title: "Giderler", subtitle: "Gider faturaları ve kayıtları; kategori, tedarikçi, etiket", href: { pathname: "/finance-reports/period", params: { kind: "expenses" } } as any, icon: <TrendDownIcon size={18} color={colors.error} />, tint: colors.errorBg },
-    { id: "cash-bank", title: "Kasa/Banka", subtitle: "Hesap başına açılış, giriş, çıkış ve kapanış", href: "/finance-reports/cash-bank" as Href, icon: <WalletIcon size={18} color={colors.primary} />, tint: colors.primarySoft },
-    { id: "vat", title: "KDV", subtitle: "Hesaplanan, indirilecek, ödenecek KDV ve devir", href: "/finance-reports/vat" as Href, icon: <ReceiptIcon size={18} color={colors.warning} />, tint: colors.warningBg },
-    { id: "stock-value", title: "Stok değeri", subtitle: "Eldeki stokun alış ve satış değeri, potansiyel kâr; depo bazında", href: "/finance-reports/stock-value" as Href, icon: <PackageIcon size={18} color={colors.info} />, tint: colors.infoBg },
-    { id: "cashflow", title: "Nakit akışı", subtitle: "12 hafta ya da 12 ay beklenen giriş ve çıkışlar", href: "/finance-reports/cashflow" as Href, icon: <ChartIcon size={18} color={colors.violet} />, tint: colors.violetSoft },
+  const rows: { id: string; title: string; subtitle: string; href: Href; icon: React.ReactNode }[] = [
+    { id: "sales", title: "Satışlar", subtitle: "Fatura, POS ve Paraşüt satışları; müşteri ve kategori", href: { pathname: "/finance-reports/period", params: { kind: "sales" } } as any, icon: <TrendUpIcon size={18} color={colors.success} /> },
+    { id: "expenses", title: "Giderler", subtitle: "Gider faturaları ve kayıtları; kategori, tedarikçi, etiket", href: { pathname: "/finance-reports/period", params: { kind: "expenses" } } as any, icon: <TrendDownIcon size={18} color={colors.error} /> },
+    { id: "cash-bank", title: "Kasa/Banka", subtitle: "Hesap başına açılış, giriş, çıkış ve kapanış", href: "/finance-reports/cash-bank" as Href, icon: <WalletIcon size={18} color={colors.primary} /> },
+    { id: "vat", title: "KDV", subtitle: "Hesaplanan, indirilecek, ödenecek KDV ve devir", href: "/finance-reports/vat" as Href, icon: <ReceiptIcon size={18} color={colors.warning} /> },
+    { id: "stock-value", title: "Stok değeri", subtitle: "Eldeki stokun alış ve satış değeri, potansiyel kâr; depo bazında", href: "/finance-reports/stock-value" as Href, icon: <PackageIcon size={18} color={colors.info} /> },
+    { id: "cashflow", title: "Nakit akışı", subtitle: "12 hafta ya da 12 ay beklenen giriş ve çıkışlar", href: "/finance-reports/cashflow" as Href, icon: <ChartIcon size={18} color={colors.primary} /> },
   ];
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="finance-reports">
@@ -28,7 +28,7 @@ export default function FinanceReportsHub() {
               key={r.id}
               testID={`finance-report-${r.id}`}
               divider={i > 0}
-              leading={<IconTile tint={r.tint}>{r.icon}</IconTile>}
+              leading={<IconTile>{r.icon}</IconTile>}
               title={r.title}
               subtitle={r.subtitle}
               chevron

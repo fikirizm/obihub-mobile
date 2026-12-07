@@ -302,7 +302,7 @@ export default function DashboardScreen() {
                 {(data.overdueReceivable || 0) > 0 ? (
                   <ListRow
                     testID="todo-overdue"
-                    leading={<IconTile tint={colors.errorBg}><AlertIcon size={18} color={colors.error} /></IconTile>}
+                    leading={<IconTile tone="error"><AlertIcon size={18} color={colors.error} /></IconTile>}
                     title="Vadesi geçen alacak"
                     subtitle={`${formatTry(data.overdueReceivable)} tahsil edilmeyi bekliyor`}
                     chevron
@@ -319,7 +319,7 @@ export default function DashboardScreen() {
                       testID={`alert-${a.type}`}
                       divider={i > 0 || (data.overdueReceivable || 0) > 0}
                       leading={
-                        <IconTile tint={isError ? colors.errorBg : colors.warningBg}>
+                        <IconTile tone={isError ? "error" : "warning"}>
                           <AlertIcon size={18} color={isError ? colors.error : colors.warning} />
                         </IconTile>
                       }

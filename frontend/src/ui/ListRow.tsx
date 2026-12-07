@@ -101,10 +101,23 @@ export function ListRow({
   );
 }
 
-// Menü ve ayar satırlarındaki yuvarlak köşeli simge kutusu.
-export function IconTile({ children, tint }: { children: React.ReactNode; tint?: string }) {
+// Menü ve liste satırı simge kutusu: tek tonlu. Renk yalnız anlamı varsa (hata, uyarı, seçili) değişir;
+// simgenin rengini kutu verir, çağıran ekran vermez.
+export function IconTile({ children, tone }: { children: React.ReactNode; tone?: "error" | "warning" | "muted" | "selected" }) {
   const { colors } = useTheme();
-  return <View style={[styles.tile, { backgroundColor: tint || colors.primarySoft }]}>{children}</View>;
+  const [bg, fg] =
+    tone === "error"
+      ? [colors.errorBg, colors.error]
+      : tone === "warning"
+        ? [colors.warningBg, colors.amber]
+        : tone === "selected"
+          ? [colors.primary, colors.onPrimary]
+          : [colors.fill, tone === "muted" ? colors.textSecondary : colors.primary];
+  return (
+    <View style={[styles.tile, { backgroundColor: bg }]}>
+      {React.isValidElement<{ color?: string }>(children) ? React.cloneElement(children, { color: fg }) : children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

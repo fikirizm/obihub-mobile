@@ -22,7 +22,7 @@ const TARGETS = [
 ] as const;
 
 export function DateRangeModal({ visible, onClose, currentRange, onSelect }: Props) {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [startDate, setStartDate] = useState<Date>(currentRange.start);
   const [endDate, setEndDate] = useState<Date>(currentRange.end);
@@ -66,7 +66,7 @@ export function DateRangeModal({ visible, onClose, currentRange, onSelect }: Pro
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" />
         <View
           accessibilityViewIsModal
-          style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xs }, shadows.lg]}
+          style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xs }]}
         >
           <View style={[styles.grabber, { backgroundColor: colors.border }]} />
           <View style={styles.header}>
@@ -100,7 +100,7 @@ export function DateRangeModal({ visible, onClose, currentRange, onSelect }: Pro
               {TARGETS.map((t) => {
                 const date = t.key === "start" ? startDate : endDate;
                 return (
-                  <View key={t.key} style={[styles.dateRow, { backgroundColor: colors.surfaceMuted, borderColor: colors.borderSubtle }]}>
+                  <View key={t.key} style={[styles.dateRow, { backgroundColor: colors.surfaceMuted }]}>
                     <Text style={[type.callout, { color: colors.textSecondary, flex: 1, paddingLeft: spacing.sm }]} numberOfLines={1}>
                       {t.label}
                     </Text>
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: spacing.lg, marginTop: spacing.sm, marginBottom: spacing.xs },
   presetGrid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: spacing.lg, gap: spacing.xs, rowGap: spacing.sm },
   dateList: { paddingHorizontal: spacing.lg, gap: spacing.xs },
-  dateRow: { minHeight: 52, borderRadius: radius.md, borderWidth: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.xxs },
+  dateRow: { minHeight: 52, borderRadius: radius.md, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.xxs },
   dateValue: { minWidth: 92, textAlign: "center" },
   arrowBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   error: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },

@@ -29,7 +29,7 @@ export default function ExpenseKindsScreen() {
               testID={`expense-kind-${k.key}`}
               divider={i > 0}
               leading={
-                <IconTile tint={k.key === "bank_fee" || k.key === "tax_payment" ? colors.infoBg : colors.errorBg}>
+                <IconTile>
                   {k.key === "bank_fee" || k.key === "tax_payment" ? <WalletIcon size={18} color={colors.info} /> : k.key === "quick_receipt" ? <ReceiptIcon size={18} color={colors.error} /> : <DownloadIcon size={18} color={colors.error} />}
                 </IconTile>
               }

@@ -41,7 +41,7 @@ import {
 import { PressableScale } from "../../src/components/KPICard";
 import { ArrowRightIcon, CheckIcon, CloudIcon, PackageIcon, PlusIcon, PrinterIcon, RefreshIcon, TrashIcon, TruckIcon, UserIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
-import { Button } from "../../src/ui/Button";
+import { Button, IconButton } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
@@ -339,7 +339,7 @@ export default function HepsiJetScreen() {
         {/* Üst bölüm: etiket oluşturma (sabit; liste uzasa da aşağıda kalmaz). */}
         <Card padded style={[styles.block, styles.form]}>
           <View style={styles.summary}>
-            <IconTile tint={selectedCustomer ? colors.primarySoft : colors.surfaceMuted}>
+            <IconTile>
               <TruckIcon size={18} color={selectedCustomer ? colors.primary : colors.textTertiary} />
             </IconTile>
             <View style={styles.fill}>
@@ -378,9 +378,7 @@ export default function HepsiJetScreen() {
             />
           </View>
           {recipientsView ? (
-            <PressableScale testID="hepsijet-new-recipient" onPress={() => openRecipient()} accessibilityRole="button" accessibilityLabel="Yeni alıcı" style={[styles.addBtn, { backgroundColor: colors.primary }]}>
-              <PlusIcon size={20} color={colors.onPrimary} />
-            </PressableScale>
+            <IconButton testID="hepsijet-new-recipient" icon={PlusIcon} label="Yeni alıcı" onPress={() => openRecipient()} size={44} />
           ) : null}
         </View>
         <Card style={[styles.block, styles.listCard]}>
@@ -586,7 +584,6 @@ const styles = StyleSheet.create({
   summary: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   switchRow: { marginTop: spacing.md },
   searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingRight: spacing.lg, marginBottom: spacing.sm },
-  addBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   listCard: { flex: 1, marginBottom: spacing.lg, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", paddingRight: spacing.xs },
   rowMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, paddingLeft: spacing.md },

@@ -30,7 +30,7 @@ const TICKET_STATUS: Record<string, { label: string; kind: StatusKind }> = {
 
 // Talep kartı: solda simge, ortada konu ve son mesaj, altta durum ile "Yeni yanıt" etiketi.
 function TicketCard({ ticket, onPress }: { ticket: SupportTicket; onPress: () => void }) {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const st = TICKET_STATUS[String(ticket.status)] || { label: ticket.status || "-", kind: "neutral" as StatusKind };
   const unread = Boolean(ticket.unread_from_support);
   const needsAttention = unread || String(ticket.status) === "waiting_customer";
@@ -43,10 +43,10 @@ function TicketCard({ ticket, onPress }: { ticket: SupportTicket; onPress: () =>
       accessibilityRole="button"
       accessibilityLabel={[title, st.label, unread ? "Yeni yanıt" : null, ticket.last_message_preview].filter(Boolean).join(", ")}
     >
-      <View style={[styles.card, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface }]}>
         {needsAttention ? <View style={[styles.accent, { backgroundColor: colors.warning }]} /> : null}
-        <IconTile tint={colors.emeraldSoft}>
-          <MailIcon size={18} color={colors.emerald} />
+        <IconTile>
+          <MailIcon size={18} color={colors.primary} />
         </IconTile>
         <View style={styles.body}>
           <Text style={[type.bodyStrong, { color: colors.textPrimary }, unread && styles.unreadTitle]} numberOfLines={1}>
@@ -108,7 +108,7 @@ export default function SupportScreen() {
       </SafeAnimatedView>
       <ListBody
         state={list}
-        icon={<MailIcon size={30} color={colors.emerald} />}
+        icon={<MailIcon size={30} color={colors.primary} />}
         emptyTitle="Destek talebiniz yok"
         emptyAction={{ label: "Destek talebi aç", onPress: () => router.push("/support/new") }}
         emptyDescription="Bir sorun yaşarsanız yeni talep oluşturun; yanıtlar burada görünür."
@@ -119,7 +119,7 @@ export default function SupportScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, minHeight: 64 },
+  card: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, minHeight: 64 },
   accent: { position: "absolute", left: 0, top: 12, bottom: 12, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   body: { flex: 1, minWidth: 0 },
   unreadTitle: { fontWeight: "700" },

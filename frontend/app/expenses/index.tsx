@@ -153,7 +153,7 @@ export default function ExpensesScreen() {
           renderItem={(inv) => (
             <RowCard
               leading={
-                <IconTile tint={colors.errorBg}>
+                <IconTile>
                   <DownloadIcon size={18} color={colors.error} />
                 </IconTile>
               }
@@ -227,7 +227,7 @@ export default function ExpensesScreen() {
               onPress={() => router.push({ pathname: "/expenses/[id]", params: { id: x.id } })}
               accent={x.payment_status === "overdue" && !x.reversed ? colors.error : undefined}
               leading={
-                <IconTile tint={colors.errorBg}>
+                <IconTile>
                   <DownloadIcon size={18} color={colors.error} />
                 </IconTile>
               }

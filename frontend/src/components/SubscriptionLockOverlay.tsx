@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, usePathname } from "expo-router";
 import { useAuth } from "../auth/AuthProvider";
@@ -7,6 +7,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { fontWeight, radius, spacing } from "../theme/tokens";
 import { ClockIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
+import { Button } from "../ui/Button";
 
 // Aboneliği kilitli hesapta her veri çağrısı 403 döner. Boş ekranlar yerine nedenini gösterir.
 // Uygulama içinde satın alma sunulmaz; dışarı yönlendiren cümle de yok (App Store 3.1.1/3.1.3, PM 28 Kas).
@@ -42,7 +43,7 @@ export function SubscriptionLockOverlay() {
         { backgroundColor: colors.background, paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
       ]}
     >
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }, shadows.md]}>
+      <View style={[styles.card, { backgroundColor: colors.surface }, shadows.md]}>
         <View style={[styles.iconWrap, { backgroundColor: colors.warningBg }]}>
           <ClockIcon size={26} color={colors.warning} />
         </View>
@@ -51,14 +52,7 @@ export function SubscriptionLockOverlay() {
         </Text>
         <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
 
-        <PressableScale
-          testID="subscription-lock-retry"
-          onPress={retry}
-          disabled={busy}
-          style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-        >
-          {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.primaryBtnText, { color: colors.onPrimary }]}>Tekrar dene</Text>}
-        </PressableScale>
+        <Button testID="subscription-lock-retry" label="Tekrar dene" onPress={retry} busy={busy} style={{ alignSelf: "stretch" }} />
         <View style={styles.linkRow}>
           <PressableScale
             testID="subscription-lock-status"
@@ -95,7 +89,6 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 420,
     borderRadius: radius.xl,
-    borderWidth: 1,
     padding: spacing.xl,
     alignItems: "center",
   },
@@ -110,15 +103,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: fontWeight.bold, letterSpacing: -0.4, textAlign: "center" },
   message: { fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: spacing.xs },
   hint: { fontSize: 13, lineHeight: 18, textAlign: "center", marginTop: spacing.sm },
-  primaryBtn: {
-    alignSelf: "stretch",
-    height: 50,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: spacing.xl,
-  },
-  primaryBtnText: { fontSize: 16, fontWeight: fontWeight.semibold },
   secondaryBtn: {
     alignSelf: "stretch",
     height: 50,

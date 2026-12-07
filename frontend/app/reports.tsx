@@ -193,7 +193,7 @@ export default function ReportsScreen() {
 
 function ReportsContent() {
   const { token } = useAuth();
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const { width: screenWidth } = useWindowDimensions();
   const [range, setRange] = useState<RangeT>(() => presetRanges().find((p) => p.key === "30d")!);
   const [loading, setLoading] = useState(true);
@@ -484,7 +484,7 @@ function ReportsContent() {
                 </Text>
               </View>
             ) : null}
-            <SafeAnimatedView entering={FadeIn.delay(100).duration(450)} style={[styles.heroCard, shadows.lg]}>
+            <SafeAnimatedView entering={FadeIn.delay(100).duration(450)} style={[styles.heroCard]}>
               <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                 <Svg width="100%" height="100%" viewBox="0 0 360 240" preserveAspectRatio="xMidYMid slice">
                   <Defs>
@@ -663,7 +663,7 @@ function ReportsContent() {
                         accessibilityLabel={`${p.name}, ${formatTry(p.revenue)}, ${p.qty} adet`}
                         style={[styles.productRow, idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
                       >
-                        <View style={[styles.productImgWrap, { backgroundColor: colors.surfaceMuted, borderColor: colors.borderSubtle }]}>
+                        <View style={[styles.productImgWrap, { backgroundColor: colors.surfaceMuted }]}>
                           {p.image ? (
                             <Image source={{ uri: p.image }} style={styles.productImg} resizeMode="cover" />
                           ) : (
@@ -769,7 +769,7 @@ const styles = StyleSheet.create({
   legendRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
   productRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 64 },
-  productImgWrap: { width: 44, height: 44, borderRadius: radius.md, borderWidth: 1, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  productImgWrap: { width: 44, height: 44, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   productImg: { width: "100%", height: "100%" },
   productBarTrack: { height: 6, borderRadius: 3, marginTop: 6, overflow: "hidden" },
   productBarFill: { height: "100%", borderRadius: 3 },

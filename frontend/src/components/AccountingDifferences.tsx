@@ -105,7 +105,7 @@ export function AccountingDifferences({ onChanged }: { onChanged?: () => void })
         </View>
       ) : null}
       {items.length ? (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
           <Pressable
             testID="acct-diff-toggle"
             onPress={() => setOpen((v) => !v)}
@@ -184,7 +184,7 @@ export function AccountingDifferences({ onChanged }: { onChanged?: () => void })
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm, marginBottom: spacing.sm },
   warn: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", padding: spacing.md, borderRadius: radius.md },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, overflow: "hidden" },
+  card: { borderRadius: radius.lg, overflow: "hidden" },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md },
   iconTile: { width: 30, height: 30, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
   badge: { minWidth: 26, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, alignItems: "center" },

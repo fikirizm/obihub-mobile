@@ -150,7 +150,7 @@ export default function LocalInvoicesScreen() {
       <ClassFilterSheet open={classSheet} value={classFilter} categories={classLists.categories} tags={classLists.tags} onApply={setClassFilter} onClose={() => setClassSheet(false)} />
       <ListBody
         state={{ ...list, refresh: () => { loadSummary(); list.refresh(); } }}
-        icon={<ReceiptIcon size={30} color={colors.emerald} />}
+        icon={<ReceiptIcon size={30} color={colors.primary} />}
         emptyTitle={unsentOnly ? "Gönderilmemiş fatura yok" : "Fatura yok"}
         emptyAction={mayCreate && !debounced && !view && !unsentOnly && !nClass ? { label: "Fatura oluştur", onPress: () => router.push("/local-invoices/new") } : null}
         emptyDescription={mayCreate ? "Bu süzgece uyan satış faturası bulunmuyor. Yukarıdaki düğmeyle yeni fatura oluşturabilirsiniz." : "Bu süzgece uyan satış faturası bulunmuyor."}
@@ -161,18 +161,18 @@ export default function LocalInvoicesScreen() {
           const payKey = st.payment?.key;
           const look =
             payKey === "overdue"
-              ? { accent: colors.error, tint: colors.errorBg, icon: <AlertIcon size={18} color={colors.error} /> }
+              ? { accent: colors.error, tone: "error" as const, icon: <AlertIcon size={18} color={colors.error} /> }
               : docKey === "draft"
-                ? { accent: colors.warning, tint: colors.warningBg, icon: <FileTextIcon size={18} color={colors.amber} /> }
+                ? { accent: colors.warning, tone: "warning" as const, icon: <FileTextIcon size={18} color={colors.amber} /> }
                 : payKey === "paid"
-                  ? { accent: colors.success, tint: colors.successBg, icon: <CheckIcon size={18} color={colors.success} /> }
-                  : { accent: undefined, tint: colors.emeraldSoft, icon: <ReceiptIcon size={18} color={colors.emerald} /> };
+                  ? { accent: colors.success, tone: undefined, icon: <CheckIcon size={18} color={colors.success} /> }
+                  : { accent: undefined, tone: undefined, icon: <ReceiptIcon size={18} color={colors.primary} /> };
           const name = String(inv.document_name || "").trim();
           return (
             <RowCard
               testID={`local-invoice-${inv.id}`}
               accent={look.accent}
-              leading={<IconTile tint={look.tint}>{look.icon}</IconTile>}
+              leading={<IconTile tone={look.tone}>{look.icon}</IconTile>}
               title={inv.customer_name || "Müşteri"}
               subtitle={[name || null, `${inv.invoice_number || "Numarasız"} · ${formatDate(inv.issue_date)}`].filter(Boolean).join(" · ")}
               meta={inv.due_date ? `Vade ${formatDate(inv.due_date)}` : undefined}

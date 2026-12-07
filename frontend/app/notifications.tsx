@@ -91,7 +91,7 @@ export default function NotificationsScreen() {
             <View
               style={[
                 styles.item,
-                { backgroundColor: unreadRow ? colors.primarySoft : colors.surface, borderColor: colors.borderSubtle },
+                { backgroundColor: unreadRow ? colors.primarySoft : colors.surface },
                 index === 0 && styles.first,
                 index === section.data.length - 1 && styles.last,
               ]}
@@ -108,8 +108,8 @@ export default function NotificationsScreen() {
               >
                 <View style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
                   {item.kind === "support" ? (
-                    <IconTile tint={unreadRow ? colors.surface : colors.emeraldSoft}>
-                      <MailIcon size={18} color={colors.emerald} />
+                    <IconTile>
+                      <MailIcon size={18} color={colors.primary} />
                     </IconTile>
                   ) : (
                     <PlatformLogo provider={item.provider || ""} size="sm" />
@@ -147,9 +147,9 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.huge },
-  item: { borderLeftWidth: 1, borderRightWidth: 1 },
-  first: { borderTopWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: "hidden" },
-  last: { borderBottomWidth: 1, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, overflow: "hidden" },
+  item: {},
+  first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: "hidden" },
+  last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, overflow: "hidden" },
   chips: { marginBottom: spacing.xs },
   sectionTitle: { fontWeight: "700", letterSpacing: 0.3, marginTop: spacing.md, marginBottom: spacing.xs, marginLeft: 4 },
   toolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingHorizontal: spacing.lg, marginBottom: spacing.xxs },

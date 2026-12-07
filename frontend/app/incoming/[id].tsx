@@ -115,7 +115,7 @@ function PreviewSkeleton() {
   const { colors } = useTheme();
   return (
     <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }} accessibilityLabel="Önizleme hazırlanıyor">
-      <View style={[styles.skHero, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+      <View style={[styles.skHero, { backgroundColor: colors.surfaceElevated }]}>
         <Skeleton width="60%" height={16} />
         <Skeleton width="40%" height={12} />
         <Skeleton width="45%" height={30} style={{ marginTop: spacing.sm }} />
@@ -1062,7 +1062,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   pad: { paddingHorizontal: spacing.lg },
   block: { marginHorizontal: spacing.lg },
-  skHero: { borderWidth: 1, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.xs },
+  skHero: { borderRadius: radius.xl, padding: spacing.lg, gap: spacing.xs },
   heroIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: ON_HERO.faint },
   notice: { flexDirection: "row", gap: spacing.xs, alignItems: "center", marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
   option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, minHeight: 52 },

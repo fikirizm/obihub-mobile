@@ -253,7 +253,7 @@ export default function ProductMatchScreen() {
   const header = (
     <View>
       <SafeAnimatedView entering={FadeInDown.duration(360)}>
-        <View style={[styles.productCard, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+        <View style={[styles.productCard, { backgroundColor: colors.surface }]}>
           <View style={[styles.productIcon, { backgroundColor: colors.primarySoft }]}>
             <PackageIcon size={20} color={colors.primary} />
           </View>
@@ -273,7 +273,7 @@ export default function ProductMatchScreen() {
         <SafeAnimatedView entering={FadeInDown.delay(60).duration(360)}>
           <View
             testID="match-current"
-            style={[styles.currentCard, { backgroundColor: current.otherStore ? colors.warningBg : colors.successBg, borderColor: colors.borderSubtle }]}
+            style={[styles.currentCard, { backgroundColor: current.otherStore ? colors.warningBg : colors.successBg }]}
           >
             <View style={styles.currentHead}>
               {current.otherStore ? <AlertIcon size={16} color={colors.amber} /> : <CheckIcon size={16} color={colors.success} />}
@@ -387,7 +387,7 @@ export default function ProductMatchScreen() {
         }}
         ListEmptyComponent={
           loading ? (
-            <View style={[styles.skCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]} accessibilityLabel="Ürünler yükleniyor">
+            <View style={[styles.skCard, { backgroundColor: colors.surface }]} accessibilityLabel="Ürünler yükleniyor">
               {[0, 1, 2, 3, 4].map((i) => (
                 <RowSkeleton key={i} />
               ))}
@@ -435,9 +435,9 @@ export default function ProductMatchScreen() {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
-  productCard: { flexDirection: "row", gap: spacing.sm, alignItems: "center", marginHorizontal: spacing.lg, marginTop: spacing.xs, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
+  productCard: { flexDirection: "row", gap: spacing.sm, alignItems: "center", marginHorizontal: spacing.lg, marginTop: spacing.xs, padding: spacing.md, borderRadius: radius.lg, },
   productIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  currentCard: { marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, gap: spacing.xs },
+  currentCard: { marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.lg, gap: spacing.xs },
   currentHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   sectionLabel: { fontWeight: "600", marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.xs },
   row: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", marginHorizontal: spacing.lg, marginBottom: spacing.xs, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
   radioDot: { width: 10, height: 10, borderRadius: 5 },
   tags: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.xs },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  skCard: { marginHorizontal: spacing.lg, marginTop: spacing.sm, borderRadius: radius.lg, borderWidth: 1 },
+  skCard: { marginHorizontal: spacing.lg, marginTop: spacing.sm, borderRadius: radius.lg, },
   skRow: { flexDirection: "row", gap: spacing.sm, alignItems: "center", padding: spacing.md },
   bar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth },
 });

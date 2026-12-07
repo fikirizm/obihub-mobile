@@ -51,7 +51,7 @@ export function CountersCard({ token, refreshKey, style }: { token: string | nul
                 key={t.key}
                 testID={`finance-counter-${t.key}`}
                 divider={i > 0}
-                leading={<IconTile tint={t.warn ? colors.amberSoft : colors.infoBg}>{t.key === "unsent" || t.key === "incoming" ? <MailIcon size={18} color={fg} /> : <RefreshIcon size={18} color={fg} />}</IconTile>}
+                leading={<IconTile tone={t.warn ? "warning" : undefined}>{t.key === "unsent" || t.key === "incoming" ? <MailIcon size={18} color={fg} /> : <RefreshIcon size={18} color={fg} />}</IconTile>}
                 title={t.label}
                 subtitle={t.hint}
                 accessibilityLabel={`${t.label}: ${t.value}. ${t.hint}`}

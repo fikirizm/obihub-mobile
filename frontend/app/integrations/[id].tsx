@@ -346,12 +346,12 @@ export default function IntegrationOrders() {
   const lastIndex = listData.length - 1;
   const hasOlder = !searching && orders.length >= PAGE_SIZE && (!stats || Number(stats.total || 0) > orders.length);
 
-  const kindColor: Record<StatusKind, { fg: string; bg: string }> = {
-    success: { fg: colors.success, bg: colors.successBg },
-    info: { fg: colors.info, bg: colors.infoBg },
-    warning: { fg: colors.warning, bg: colors.warningBg },
-    error: { fg: colors.error, bg: colors.errorBg },
-    neutral: { fg: colors.textTertiary, bg: colors.surfaceMuted },
+  const kindColor: Record<StatusKind, { fg: string; tile?: "error" | "warning" | "muted" }> = {
+    success: { fg: colors.success },
+    info: { fg: colors.info },
+    warning: { fg: colors.warning, tile: "warning" },
+    error: { fg: colors.error, tile: "error" },
+    neutral: { fg: colors.textTertiary, tile: "muted" },
   };
 
   const listHeader = (
@@ -495,7 +495,7 @@ export default function IntegrationOrders() {
             <View
               style={[
                 styles.rowShell,
-                { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                { backgroundColor: colors.surface },
                 index === 0 && styles.first,
                 index === lastIndex && styles.last,
               ]}
@@ -510,7 +510,7 @@ export default function IntegrationOrders() {
                 accessibilityLabel={`Sipariş ${displayOrderNo(item)}, ${item.customer_name || "müşteri"}, ${amount}, ${status}`}
               >
                 <View style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-                  <IconTile tint={tone.bg}>
+                  <IconTile tone={tone.tile}>
                     <StatusGlyph kind={kind} color={tone.fg} />
                   </IconTile>
                   <View style={styles.rowMain}>
@@ -571,9 +571,9 @@ const styles = StyleSheet.create({
   searchGap: { height: spacing.sm },
   olderNote: { textAlign: "center", paddingHorizontal: spacing.xl, paddingTop: spacing.md },
   list: { paddingTop: spacing.xs, paddingBottom: spacing.huge },
-  rowShell: { marginHorizontal: spacing.lg, borderLeftWidth: 1, borderRightWidth: 1, overflow: "hidden" },
-  first: { borderTopWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  last: { borderBottomWidth: 1, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
+  rowShell: { marginHorizontal: spacing.lg, overflow: "hidden" },
+  first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
   accent: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3 },
   row: {
     flexDirection: "row",

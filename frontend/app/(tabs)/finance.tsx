@@ -197,7 +197,7 @@ export default function FinanceScreen() {
           {billing ? (
             <ListRow
               testID="finance-local-invoices"
-              leading={<IconTile tint={colors.primarySoft}><ReceiptIcon size={18} color={colors.primary} /></IconTile>}
+              leading={<IconTile><ReceiptIcon size={18} color={colors.primary} /></IconTile>}
               title="Satış faturaları"
               subtitle="ObiHub'da oluşturulan faturalar"
               chevron
@@ -208,7 +208,7 @@ export default function FinanceScreen() {
             <ListRow
               testID="finance-accounting-invoices"
               divider
-              leading={<IconTile tint={colors.violetSoft}><FileTextIcon size={18} color={colors.violet} /></IconTile>}
+              leading={<IconTile><FileTextIcon size={18} color={colors.primary} /></IconTile>}
               title={`${invoiceSource} faturaları`}
               subtitle="Muhasebe programındaki satış faturaları"
               chevron
@@ -219,7 +219,7 @@ export default function FinanceScreen() {
             <ListRow
               testID="finance-offers"
               divider
-              leading={<IconTile tint={colors.amberSoft}><TagIcon size={18} color={colors.amber} /></IconTile>}
+              leading={<IconTile><TagIcon size={18} color={colors.amber} /></IconTile>}
               title="Teklifler"
               subtitle="Teklif hazırla, faturaya çevir"
               chevron
@@ -230,7 +230,7 @@ export default function FinanceScreen() {
             <ListRow
               testID="finance-customers"
               divider={billing}
-              leading={<IconTile tint={colors.emeraldSoft}><UserIcon size={18} color={colors.emerald} /></IconTile>}
+              leading={<IconTile><UserIcon size={18} color={colors.primary} /></IconTile>}
               title="Cariler"
               subtitle="Bakiye, ekstre ve tahsilat"
               chevron
@@ -241,7 +241,7 @@ export default function FinanceScreen() {
             <ListRow
               testID="finance-cash"
               divider={billing || customers}
-              leading={<IconTile tint={colors.infoBg}><WalletIcon size={18} color={colors.info} /></IconTile>}
+              leading={<IconTile><WalletIcon size={18} color={colors.info} /></IconTile>}
               title="Kasa ve bankalar"
               subtitle="Hesap bakiyeleri ve hareketler"
               chevron
@@ -252,7 +252,7 @@ export default function FinanceScreen() {
             <ListRow
               testID="finance-recurring"
               divider
-              leading={<IconTile tint={colors.infoBg}><ReceiptIcon size={18} color={colors.info} /></IconTile>}
+              leading={<IconTile><ReceiptIcon size={18} color={colors.info} /></IconTile>}
               title="Tekrarlayan belgeler"
               subtitle="Abonelik faturaları, kira, banka giderleri"
               chevron
@@ -263,7 +263,7 @@ export default function FinanceScreen() {
             <ListRow
               testID="finance-cheques"
               divider
-              leading={<IconTile tint={colors.infoBg}><ReceiptIcon size={18} color={colors.info} /></IconTile>}
+              leading={<IconTile><ReceiptIcon size={18} color={colors.info} /></IconTile>}
               title="Çekler"
               subtitle="Portföy, vadeler, tahsil ve ciro"
               chevron
@@ -274,7 +274,7 @@ export default function FinanceScreen() {
             <ListRow
               testID="finance-income-expense"
               divider
-              leading={<IconTile tint={colors.successBg}><ChartIcon size={18} color={colors.success} /></IconTile>}
+              leading={<IconTile><ChartIcon size={18} color={colors.success} /></IconTile>}
               title="Gelir-gider özeti"
               subtitle="Dönem sonucu, kaynaklar ve gider kategorileri"
               chevron
@@ -285,7 +285,7 @@ export default function FinanceScreen() {
             <ListRow
               testID="finance-marketplace"
               divider
-              leading={<IconTile tint={colors.amberSoft}><TagIcon size={18} color={colors.amber} /></IconTile>}
+              leading={<IconTile><TagIcon size={18} color={colors.amber} /></IconTile>}
               title="Pazaryeri hakedişleri"
               subtitle="Komisyon, kesintiler, net hakediş ve mutabakat"
               chevron
@@ -301,7 +301,7 @@ export default function FinanceScreen() {
               {incomingVisible ? (
                 <ListRow
                   testID="finance-incoming"
-                  leading={<IconTile tint={colors.amberSoft}><InboxIcon size={18} color={colors.amber} /></IconTile>}
+                  leading={<IconTile><InboxIcon size={18} color={colors.amber} /></IconTile>}
                   title="Gelen e-faturalar"
                   subtitle="Tedarikçilerden gelen faturalar"
                   chevron
@@ -312,7 +312,7 @@ export default function FinanceScreen() {
                 <ListRow
                   testID="finance-expenses"
                   divider={incomingVisible}
-                  leading={<IconTile tint={colors.errorBg}><DownloadIcon size={18} color={colors.error} /></IconTile>}
+                  leading={<IconTile><DownloadIcon size={18} color={colors.error} /></IconTile>}
                   title="Gider faturaları"
                   subtitle="Alış ve gider kayıtları, açık borçlar"
                   chevron
@@ -322,7 +322,7 @@ export default function FinanceScreen() {
               <ListRow
                 testID="finance-employees"
                 divider={incomingVisible || expenseModuleOn}
-                leading={<IconTile tint={colors.primarySoft}><UserIcon size={18} color={colors.primary} /></IconTile>}
+                leading={<IconTile><UserIcon size={18} color={colors.primary} /></IconTile>}
                 title="Çalışanlar"
                 subtitle="Avans, maaş, prim ve cebinden ödemeler"
                 chevron

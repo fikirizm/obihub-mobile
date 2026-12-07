@@ -924,7 +924,7 @@ export default function ProductDetailScreen() {
                   >
                     <View style={!t.linked && styles.dim}>
                       {t.platform === "parasut" ? (
-                        <IconTile tint={colors.primarySoft}>
+                        <IconTile>
                           <ReceiptIcon size={18} color={colors.primary} />
                         </IconTile>
                       ) : (
@@ -966,7 +966,7 @@ export default function ProductDetailScreen() {
             ) : null}
 
             <SafeAnimatedView entering={FadeInDown.delay(220).duration(380)} style={styles.note}>
-              <IconTile tint={colors.primarySoft}>
+              <IconTile>
                 <ZapIcon size={18} color={colors.primary} />
               </IconTile>
               <Text style={[type.caption, styles.noteText, { color: colors.textSecondary }]}>
@@ -977,7 +977,7 @@ export default function ProductDetailScreen() {
         ) : (
           <SafeAnimatedView entering={FadeInDown.delay(80).duration(380)}>
             <Card padded style={[styles.block, styles.emptyCard]}>
-              <IconTile tint={colors.primarySoft}>
+              <IconTile>
                 <LinkIcon size={18} color={colors.primary} />
               </IconTile>
               <Text style={[type.footnote, styles.noteText, { color: colors.textSecondary }]}>

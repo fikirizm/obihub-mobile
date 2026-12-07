@@ -147,7 +147,7 @@ export default function OfferDetail() {
       <View style={[styles.wrap, { backgroundColor: colors.background }]}>
         <StackHeader title="Teklif" />
         <EmptyState
-          icon={<FileTextIcon size={30} color={colors.violet} />}
+          icon={<FileTextIcon size={30} color={colors.primary} />}
           title={loadError ? "Teklif yüklenemedi" : "Teklif bulunamadı"}
           description={loadError || "Teklif silinmiş olabilir. Listeden yeniden açmayı deneyin."}
           actionLabel={loadError ? "Tekrar dene" : undefined}
@@ -178,7 +178,7 @@ export default function OfferDetail() {
   if (lineItems.length > 0) heroStats.push({ label: "Kalem", value: String(lineItems.length) });
   if (totalDiscount > 0) heroStats.push({ label: "Toplam indirim", value: `-${money(totalDiscount)}`, tone: "bad" });
   const payLabel = isPaid ? "Ödeme alındı" : isPending ? "Ödeme bekleniyor" : isCancelled ? "İptal edildi" : payment?.status || "-";
-  const payTint = isPaid ? colors.successBg : isPending ? colors.warningBg : isCancelled ? colors.errorBg : colors.surfaceMuted;
+  const payTone = isPending ? ("warning" as const) : isCancelled ? ("error" as const) : undefined;
   const payColor = isPaid ? colors.success : isPending ? colors.warning : isCancelled ? colors.error : colors.textSecondary;
 
   return (
@@ -224,8 +224,8 @@ export default function OfferDetail() {
                   key={item.id || idx}
                   divider={idx > 0}
                   leading={
-                    <IconTile tint={colors.violetSoft}>
-                      <TagIcon size={18} color={colors.violet} />
+                    <IconTile>
+                      <TagIcon size={18} color={colors.primary} />
                     </IconTile>
                   }
                   title={(item as any).product_name || item.description || "Ürün/Hizmet"}
@@ -258,7 +258,7 @@ export default function OfferDetail() {
               {hasPayment ? (
                 <View style={{ gap: spacing.sm }}>
                   <View style={styles.payHead}>
-                    <IconTile tint={payTint}>
+                    <IconTile tone={payTone}>
                       {isPaid ? <CheckIcon size={18} color={payColor} /> : <WalletIcon size={18} color={payColor} />}
                     </IconTile>
                     <View style={{ flex: 1, minWidth: 0 }}>
@@ -282,7 +282,7 @@ export default function OfferDetail() {
                       accessibilityLabel="Ödeme linkini aç"
                       style={styles.linkPress}
                     >
-                      <IconTile tint={colors.primarySoft}>
+                      <IconTile>
                         <LinkIcon size={16} color={colors.primary} />
                       </IconTile>
                       <Text style={[type.callout, { color: colors.primary, flex: 1, minWidth: 0 }]} numberOfLines={1}>

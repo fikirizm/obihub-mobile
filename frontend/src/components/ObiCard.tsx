@@ -37,7 +37,7 @@ export function ObiCard() {
       accessibilityRole="button"
       accessibilityLabel="Obi'ye sor, takıldığınız yerde yardım alın"
       onPress={() => router.push("/obi/new" as any)}
-      style={[styles.field, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+      style={[styles.field, { backgroundColor: colors.surface }]}
     >
       <SparkleIcon size={20} color={colors.primary} />
       <Text style={[type.body, styles.placeholder, { color: colors.textTertiary }]}>Obi'ye sor</Text>
@@ -49,7 +49,7 @@ export function ObiCard() {
 }
 
 const styles = StyleSheet.create({
-  field: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm, minHeight: 52, paddingLeft: spacing.md, paddingRight: 6, borderRadius: 16, borderWidth: 1 },
+  field: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm, minHeight: 52, paddingLeft: spacing.md, paddingRight: 6, borderRadius: 16, },
   placeholder: { flex: 1 },
   send: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
 });

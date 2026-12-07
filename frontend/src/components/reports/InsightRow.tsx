@@ -22,7 +22,7 @@ export function InsightRow({ icon, label, value, hint, valueColor, divider }: Pr
       accessibilityLabel={[label, value, hint].filter(Boolean).join(", ")}
       style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
     >
-      <IconTile tint={colors.surfaceMuted}>{icon}</IconTile>
+      <IconTile>{icon}</IconTile>
       <View style={styles.main}>
         <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={1}>
           {label}

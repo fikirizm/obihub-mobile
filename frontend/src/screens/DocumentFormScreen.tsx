@@ -664,8 +664,8 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
             <Card style={styles.block}>
               <ListRow
                 leading={
-                  <IconTile tint={colors.emeraldSoft}>
-                    <UserIcon size={18} color={colors.emerald} />
+                  <IconTile>
+                    <UserIcon size={18} color={colors.primary} />
                   </IconTile>
                 }
                 title={form.customer_name}
@@ -693,8 +693,8 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                       testID={`invoice-customer-${c.id}`}
                       divider={i > 0}
                       leading={
-                        <IconTile tint={colors.emeraldSoft}>
-                          <UserIcon size={18} color={colors.emerald} />
+                        <IconTile>
+                          <UserIcon size={18} color={colors.primary} />
                         </IconTile>
                       }
                       title={c.name}
@@ -706,7 +706,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                     testID="invoice-customer-free"
                     divider={customerRows.length > 0 || customerBusy}
                     leading={
-                      <IconTile tint={colors.primarySoft}>
+                      <IconTile>
                         <PlusIcon size={18} color={colors.primary} />
                       </IconTile>
                     }
@@ -764,7 +764,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
             return (
               <Card key={l.line_key} padded style={[styles.block, styles.lineCard]}>
                 <View style={styles.lineHead}>
-                  <IconTile tint={l.product_id ? colors.infoBg : colors.amberSoft}>
+                  <IconTile tone={l.product_id ? undefined : "warning"}>
                     <PackageIcon size={18} color={l.product_id ? colors.info : colors.amber} />
                   </IconTile>
                   <PressableScale
@@ -867,7 +867,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                   testID={`invoice-product-${p.id}`}
                   divider={i > 0}
                   leading={
-                    <IconTile tint={colors.infoBg}>
+                    <IconTile>
                       <PackageIcon size={18} color={colors.info} />
                     </IconTile>
                   }
@@ -881,7 +881,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                 testID="invoice-product-free"
                 divider={productRows.length > 0 || productBusy}
                 leading={
-                  <IconTile tint={colors.amberSoft}>
+                  <IconTile>
                     <PlusIcon size={18} color={colors.amber} />
                   </IconTile>
                 }

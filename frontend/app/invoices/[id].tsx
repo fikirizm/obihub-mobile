@@ -202,29 +202,25 @@ export default function InvoiceDetail() {
           <SectionTitle title="Müşteri bilgileri" />
           <Card style={styles.block}>
             <Field
-              icon={<UserIcon size={18} color={colors.emerald} />}
-              tint={colors.emeraldSoft}
+              icon={<UserIcon size={18} color={colors.primary} />}
               label="Müşteri"
               value={contactName}
             />
             <Field
               divider
-              icon={<BagIcon size={18} color={colors.emerald} />}
-              tint={colors.emeraldSoft}
+              icon={<BagIcon size={18} color={colors.primary} />}
               label="Sipariş no"
               value={invoice.order_no || "-"}
             />
             <Field
               divider
               icon={<ReceiptIcon size={18} color={colors.info} />}
-              tint={colors.infoBg}
               label="Vergi dairesi"
               value={invoice.contact?.tax_office || "-"}
             />
             <Field
               divider
               icon={<FileTextIcon size={18} color={colors.info} />}
-              tint={colors.infoBg}
               label="Vergi/TC no"
               value={invoice.tax_number || invoice.contact?.tax_number || "-"}
               numeric
@@ -232,7 +228,6 @@ export default function InvoiceDetail() {
             <Field
               divider
               icon={<HomeIcon size={18} color={colors.info} />}
-              tint={colors.infoBg}
               label="Adres"
               value={invoice.billing_address || invoice.contact?.address || "-"}
               multiline
@@ -240,7 +235,6 @@ export default function InvoiceDetail() {
             <Field
               divider
               icon={<TagIcon size={18} color={colors.info} />}
-              tint={colors.infoBg}
               label="Şehir/ilçe"
               value={`${invoice.contact?.district || "-"} / ${invoice.contact?.city || "-"}`}
             />
@@ -259,7 +253,7 @@ export default function InvoiceDetail() {
           <Card style={styles.block}>
             {lines.length === 0 ? (
               <View style={styles.emptyRow}>
-                <IconTile tint={colors.surfaceMuted}>
+                <IconTile>
                   <PackageIcon size={18} color={colors.textTertiary} />
                 </IconTile>
                 <Text style={[type.footnote, { color: colors.textTertiary, flex: 1 }]}>Satır detayı yok.</Text>
@@ -270,8 +264,8 @@ export default function InvoiceDetail() {
                   key={`${d.id || "line"}-${idx}`}
                   style={[styles.lineRow, idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
                 >
-                  <IconTile tint={colors.emeraldSoft}>
-                    <PackageIcon size={18} color={colors.emerald} />
+                  <IconTile>
+                    <PackageIcon size={18} color={colors.primary} />
                   </IconTile>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>
@@ -317,7 +311,6 @@ function Field({
   multiline,
   divider,
   icon,
-  tint,
   numeric,
 }: {
   label: string;
@@ -325,13 +318,12 @@ function Field({
   multiline?: boolean;
   divider?: boolean;
   icon: React.ReactNode;
-  tint: string;
   numeric?: boolean;
 }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.fieldRow, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-      <IconTile tint={tint}>{icon}</IconTile>
+      <IconTile>{icon}</IconTile>
       <View style={styles.fieldText}>
         <Text style={[type.caption, { color: colors.textTertiary }]}>{label}</Text>
         <Text style={[type.callout, numeric && tabular, { color: colors.textPrimary }]} numberOfLines={multiline ? 4 : 2} selectable>

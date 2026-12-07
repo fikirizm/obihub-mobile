@@ -127,7 +127,7 @@ export function StockMovements({
     if (t === "purchase_reverse") return { ...outgoing, label: "Alış faturası ters kaydı" };
     if (t === "accounting_sync" || t === "reconcile") {
       const label = t === "reconcile" ? "Fark alındı" : "Muhasebe senkronu";
-      if (dir === null) return { fg: colors.violet, bg: colors.violetSoft, sign: "±", label };
+      if (dir === null) return { fg: colors.primary, bg: colors.primarySoft, sign: "±", label };
       return dir < 0 ? { ...outgoing, label } : { ...incoming, label };
     }
     if (dir !== null) return dir < 0 ? outgoing : incoming;

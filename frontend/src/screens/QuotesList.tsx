@@ -56,7 +56,7 @@ export function QuotesList() {
       </ChipRow>
       <ListBody
         state={list}
-        icon={<FileTextIcon size={30} color={colors.violet} />}
+        icon={<FileTextIcon size={30} color={colors.primary} />}
         emptyTitle={debounced || tab ? "Bu görünümde teklif yok" : "Henüz teklif yok"}
         emptyDescription={debounced || tab ? "Aramayı ya da sekmeyi değiştirin." : "Müşterilerinize teklif hazırlayın; kabul edilince tek dokunuşla faturaya çevirin."}
         emptyAction={mayCreate && !debounced && !tab ? { label: "Yeni teklif oluştur", onPress: () => router.push("/quotes/new") } : null}
@@ -68,7 +68,7 @@ export function QuotesList() {
               testID={`quote-${q.id}`}
               accent={v.key === "rejected" ? colors.error : v.key === "accepted" ? colors.success : undefined}
               leading={
-                <IconTile tint={colors.amberSoft}>
+                <IconTile>
                   <TagIcon size={18} color={colors.amber} />
                 </IconTile>
               }

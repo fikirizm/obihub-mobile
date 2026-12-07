@@ -120,7 +120,7 @@ export default function MenuScreen() {
           {canPos ? (
             <ListRow
               testID="menu-pos"
-              leading={<IconTile tint={colors.successBg}><WalletIcon size={18} color={colors.success} /></IconTile>}
+              leading={<IconTile><WalletIcon size={18} color={colors.success} /></IconTile>}
               title="Hızlı satış"
               subtitle="Barkod okut, sepete ekle, tahsil et"
               chevron
@@ -131,7 +131,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-web-store"
               divider={canPos || canSeeReceipts(user)}
-              leading={<IconTile tint={colors.primarySoft}><SparkleIcon size={18} color={colors.primary} /></IconTile>}
+              leading={<IconTile><SparkleIcon size={18} color={colors.primary} /></IconTile>}
               title="Web Mağaza"
               subtitle="Yayın, sepet rezervasyonu ve ödemeler"
               chevron
@@ -142,7 +142,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-returns"
               divider
-              leading={<IconTile tint={colors.warningBg}><RefreshIcon size={18} color={colors.warning} /></IconTile>}
+              leading={<IconTile><RefreshIcon size={18} color={colors.warning} /></IconTile>}
               title="İade talepleri"
               subtitle="Pazaryeri iadeleri: onay, ret, stok önerisi"
               chevron
@@ -153,7 +153,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-questions"
               divider
-              leading={<IconTile tint={colors.infoBg}><MailIcon size={18} color={colors.info} /></IconTile>}
+              leading={<IconTile><MailIcon size={18} color={colors.info} /></IconTile>}
               title="Müşteri Soruları"
               subtitle="Pazaryeri soruları; cevabınız pazaryerine gider"
               trailing={
@@ -171,7 +171,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-sms"
               divider
-              leading={<IconTile tint={colors.violetSoft}><PhoneIcon size={18} color={colors.violet} /></IconTile>}
+              leading={<IconTile><PhoneIcon size={18} color={colors.primary} /></IconTile>}
               title="SMS"
               subtitle="Netgsm, sipariş SMS'leri ve toplu SMS"
               chevron
@@ -182,7 +182,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-pos-receipts"
               divider={canPos || canAccess(user, "settings")}
-              leading={<IconTile tint={colors.successBg}><WalletIcon size={18} color={colors.success} /></IconTile>}
+              leading={<IconTile><WalletIcon size={18} color={colors.success} /></IconTile>}
               title="Satış Fişleri"
               subtitle="Mağaza satışları, fiş detayı ve fatura bağlantısı"
               chevron
@@ -193,7 +193,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-products"
               divider={canPos || canSeeReceipts(user)}
-              leading={<IconTile tint={colors.primarySoft}><PackageIcon size={18} color={colors.primary} /></IconTile>}
+              leading={<IconTile><PackageIcon size={18} color={colors.primary} /></IconTile>}
               title="Ürünler"
               subtitle="Arama, barkod, stok ve fiyat"
               chevron
@@ -204,7 +204,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-channel-import"
               divider
-              leading={<IconTile tint={colors.primarySoft}><RefreshIcon size={18} color={colors.primary} /></IconTile>}
+              leading={<IconTile><RefreshIcon size={18} color={colors.primary} /></IconTile>}
               title="Ürünleri kanaldan çek"
               subtitle="Pazaryeri ve mağaza ürünlerini önizle, eşleştir, aktar"
               chevron
@@ -215,7 +215,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-dispatch"
               divider
-              leading={<IconTile tint={colors.primarySoft}><PackageIcon size={18} color={colors.primary} /></IconTile>}
+              leading={<IconTile><PackageIcon size={18} color={colors.primary} /></IconTile>}
               title="İrsaliyeler"
               subtitle="Giden ve gelen irsaliyeler, e-İrsaliye"
               chevron
@@ -226,7 +226,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-hepsijet"
               divider={canPos || canProducts}
-              leading={<IconTile tint={colors.hepsijetSoft}><TruckIcon size={18} color={colors.hepsijet} /></IconTile>}
+              leading={<IconTile><TruckIcon size={18} color={colors.hepsijet} /></IconTile>}
               title="HepsiJet"
               subtitle="Manuel gönderi, etiket ve alıcılar"
               chevron
@@ -237,7 +237,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-reports"
               divider={canProducts || canPos || hepsijet}
-              leading={<IconTile tint={colors.violetSoft}><ChartIcon size={18} color={colors.violet} /></IconTile>}
+              leading={<IconTile><ChartIcon size={18} color={colors.primary} /></IconTile>}
               title="Sipariş Raporu"
               subtitle="Ciro, kanal ve ürün performansı"
               chevron
@@ -248,7 +248,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-finance-reports"
               divider
-              leading={<IconTile tint={colors.violetSoft}><ChartIcon size={18} color={colors.violet} /></IconTile>}
+              leading={<IconTile><ChartIcon size={18} color={colors.primary} /></IconTile>}
               title="Finans raporları"
               subtitle="Satışlar, giderler, KDV, kasa/banka, nakit akışı"
               chevron
@@ -259,7 +259,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-jobs"
               divider={canProducts || canReports || canPos || hepsijet}
-              leading={<IconTile tint={colors.infoBg}><RefreshIcon size={18} color={colors.info} /></IconTile>}
+              leading={<IconTile><RefreshIcon size={18} color={colors.info} /></IconTile>}
               title="Senkron işleri"
               subtitle="Ürün eşitleme sonuçları"
               chevron
@@ -276,7 +276,7 @@ export default function MenuScreen() {
             <Card style={styles.block}>
               <ListRow
                 testID="menu-dealers"
-                leading={<IconTile tint={colors.primarySoft}><UserIcon size={18} color={colors.primary} /></IconTile>}
+                leading={<IconTile><UserIcon size={18} color={colors.primary} /></IconTile>}
                 title="Web Bayileri"
                 subtitle="Bayi başvuruları, davetler ve bayi kartları"
                 trailing={
@@ -308,7 +308,7 @@ export default function MenuScreen() {
           <ListRow
             testID="menu-subscription"
             divider
-            leading={<IconTile tint={colors.violetSoft}><WalletIcon size={18} color={colors.violet} /></IconTile>}
+            leading={<IconTile><WalletIcon size={18} color={colors.primary} /></IconTile>}
             title="Abonelik"
             subtitle="Paket ve kullanım"
             chevron
@@ -319,7 +319,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-obi"
               divider
-              leading={<IconTile tint={colors.primarySoft}><Image source={OBI_FACE} style={{ width: 24, height: 21 }} accessibilityIgnoresInvertColors /></IconTile>}
+              leading={<IconTile><Image source={OBI_FACE} style={{ width: 24, height: 21 }} accessibilityIgnoresInvertColors /></IconTile>}
               title="Obi'ye Sor"
               subtitle="Takıldığınız yerde adım adım yardım"
               chevron
@@ -330,7 +330,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-support"
               divider
-              leading={<IconTile tint={colors.emeraldSoft}><MailIcon size={18} color={colors.emerald} /></IconTile>}
+              leading={<IconTile><MailIcon size={18} color={colors.primary} /></IconTile>}
               title="Destek Taleplerim"
               subtitle="Talepleriniz ve yanıtlar"
               chevron
@@ -340,7 +340,7 @@ export default function MenuScreen() {
           <ListRow
             testID="menu-notifications"
             divider
-            leading={<IconTile tint={colors.amberSoft}><BellIcon size={18} color={colors.amber} /></IconTile>}
+            leading={<IconTile><BellIcon size={18} color={colors.amber} /></IconTile>}
             title="Bildirimler"
             subtitle={unread > 0 ? `${unread} okunmamış` : "Okunmamış bildirim yok"}
             chevron
@@ -351,7 +351,7 @@ export default function MenuScreen() {
         <Card style={[styles.block, { marginTop: spacing.xl }]}>
           <ListRow
             testID="menu-logout"
-            leading={<IconTile tint={colors.errorBg}><LogoutIcon size={18} color={colors.error} /></IconTile>}
+            leading={<IconTile><LogoutIcon size={18} color={colors.error} /></IconTile>}
             title="Çıkış yap"
             destructive
             onPress={onLogout}

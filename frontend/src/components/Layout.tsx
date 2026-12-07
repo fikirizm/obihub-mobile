@@ -66,7 +66,7 @@ export function EmptyState({
   return (
     <View style={styles.empty} testID={testID}>
       {icon ? (
-        <View style={[styles.emptyIconWrap, { backgroundColor: colors.surfaceMuted, borderColor: colors.borderSubtle }]}>
+        <View style={[styles.emptyIconWrap, { backgroundColor: colors.surfaceMuted }]}>
           {icon}
         </View>
       ) : null}
@@ -126,7 +126,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
     marginBottom: spacing.xs,
   },
   emptyTitle: {

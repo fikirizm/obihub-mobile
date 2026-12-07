@@ -231,7 +231,7 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
                   testID={`ie-src-${c.currency}-${side}-${key}`}
                   divider={i > 0}
                   leading={
-                    <IconTile tint={side === "income" ? colors.successBg : colors.errorBg}>
+                    <IconTile>
                       {side === "income" ? <TrendUpIcon size={18} color={colors.success} /> : <DownloadIcon size={18} color={colors.error} />}
                     </IconTile>
                   }
@@ -299,7 +299,7 @@ function TagProfit({ c, note }: { c: CurrencySummary; note: string }) {
               testID={t.untagged ? `ie-tag-${c.currency}-untagged` : `ie-tag-${c.currency}-${t.key}`}
               divider={i > 0}
               leading={
-                <IconTile tint={t.untagged ? colors.surfaceMuted : colors.primarySoft}>
+                <IconTile tone={t.untagged ? "muted" : undefined}>
                   <TagIcon size={18} color={t.untagged ? colors.textTertiary : colors.primary} />
                 </IconTile>
               }

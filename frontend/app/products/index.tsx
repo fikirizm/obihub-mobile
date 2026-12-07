@@ -29,7 +29,7 @@ import {
 } from "../../src/components/SafeAnimatedView";
 import { Skeleton } from "../../src/components/Skeleton";
 import { useDebounce } from "../../src/hooks/useDebounce";
-import { Button } from "../../src/ui/Button";
+import { Button, IconButton } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { StackHeader } from "../../src/ui/Header";
 import { SearchField } from "../../src/ui/SearchField";
@@ -67,8 +67,7 @@ function ProductRowSkeleton() {
     <View
       style={[
         styles.row,
-        shadows.sm,
-        { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        { backgroundColor: colors.surface },
       ]}
     >
       <Skeleton width={52} height={52} borderRadius={radius.md} />
@@ -279,15 +278,7 @@ export default function ProductsScreen() {
         }
         right={
           canCreate ? (
-            <PressableScale
-              testID="products-new"
-              onPress={() => router.push("/products/new")}
-              accessibilityRole="button"
-              accessibilityLabel="Yeni ürün"
-              style={[styles.addBtn, shadows.sm, { backgroundColor: colors.primary }]}
-            >
-              <PlusIcon size={20} color={colors.onPrimary} />
-            </PressableScale>
+            <IconButton testID="products-new" icon={PlusIcon} label="Yeni ürün" onPress={() => router.push("/products/new")} />
           ) : undefined
         }
       />
@@ -476,10 +467,8 @@ export default function ProductsScreen() {
                 accessibilityLabel={`${item.name}, stok ${item.stock}, fiyat ${formatTry(item.price)}`}
                 style={[
                   styles.row,
-                  shadows.sm,
                   {
                     backgroundColor: colors.surface,
-                    borderColor: colors.borderSubtle,
                   },
                 ]}
               >
@@ -493,7 +482,6 @@ export default function ProductsScreen() {
                     styles.thumb,
                     {
                       backgroundColor: colors.primarySoft,
-                      borderColor: colors.borderSubtle,
                     },
                   ]}
                 >
@@ -619,7 +607,6 @@ const styles = StyleSheet.create({
   stockActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginHorizontal: spacing.lg, marginBottom: spacing.xs },
   pushWarn: { marginBottom: spacing.sm },
   actionRow: { flexDirection: "row", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm },
-  addBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   wrap: { flex: 1 },
   scanWrap: {
     marginHorizontal: spacing.lg,
@@ -645,7 +632,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.sm,
     borderRadius: radius.lg,
-    borderWidth: 1,
     minHeight: 76,
   },
   accent: {
@@ -661,7 +647,6 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: radius.md,
-    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",

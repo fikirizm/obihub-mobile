@@ -119,7 +119,6 @@ function DetailSkeleton() {
           styles.skHero,
           {
             backgroundColor: colors.surfaceElevated,
-            borderColor: colors.borderSubtle,
           },
         ]}
       >
@@ -142,11 +141,10 @@ function DetailSkeleton() {
           styles.skBtn,
           {
             backgroundColor: colors.surfaceElevated,
-            borderColor: colors.borderSubtle,
           },
         ]}
       />
-      <View style={[styles.skCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+      <View style={[styles.skCard, { backgroundColor: colors.surface }]}>
         {[0, 1, 2].map((i) => (
           <View
             key={i}
@@ -163,7 +161,6 @@ function DetailSkeleton() {
                 styles.itemImg,
                 {
                   backgroundColor: colors.surfaceMuted,
-                  borderColor: colors.borderSubtle,
                 },
               ]}
             />
@@ -819,7 +816,6 @@ export default function OrderDetail() {
               styles.notice,
               {
                 backgroundColor: colors.warningBg,
-                borderColor: colors.borderSubtle,
               },
             ]}
           >
@@ -837,7 +833,6 @@ export default function OrderDetail() {
                 styles.takeCard,
                 {
                   backgroundColor: colors.amberSoft,
-                  borderColor: colors.borderSubtle,
                 },
               ]}
               testID="take-card"
@@ -905,7 +900,7 @@ export default function OrderDetail() {
                 <ListRow
                   testID="customer-name-row"
                   leading={
-                    <IconTile tint={colors.primarySoft}>
+                    <IconTile>
                       <UserIcon size={18} color={colors.primary} />
                     </IconTile>
                   }
@@ -935,7 +930,7 @@ export default function OrderDetail() {
                     divider
                     testID="customer-phone"
                     leading={
-                      <IconTile tint={colors.successBg}>
+                      <IconTile>
                         <PhoneIcon size={18} color={colors.success} />
                       </IconTile>
                     }
@@ -955,7 +950,7 @@ export default function OrderDetail() {
                     divider
                     testID="customer-email"
                     leading={
-                      <IconTile tint={colors.infoBg}>
+                      <IconTile>
                         <MailIcon size={18} color={colors.info} />
                       </IconTile>
                     }
@@ -973,7 +968,7 @@ export default function OrderDetail() {
                 {contact.address ? (
                   <View testID="customer-address" style={[styles.addressRow, { borderTopColor: colors.border }]}>
                     <View style={styles.addressHead}>
-                      <IconTile tint={colors.amberSoft}>
+                      <IconTile>
                         <MapPinIcon size={18} color={colors.amber} />
                       </IconTile>
                       <View style={styles.flexText}>
@@ -1010,7 +1005,7 @@ export default function OrderDetail() {
                   divider
                   testID="customer-billing"
                   leading={
-                    <IconTile tint={colors.surfaceMuted}>
+                    <IconTile>
                       <FileTextIcon size={18} color={colors.textSecondary} />
                     </IconTile>
                   }
@@ -1071,7 +1066,7 @@ export default function OrderDetail() {
                   divider={idx > 0}
                   testID={`part-${p.barcode}`}
                   leading={
-                    <IconTile tint={colors.infoBg}>
+                    <IconTile>
                       <BarcodeIcon size={18} color={colors.info} />
                     </IconTile>
                   }
@@ -1168,7 +1163,7 @@ export default function OrderDetail() {
                   divider={idx > 0 || parts.length > 0}
                   testID={r.kind === "tracking" ? "tracking-row" : `barcode-${r.code}`}
                   leading={
-                    <IconTile tint={r.kind === "hepsijet" ? colors.surfaceMuted : colors.infoBg}>
+                    <IconTile>
                       {r.kind === "hepsijet" ? <BarcodeIcon size={18} color={colors.textSecondary} /> : <TruckIcon size={18} color={colors.info} />}
                     </IconTile>
                   }
@@ -1306,7 +1301,7 @@ export default function OrderDetail() {
             <ListRow
               testID="invoice-row"
               leading={
-                <IconTile tint={badge.tone === "success" ? colors.successBg : badge.tone === "error" ? colors.errorBg : badge.tone === "info" ? colors.infoBg : colors.warningBg}>
+                <IconTile tone={badge.tone === "error" ? "error" : badge.tone === "warning" ? "warning" : undefined}>
                   {badge.tone === "success" ? (
                     <CheckIcon size={18} color={colors.success} />
                   ) : (
@@ -1418,7 +1413,7 @@ export default function OrderDetail() {
           <Card style={styles.block}>
             <ListRow
               leading={
-                <IconTile tint={colors.primarySoft}>
+                <IconTile>
                   <ClockIcon size={18} color={colors.primary} />
                 </IconTile>
               }
@@ -1441,7 +1436,7 @@ export default function OrderDetail() {
           <Card style={styles.block}>
             {items.length === 0 ? (
               <View style={styles.emptyRow}>
-                <IconTile tint={colors.surfaceMuted}>
+                <IconTile>
                   <PackageIcon size={18} color={colors.textTertiary} />
                 </IconTile>
                 <Text style={[type.footnote, styles.flexText, { color: colors.textSecondary }]}>Bu siparişte ürün detayı yok.</Text>
@@ -1474,7 +1469,6 @@ export default function OrderDetail() {
                         styles.itemImg,
                         {
                           backgroundColor: colors.surfaceMuted,
-                          borderColor: colors.borderSubtle,
                         },
                       ]}
                     >
@@ -1561,7 +1555,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
     padding: spacing.md,
     borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
     gap: spacing.sm,
   },
   takeHead: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
@@ -1586,7 +1579,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
-    borderWidth: 1,
   },
 
   copyPill: {
@@ -1685,7 +1677,6 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radius.md,
-    borderWidth: 1,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
@@ -1712,7 +1703,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     padding: spacing.lg,
     borderRadius: radius.xxl,
-    borderWidth: 1,
   },
   skRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   skLogo: { width: 44, height: 44, borderRadius: radius.md },
@@ -1721,12 +1711,10 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 1,
   },
   skCard: {
     marginHorizontal: spacing.lg,
     marginTop: spacing.xl,
     borderRadius: radius.lg,
-    borderWidth: 1,
   },
 });

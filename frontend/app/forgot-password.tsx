@@ -93,7 +93,7 @@ export default function ForgotPasswordScreen() {
 
   const inputStyle = [
     styles.input,
-    { backgroundColor: colors.surfaceMuted, color: colors.textPrimary, borderColor: colors.borderSubtle },
+    { backgroundColor: colors.surfaceMuted, color: colors.textPrimary },
   ];
   const labelStyle = [type.caption, styles.label, { color: colors.textSecondary }];
   const errorBox = error ? (
@@ -111,7 +111,7 @@ export default function ForgotPasswordScreen() {
           onPress={() => (step === "code" ? setStep("email") : router.back())}
           accessibilityRole="button"
           accessibilityLabel="Geri"
-          style={[styles.iconBtn, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+          style={[styles.iconBtn, { backgroundColor: colors.surface }]}
         >
           <ArrowLeftIcon size={20} color={colors.textPrimary} />
         </PressableScale>
@@ -127,7 +127,7 @@ export default function ForgotPasswordScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <SafeAnimatedView
             entering={FadeInDown.duration(400)}
-            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }, shadows.lg]}
+            style={[styles.card, { backgroundColor: colors.surface }]}
           >
             {step === "email" ? (
               <>
@@ -251,10 +251,9 @@ const styles = StyleSheet.create({
     borderRadius: hitTarget / 2,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
   },
   scroll: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.huge },
-  card: { borderRadius: radius.xl, padding: spacing.lg, borderWidth: 1 },
+  card: { borderRadius: radius.xl, padding: spacing.lg, },
   desc: { marginBottom: spacing.md },
   strong: { fontWeight: "700" },
   label: { marginBottom: 6 },
@@ -265,7 +264,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: type.body.fontSize,
     fontWeight: "500",
-    borderWidth: 1.5,
     marginBottom: 2,
   },
   errorBox: { marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.sm },

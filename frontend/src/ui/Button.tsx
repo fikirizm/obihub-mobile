@@ -18,7 +18,9 @@ export function Button({
   size = "md",
   style,
   testID,
+  accessibilityLabel,
 }: {
+  accessibilityLabel?: string;
   label: string;
   onPress?: () => void;
   variant?: Variant;
@@ -47,7 +49,7 @@ export function Button({
       }
       disabled={disabled || busy}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel || label}
       accessibilityState={{ disabled: Boolean(disabled || busy), busy: Boolean(busy) }}
       hitSlop={size === "sm" ? 4 : undefined}
       style={[
@@ -68,6 +70,23 @@ export function Button({
           </Text>
         </View>
       )}
+    </PressableScale>
+  );
+}
+
+// Başlıktaki yuvarlak birincil eylem (ör. "+").
+export function IconButton({ icon: Icon, onPress, label, size = 40, testID }: { icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void; label: string; size?: number; testID?: string }) {
+  const { colors } = useTheme();
+  return (
+    <PressableScale
+      testID={testID}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={size < 44 ? 4 : undefined}
+      style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary }}
+    >
+      <Icon size={20} color={colors.onPrimary} />
     </PressableScale>
   );
 }

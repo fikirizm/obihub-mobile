@@ -154,7 +154,7 @@ export default function SmsListScreen() {
             const on = picked.has(item.phone);
             return (
               // Tek kart görünümü: satırlar ayrı kart değil, ilk/son satır köşeli (bildirimler listesiyle aynı).
-              <View style={[styles.block, styles.item, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }, index === 0 && styles.first, index === shown.length - 1 && styles.last]}>
+              <View style={[styles.block, styles.item, { backgroundColor: colors.surface }, index === 0 && styles.first, index === shown.length - 1 && styles.last]}>
                 <PressableScale
                   testID={`sms-list-member-${index}`}
                   onPress={() => toggle(item.phone)}
@@ -183,9 +183,9 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   actions: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
   selbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  item: { borderLeftWidth: 1, borderRightWidth: 1, overflow: "hidden" },
-  first: { borderTopWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  last: { borderBottomWidth: 1, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
+  item: { overflow: "hidden" },
+  first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 56 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
 });

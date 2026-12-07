@@ -15,7 +15,7 @@ export function ClassChips({ row, names, hidden, max = 3, style, testID }: { row
       {v.chips.map((c) => (
         <View
           key={c.key}
-          style={[styles.chip, { backgroundColor: c.kind === "category" ? colors.surfaceMuted : colors.backgroundElevated, borderColor: colors.borderSubtle, opacity: c.archived ? 0.55 : 1 }]}
+          style={[styles.chip, { backgroundColor: c.kind === "category" ? colors.surfaceMuted : colors.backgroundElevated, opacity: c.archived ? 0.55 : 1 }]}
         >
           {c.color ? <View style={[styles.dot, { backgroundColor: c.color }]} /> : c.kind === "category" ? <View style={[styles.dot, { backgroundColor: colors.textTertiary }]} /> : null}
           <Text style={[type.caption, { color: colors.textSecondary, fontWeight: c.kind === "category" ? "600" : "500" }]} numberOfLines={1}>
@@ -24,7 +24,7 @@ export function ClassChips({ row, names, hidden, max = 3, style, testID }: { row
         </View>
       ))}
       {v.more ? (
-        <View style={[styles.chip, { backgroundColor: colors.backgroundElevated, borderColor: colors.borderSubtle }]}>
+        <View style={[styles.chip, { backgroundColor: colors.backgroundElevated }]}>
           <Text style={[type.caption, { color: colors.textTertiary }]}>{`+${v.more}`}</Text>
         </View>
       ) : null}
@@ -34,6 +34,6 @@ export function ClassChips({ row, names, hidden, max = 3, style, testID }: { row
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, maxWidth: 180 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, maxWidth: 180 },
   dot: { width: 7, height: 7, borderRadius: 4 },
 });

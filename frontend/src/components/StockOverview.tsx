@@ -17,7 +17,7 @@ const fmt = (n: number) => Number(n || 0).toLocaleString("tr-TR");
 
 export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: number; onFilter?: (f: "out" | "low") => void }) {
   const { token } = useAuth();
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const [totals, setTotals] = useState<StockTotals | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "hidden">("loading");
   const [open, setOpen] = useState(false);
@@ -57,7 +57,7 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
 
   return (
     <View style={styles.wrap} testID="stock-overview">
-      <View style={[styles.card, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface }]}>
         <View style={styles.head}>
           <View style={[styles.iconTile, { backgroundColor: colors.primarySoft }]}>
             <PackageIcon size={16} color={colors.primary} />
@@ -157,7 +157,7 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: spacing.sm },
-  card: { borderWidth: 1, borderRadius: radius.lg, overflow: "hidden" },
+  card: { borderRadius: radius.lg, overflow: "hidden" },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.md },
   iconTile: { width: 30, height: 30, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
   cells: { flexDirection: "row", gap: spacing.xs, padding: spacing.md },

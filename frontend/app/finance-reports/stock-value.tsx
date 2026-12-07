@@ -21,7 +21,7 @@ import { SearchField } from "../../src/ui/SearchField";
 
 export default function StockValueScreen() {
   const { token } = useAuth();
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const [q, setQ] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
   const [includeZero, setIncludeZero] = useState(false);
@@ -96,7 +96,7 @@ export default function StockValueScreen() {
         {data?.totals ? (
           <View style={[styles.block, styles.grid]} testID="stock-value-figs">
             {figs(data.totals, cur).map((f) => (
-              <View key={f.label} style={[styles.fig, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+              <View key={f.label} style={[styles.fig, { backgroundColor: colors.surface }]}>
                 <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={1}>{f.label}</Text>
                 <Text style={[type.headline, tabular, { color: f.negative ? colors.error : colors.textPrimary, marginTop: 2 }]} numberOfLines={1} adjustsFontSizeToFit>
                   {f.value}
@@ -180,5 +180,5 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  fig: { width: "48.5%", flexGrow: 1, borderRadius: 14, borderWidth: 1, padding: spacing.md },
+  fig: { width: "48.5%", flexGrow: 1, borderRadius: 14, padding: spacing.md },
 });

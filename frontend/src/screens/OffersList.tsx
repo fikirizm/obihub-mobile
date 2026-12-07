@@ -336,7 +336,7 @@ export function OffersList({ readOnly = false }: { readOnly?: boolean } = {}) {
           refreshControl={refreshControl}
           ListEmptyComponent={
             <EmptyState
-              icon={<FileTextIcon size={30} color={colors.violet} />}
+              icon={<FileTextIcon size={30} color={colors.primary} />}
               title={query ? "Sonuç bulunamadı" : "Henüz teklif yok"}
               description={
                 query ? `"${query}" için eşleşen teklif bulunamadı.` : "Paraşüt'te oluşturulmuş teklif bulunmuyor."
@@ -357,13 +357,13 @@ export function OffersList({ readOnly = false }: { readOnly?: boolean } = {}) {
                     ? colors.error
                     : st.kind === "info"
                       ? colors.info
-                      : colors.violet;
+                      : colors.primary;
             const row = (
               <RowCard
                 accent={accent}
                 leading={
-                  <IconTile tint={colors.violetSoft}>
-                    <FileTextIcon size={18} color={colors.violet} />
+                  <IconTile>
+                    <FileTextIcon size={18} color={colors.primary} />
                   </IconTile>
                 }
                 title={item.description || `Teklif #${item.id}`}

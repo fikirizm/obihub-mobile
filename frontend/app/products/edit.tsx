@@ -273,7 +273,7 @@ export default function ProductEditScreen() {
           ) : null}
 
           <View style={styles.note}>
-            <IconTile tint={colors.primarySoft}>
+            <IconTile>
               <ZapIcon size={18} color={colors.primary} />
             </IconTile>
             <Text style={[type.caption, styles.noteText, { color: colors.textSecondary }]}>

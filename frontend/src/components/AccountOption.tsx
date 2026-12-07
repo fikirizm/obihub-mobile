@@ -20,7 +20,7 @@ export function AccountOption({ account, selected, onPress, testID, divider }: {
       accessibilityState={{ selected }}
     >
       <View style={[styles.option, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-        <IconTile tint={selected ? colors.emerald : colors.surfaceMuted}>
+        <IconTile tone={selected ? "selected" : "muted"}>
           {selected ? <CheckIcon size={18} color={colors.surface} /> : <WalletIcon size={18} color={colors.textSecondary} />}
         </IconTile>
         <View style={{ flex: 1, minWidth: 0 }}>

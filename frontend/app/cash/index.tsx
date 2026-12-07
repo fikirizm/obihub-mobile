@@ -36,10 +36,10 @@ function AccountTile({ accountType }: { accountType?: string }) {
   const { colors } = useTheme();
   const kind = String(accountType || "");
   const money = kind === "cash" || kind === "bank";
-  const color = money ? colors.emerald : colors.info;
+  const color = money ? colors.primary : colors.info;
   const Icon = kind === "bank" ? HomeIcon : kind === "pos" ? ReceiptIcon : kind === "credit_card" ? TagIcon : kind === "marketplace" ? BagIcon : WalletIcon;
   return (
-    <IconTile tint={money ? colors.emeraldSoft : colors.infoBg}>
+    <IconTile>
       <Icon size={18} color={color} />
     </IconTile>
   );
@@ -53,12 +53,12 @@ function LoadingSkeleton() {
   );
   return (
     <View accessibilityLabel="Yükleniyor" style={{ paddingTop: spacing.xs }}>
-      <View style={[styles.skeletonHero, { backgroundColor: colors.backgroundElevated, borderColor: colors.borderSubtle }]}>
+      <View style={[styles.skeletonHero, { backgroundColor: colors.backgroundElevated }]}>
         {bar(120, 12)}
         <View style={{ marginTop: spacing.sm }}>{bar("70%", 32)}</View>
         <View style={{ marginTop: spacing.lg }}>{bar("45%", 12)}</View>
       </View>
-      <View style={[styles.skeletonList, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+      <View style={[styles.skeletonList, { backgroundColor: colors.surface }]}>
         {[0, 1, 2].map((i) => (
           <View key={i} style={[styles.skeletonRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
             <View style={[styles.skeletonIcon, { backgroundColor: colors.backgroundElevated }]} />
@@ -257,8 +257,8 @@ const styles = StyleSheet.create({
   heroValue: { color: ON_HERO.text, fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -1, marginTop: 2 },
   heroFoot: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
   heroFootText: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  skeletonHero: { marginHorizontal: spacing.lg, borderRadius: radius.xxl, borderWidth: 1, padding: spacing.lg },
-  skeletonList: { marginHorizontal: spacing.lg, marginTop: spacing.xl, borderRadius: radius.lg, borderWidth: 1 },
+  skeletonHero: { marginHorizontal: spacing.lg, borderRadius: radius.xxl, padding: spacing.lg },
+  skeletonList: { marginHorizontal: spacing.lg, marginTop: spacing.xl, borderRadius: radius.lg, },
   skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingHorizontal: spacing.md },
   skeletonIcon: { width: 36, height: 36, borderRadius: 10 },
 });

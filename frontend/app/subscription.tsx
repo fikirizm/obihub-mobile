@@ -72,7 +72,7 @@ export default function SubscriptionScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
         >
           {notice ? (
-            <View testID="renewal-notice" accessibilityRole="alert" style={[styles.notice, { backgroundColor: toneBg, borderColor: colors.borderSubtle }]}>
+            <View testID="renewal-notice" accessibilityRole="alert" style={[styles.notice, { backgroundColor: toneBg }]}>
               {notice.tone === "error" ? <AlertIcon size={18} color={tone} /> : <ClockIcon size={18} color={tone} />}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{notice.title}</Text>
@@ -85,7 +85,7 @@ export default function SubscriptionScreen() {
               key={n.key}
               testID={`status-note-${n.key}`}
               accessibilityRole="text"
-              style={[styles.notice, { backgroundColor: n.tone === "warning" ? colors.warningBg : colors.infoBg, borderColor: colors.borderSubtle }]}
+              style={[styles.notice, { backgroundColor: n.tone === "warning" ? colors.warningBg : colors.infoBg }]}
             >
               {n.tone === "warning" ? <AlertIcon size={18} color={colors.warning} /> : <CheckIcon size={18} color={colors.info} />}
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -249,5 +249,5 @@ const styles = StyleSheet.create({
   featureRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   dash: { width: 14, textAlign: "center" },
   overflowRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  notice: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md, borderRadius: 16, borderWidth: 1 },
+  notice: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md, borderRadius: 16, },
 });

@@ -273,7 +273,7 @@ export function InvoicesList({ source = "parasut" }: { source?: "parasut" | "biz
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
           ListEmptyComponent={
             <EmptyState
-              icon={<ReceiptIcon size={30} color={colors.emerald} />}
+              icon={<ReceiptIcon size={30} color={colors.primary} />}
               title={query ? "Sonuç bulunamadı" : "Bu ayda fatura yok"}
               description={
                 query
@@ -290,7 +290,7 @@ export function InvoicesList({ source = "parasut" }: { source?: "parasut" | "biz
               <RowCard
                 accent={isOfficial ? colors.success : colors.warning}
                 leading={
-                  <IconTile tint={isOfficial ? colors.successBg : colors.warningBg}>
+                  <IconTile tone={isOfficial ? undefined : "warning"}>
                     {isOfficial ? <CheckIcon size={18} color={colors.success} /> : <ClockIcon size={18} color={colors.warning} />}
                   </IconTile>
                 }

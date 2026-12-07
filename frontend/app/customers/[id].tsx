@@ -439,7 +439,7 @@ export default function CustomerDetailScreen() {
                   testID={`customer-order-${o.id}`}
                   divider={i > 0}
                   leading={
-                    <IconTile tint={colors.primarySoft}>
+                    <IconTile>
                       <InboxIcon size={18} color={colors.primary} />
                     </IconTile>
                   }
@@ -482,7 +482,7 @@ export default function CustomerDetailScreen() {
             </Card>
           ) : error ? (
             <Card padded style={[styles.block, styles.state]}>
-              <IconTile tint={colors.errorBg}>
+              <IconTile tone="error">
                 <AlertIcon size={18} color={colors.error} />
               </IconTile>
               <Text style={[type.body, styles.stateText, { color: colors.error }]}>{error}</Text>
@@ -511,7 +511,7 @@ export default function CustomerDetailScreen() {
                   <ListRow
                     divider={i > 0}
                     leading={
-                      <IconTile tint={isCredit ? colors.successBg : colors.surfaceMuted}>
+                      <IconTile>
                         {isCredit ? <DownloadIcon size={18} color={colors.success} /> : <ReceiptIcon size={18} color={colors.textSecondary} />}
                       </IconTile>
                     }

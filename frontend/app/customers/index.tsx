@@ -224,7 +224,7 @@ export default function CustomersScreen() {
       <ClassFilterSheet open={classSheet} value={classFilter} categories={classLists.categories} tags={classLists.tags} onApply={setClassFilter} onClose={() => setClassSheet(false)} />
       <ListBody
         state={list}
-        icon={<UserIcon size={30} color={colors.emerald} />}
+        icon={<UserIcon size={30} color={colors.primary} />}
         emptyTitle={debounced || filter || role || nClass ? "Cari yok" : "Henüz cari yok"}
         emptyDescription={debounced || filter || role || nClass ? "Bu süzgece uyan cari hesap bulunmuyor." : "Müşteri ve tedarikçilerinizi ekleyin; fatura, tahsilat ve ekstre buradan izlenir."}
         emptyAction={mayAdd && !debounced && !filter && !role ? { label: "Cari ekle", onPress: () => router.push("/customers/new") } : null}

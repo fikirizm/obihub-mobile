@@ -63,10 +63,10 @@ function initials(name?: string) {
 
 // Yüklenirken içerikle aynı biçimde yer tutucu: özet kartı, işlem düğmesi ve tutar satırları.
 function DetailSkeleton() {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   return (
     <View style={styles.skeleton} accessible accessibilityLabel="Fatura yükleniyor">
-      <View style={[styles.skeletonHero, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+      <View style={[styles.skeletonHero, { backgroundColor: colors.surface }]}>
         <View style={styles.skeletonHead}>
           <Skeleton width={44} height={44} borderRadius={14} />
           <View style={{ flex: 1, gap: 8 }}>
@@ -83,7 +83,7 @@ function DetailSkeleton() {
         </View>
       </View>
       <Skeleton height={50} borderRadius={radius.md} />
-      <View style={[styles.skeletonCard, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+      <View style={[styles.skeletonCard, { backgroundColor: colors.surface }]}>
         {[0, 1, 2, 3].map((i) => (
           <View key={i} style={styles.skeletonRow}>
             <Skeleton width="35%" height={14} />
@@ -161,7 +161,7 @@ export default function LocalInvoiceDetailScreen() {
       <View style={[styles.wrap, { backgroundColor: colors.background }]}>
         <StackHeader title="Fatura" />
         <EmptyState
-          icon={<ReceiptIcon size={30} color={colors.emerald} />}
+          icon={<ReceiptIcon size={30} color={colors.primary} />}
           title="Fatura bulunamadı"
           description="Fatura silinmiş olabilir."
         />
@@ -805,7 +805,7 @@ export default function LocalInvoiceDetailScreen() {
                   key={i}
                   divider={i > 0}
                   leading={
-                    <IconTile tint={colors.primarySoft}>
+                    <IconTile>
                       <PackageIcon size={18} color={colors.primary} />
                     </IconTile>
                   }
@@ -836,8 +836,8 @@ export default function LocalInvoiceDetailScreen() {
                 <ListRow
                   divider={i > 0}
                   leading={
-                    <IconTile tint={colors.emeraldSoft}>
-                      <WalletIcon size={18} color={colors.emerald} />
+                    <IconTile>
+                      <WalletIcon size={18} color={colors.primary} />
                     </IconTile>
                   }
                   title={(p as any).source === "cheque" ? "Çek" : (p as any).source === "offset" ? "Mahsup" : PAYMENT_METHODS.find((m) => m.value === p.method)?.label || p.method || "Ödeme"}
@@ -915,9 +915,9 @@ const styles = StyleSheet.create({
   actionsWrap: { flexWrap: "wrap" },
   wrapBtn: { flexGrow: 1, flexBasis: "40%" },
   skeleton: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.md },
-  skeletonHero: { borderRadius: radius.xxl, borderWidth: 1, padding: spacing.lg, gap: spacing.lg },
+  skeletonHero: { borderRadius: radius.xxl, padding: spacing.lg, gap: spacing.lg },
   skeletonHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   skeletonStats: { flexDirection: "row", justifyContent: "space-between" },
-  skeletonCard: { borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: spacing.md },
+  skeletonCard: { borderRadius: radius.lg, paddingHorizontal: spacing.md },
   skeletonRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 52 },
 });
