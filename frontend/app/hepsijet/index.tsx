@@ -284,7 +284,7 @@ export default function HepsiJetScreen() {
           style={styles.rowMain}
         >
           <View style={[styles.avatar, { backgroundColor: active ? colors.primary : colors.surfaceMuted, borderColor: active ? colors.primary : colors.border }]}>
-            {active ? <CheckIcon size={18} color="#FFFFFF" /> : <Text style={[type.callout, { color: colors.textSecondary, fontWeight: "700" }]}>{initialsOf(name)}</Text>}
+            {active ? <CheckIcon size={18} color={colors.onPrimary} /> : <Text style={[type.callout, { color: colors.textSecondary, fontWeight: "700" }]}>{initialsOf(name)}</Text>}
           </View>
           <View style={styles.fill}>
             <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>
@@ -358,7 +358,7 @@ export default function HepsiJetScreen() {
             <Field label="Desi" value={desi} onChange={setDesi} keyboardType="decimal-pad" numeric style={styles.fieldFlex} />
             <Field label="Adet" value={count} onChange={setCount} keyboardType="number-pad" numeric style={styles.fieldFlex} />
           </View>
-          <Button testID="hepsijet-shipment-create" label="Etiket oluştur" icon={<PrinterIcon size={18} color="#FFFFFF" />} busy={busy} disabled={!selectedCustomer} onPress={submitShipment} />
+          <Button testID="hepsijet-shipment-create" label="Etiket oluştur" icon={<PrinterIcon size={18} color={colors.onPrimary} />} busy={busy} disabled={!selectedCustomer} onPress={submitShipment} />
         </Card>
 
         {/* Alt bölüm: kendi içinde kayan, aranan liste. */}
@@ -379,7 +379,7 @@ export default function HepsiJetScreen() {
           </View>
           {recipientsView ? (
             <PressableScale testID="hepsijet-new-recipient" onPress={() => openRecipient()} accessibilityRole="button" accessibilityLabel="Yeni alıcı" style={[styles.addBtn, { backgroundColor: colors.primary }]}>
-              <PlusIcon size={20} color="#FFFFFF" />
+              <PlusIcon size={20} color={colors.onPrimary} />
             </PressableScale>
           ) : null}
         </View>

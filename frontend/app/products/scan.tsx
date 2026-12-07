@@ -4,7 +4,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { radius, spacing, type, cameraBg, palette } from "../../src/theme/tokens";
 import { Button } from "../../src/ui/Button";
 import { StackHeader } from "../../src/ui/Header";
 
@@ -53,7 +53,7 @@ export default function ScanScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl },
-  cameraWrap: { flex: 1, margin: spacing.lg, borderRadius: radius.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "#000000" },
-  frame: { width: "78%", height: 150, borderRadius: radius.lg, borderWidth: 2, borderColor: "#FFFFFF" },
-  hint: { position: "absolute", bottom: spacing.xl, color: "#FFFFFF", textAlign: "center" },
+  cameraWrap: { flex: 1, margin: spacing.lg, borderRadius: radius.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: cameraBg },
+  frame: { width: "78%", height: 150, borderRadius: radius.lg, borderWidth: 2, borderColor: palette.light.onSolid },
+  hint: { position: "absolute", bottom: spacing.xl, color: palette.light.onSolid, textAlign: "center" },
 });

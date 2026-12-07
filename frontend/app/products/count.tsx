@@ -13,7 +13,7 @@ import { getDocumentMeta, sendKeyedMoney } from "../../src/api-finans";
 import { searchable, searchPath } from "../../src/stock-transfer";
 import { addScan, applyBody, applyResultText, canApply, countErrorText, createLatest, needsPick, pickProduct, previewBody, removeLine, setCount, summaryText, type CountLine } from "../../src/stock-count";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { radius, spacing, tabular, type, cameraBg, palette } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon } from "../../src/components/Icons";
 import { Button } from "../../src/ui/Button";
@@ -288,8 +288,8 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   row: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs },
-  camera: { height: 220, borderRadius: radius.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "#000000" },
-  frame: { width: "78%", height: 110, borderRadius: radius.lg, borderWidth: 2, borderColor: "#FFFFFF" },
+  camera: { height: 220, borderRadius: radius.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: cameraBg },
+  frame: { width: "78%", height: 110, borderRadius: radius.lg, borderWidth: 2, borderColor: palette.light.onSolid },
   line: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md },
   stepper: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   step: { width: 32, height: 32, borderRadius: radius.md, borderWidth: 1, alignItems: "center", justifyContent: "center" },

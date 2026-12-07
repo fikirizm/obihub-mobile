@@ -596,7 +596,7 @@ export default function IncomingImportScreen() {
             </View>
           </SafeAnimatedView>
           {outcome.status === "APPLIED" ? (
-            <Button testID="import-go-expenses" label="Gider faturalarına git" icon={<ReceiptIcon size={18} color="#FFFFFF" />} onPress={() => router.replace("/expenses")} />
+            <Button testID="import-go-expenses" label="Gider faturalarına git" icon={<ReceiptIcon size={18} color={colors.onPrimary} />} onPress={() => router.replace("/expenses")} />
           ) : null}
           {outcome.status === "UNKNOWN" || (outcome.status === "IN_PROGRESS" && pollExpired) ? <Button testID="import-refresh-status" label="Durumu yenile" onPress={refreshStatus} /> : null}
           {outcome.status === "REJECTED" ? (
@@ -1015,7 +1015,7 @@ export default function IncomingImportScreen() {
               style={styles.ackRow}
             >
               <View style={[styles.ackBoxMark, { borderColor: args.legacyAck ? colors.primary : colors.border, backgroundColor: args.legacyAck ? colors.primary : colors.surface }]}>
-                {args.legacyAck ? <CheckIcon size={14} color="#FFFFFF" /> : null}
+                {args.legacyAck ? <CheckIcon size={14} color={colors.onPrimary} /> : null}
               </View>
               <Text style={[type.callout, { color: colors.textPrimary, fontWeight: "600", flex: 1 }]}>{LEGACY_DUPLICATE.ackLabel}</Text>
             </PressableScale>
@@ -1042,7 +1042,7 @@ export default function IncomingImportScreen() {
 
         <View style={[styles.pad, { marginTop: spacing.lg, gap: spacing.sm }]}>
           {!formOpen ? null : confirmOn ? (
-            <Button testID="import-save" label={confirming ? "Kaydediliyor…" : "İçeri al"} icon={<CheckIcon size={18} color="#FFFFFF" />} busy={confirming} disabled={!canSave} onPress={save} />
+            <Button testID="import-save" label={confirming ? "Kaydediliyor…" : "İçeri al"} icon={<CheckIcon size={18} color={colors.onPrimary} />} busy={confirming} disabled={!canSave} onPress={save} />
           ) : (
             <Text style={[type.caption, { color: colors.textTertiary, textAlign: "center" }]}>Bu hesapta şimdilik yalnız önizleme yapılır; fatura kaydedilmez.</Text>
           )}

@@ -7,7 +7,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useAuth } from "../auth/AuthProvider";
 import { shouldShowPushPrompt } from "../push-ui";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, type } from "../theme/tokens";
+import { radius, spacing, type, brand, palette } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { BellIcon, CheckIcon } from "./Icons";
 
@@ -45,14 +45,14 @@ export function PushPrompt() {
             <Svg width={72} height={72} style={StyleSheet.absoluteFill}>
               <Defs>
                 <LinearGradient id="push-g" x1="0" y1="0" x2="1" y2="1">
-                  <Stop offset="0" stopColor="#247ee8" />
-                  <Stop offset="1" stopColor="#16beb4" />
+                  <Stop offset="0" stopColor={brand.navy} />
+                  <Stop offset="1" stopColor={brand.teal} />
                 </LinearGradient>
               </Defs>
               <Rect x={0} y={0} width={72} height={72} rx={22} fill="url(#push-g)" />
             </Svg>
             <View style={styles.badgeIcon}>
-              <BellIcon size={32} color="#FFFFFF" strokeWidth={2.2} />
+              <BellIcon size={32} color={palette.light.onSolid} strokeWidth={2.2} />
             </View>
           </View>
           <Text accessibilityRole="header" style={[type.title, styles.center, { color: colors.textPrimary }]}>

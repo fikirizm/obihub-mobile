@@ -729,7 +729,7 @@ export default function ManualExpenseScreen() {
                 style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 4 }}
               >
                 <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center", borderColor: ackOn ? colors.primary : colors.border, backgroundColor: ackOn ? colors.primary : colors.surface }}>
-                  {ackOn ? <CheckIcon size={14} color="#FFFFFF" /> : null}
+                  {ackOn ? <CheckIcon size={14} color={colors.onPrimary} /> : null}
                 </View>
                 <Text style={[type.callout, { color: colors.textPrimary, fontWeight: "600", flex: 1 }]}>{LEGACY_DUPLICATE.ackLabel}</Text>
               </PressableScale>
@@ -756,7 +756,7 @@ export default function ManualExpenseScreen() {
             <Button
               testID="manual-save"
               label={saving ? "Kaydediliyor…" : "Kaydet"}
-              icon={<CheckIcon size={18} color="#FFFFFF" />}
+              icon={<CheckIcon size={18} color={colors.onPrimary} />}
               busy={saving}
               disabled={!canConfirm && !!built.body}
               onPress={() => save(false)}

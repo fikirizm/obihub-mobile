@@ -163,7 +163,7 @@ export default function SmsListScreen() {
                   accessibilityLabel={`${item.name || "İsimsiz"} ${item.phone}`}
                   style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
                 >
-                  <View style={[styles.box, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>{on ? <CheckIcon size={14} color="#fff" /> : null}</View>
+                  <View style={[styles.box, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>{on ? <CheckIcon size={14} color={colors.onPrimary} /> : null}</View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[type.body, { color: colors.textPrimary }]} numberOfLines={1}>{item.name || "İsimsiz"}</Text>
                     <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{item.phone}</Text>

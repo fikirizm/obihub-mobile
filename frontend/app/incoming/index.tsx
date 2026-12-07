@@ -299,7 +299,7 @@ export default function IncomingInvoicesScreen() {
                   leading={
                     selecting ? (
                       <View style={[styles.check, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.surface }]}>
-                        {on ? <CheckIcon size={14} color="#FFFFFF" /> : null}
+                        {on ? <CheckIcon size={14} color={colors.onPrimary} /> : null}
                       </View>
                     ) : (
                       <IconTile tint={colors.amberSoft}>

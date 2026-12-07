@@ -187,7 +187,7 @@ export default function ExpensesScreen() {
       ))}
       {canAdd ? (
         <View style={{ marginBottom: spacing.sm }}>
-          <Button testID="expenses-new" label="Gider ekle" icon={<PlusIcon size={18} color="#FFFFFF" />} onPress={() => router.push("/expenses/kinds" as any)} />
+          <Button testID="expenses-new" label="Gider ekle" icon={<PlusIcon size={18} color={colors.onPrimary} />} onPress={() => router.push("/expenses/kinds" as any)} />
         </View>
       ) : null}
       {note("Satıra dokunarak ayrıntıyı açın ve ödeme ekleyin. Gider kategorilerini web panelinden yönetin.")}

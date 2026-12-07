@@ -175,7 +175,7 @@ export default function HepsiJetRecipientScreen() {
               <Button
                 testID="hj-recipient-use"
                 label="Bu alıcıya etiket oluştur"
-                icon={<PrinterIcon size={18} color="#FFFFFF" />}
+                icon={<PrinterIcon size={18} color={colors.onPrimary} />}
                 onPress={() => router.dismissTo({ pathname: "/hepsijet", params: { select: id, t: String(Date.now()) } })}
               />
             </View>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ON_HERO } from "../src/ui/HeroCard";
 import { Image, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
 import { useFocusEffect } from "expo-router";
@@ -742,7 +743,7 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   pendingWrap: { marginHorizontal: spacing.lg, marginTop: spacing.xs, gap: spacing.sm },
   heroCard: { marginHorizontal: spacing.lg, marginTop: spacing.xs, borderRadius: radius.xl, padding: spacing.lg, overflow: "hidden", minHeight: 220 },
-  heroValue: { color: "#FFFFFF", marginTop: 2 },
+  heroValue: { color: ON_HERO.text, marginTop: 2 },
   heroTrendRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },
   heroTrendPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
   heroSparkWrap: { marginVertical: spacing.sm, alignItems: "center" },
@@ -750,7 +751,7 @@ const styles = StyleSheet.create({
   heroFooterTint: { opacity: 0.08 },
   heroFootCell: { flex: 1, minWidth: 0, alignItems: "center", paddingHorizontal: spacing.xxs },
   heroFootDivider: { width: StyleSheet.hairlineWidth, height: 24 },
-  heroFootValue: { color: "#FFFFFF", marginTop: 2 },
+  heroFootValue: { color: ON_HERO.text, marginTop: 2 },
   notice: {
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,

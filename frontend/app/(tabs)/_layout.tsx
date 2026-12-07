@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { brand, palette } from "../../src/theme/tokens";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,7 +26,7 @@ const SIDE_TABS: Record<Exclude<TabName, "dashboard">, { Icon: typeof HomeIcon; 
 };
 // Marka gradyanı (lacivert → mavi → camgöbeği → yeşil), logodaki renklerle.
 // Rozet: logodaki lacivert → turkuaz → yeşil (prototip: #1f4e97 → #02aaac → #2fb089).
-const BRAND = ["#1F4E97", "#1F4E97", "#02AAAC", "#2FB089"];
+const BRAND = [brand.navy, brand.navy, brand.teal, brand.green];
 const BADGE = CENTER_BADGE.size; // rozet çapı
 const BAR_H = CENTER_BADGE.barH; // çubuk içerik yüksekliği (güvenli alan hariç)
 const NOTCH_R = CENTER_BADGE.notchR; // kavis yarıçapı (rozetle eş merkezli)
@@ -44,7 +45,7 @@ function luminance(hex: string) {
 
 // Vurgu rengi açıksa (koyu temadaki turuncu, sarı gibi) simge koyu çizilir.
 function inkOn(bg: string) {
-  return 1.05 / (luminance(bg) + 0.05) >= 3 ? "#FFFFFF" : "#060E1C";
+  return 1.05 / (luminance(bg) + 0.05) >= 3 ? palette.light.onSolid : palette.dark.onPrimary;
 }
 
 function TabButton({ label, Icon, accent, active, onPress, testID }: { label: string; Icon: typeof HomeIcon; accent: string; active: boolean; onPress: () => void; testID: string }) {
@@ -115,9 +116,9 @@ function CenterBadge({ active, onPress }: { active: boolean; onPress: () => void
           <Svg width={BADGE * 2} height={BADGE * 2}>
             <Defs>
               <RadialGradient id="obi-glow" cx="50%" cy="50%" r="50%">
-                <Stop offset="0" stopColor="#02AAAC" stopOpacity={active ? 0.45 : 0.28} />
-                <Stop offset="0.6" stopColor="#0EA5B7" stopOpacity={active ? 0.16 : 0.08} />
-                <Stop offset="1" stopColor="#0EA5B7" stopOpacity="0" />
+                <Stop offset="0" stopColor={brand.teal} stopOpacity={active ? 0.45 : 0.28} />
+                <Stop offset="0.6" stopColor={brand.glow} stopOpacity={active ? 0.16 : 0.08} />
+                <Stop offset="1" stopColor={brand.glow} stopOpacity="0" />
               </RadialGradient>
             </Defs>
             <Circle cx={BADGE} cy={BADGE} r={BADGE} fill="url(#obi-glow)" />
@@ -125,7 +126,7 @@ function CenterBadge({ active, onPress }: { active: boolean; onPress: () => void
         </View>
         <Animated.View style={[styles.badgeWrap, pressStyle]}>
           {/* Aktif halka. */}
-          <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: mode === "dark" ? "rgba(33,198,199,0.55)" : "rgba(2,170,172,0.40)" }, ringStyle]} />
+          <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: mode === "dark" ? brand.teal : brand.glow, opacity: 0.5 }, ringStyle]} />
           <View style={[styles.badge, { borderColor: colors.surface }]}>
             <Svg width={BADGE} height={BADGE} style={StyleSheet.absoluteFill}>
               <Defs>
@@ -136,14 +137,14 @@ function CenterBadge({ active, onPress }: { active: boolean; onPress: () => void
                   <Stop offset="1" stopColor={BRAND[3]} />
                 </LinearGradient>
                 <LinearGradient id="obi-sheen" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.28" />
-                  <Stop offset="0.55" stopColor="#FFFFFF" stopOpacity="0" />
+                  <Stop offset="0" stopColor={palette.light.onSolid} stopOpacity="0.28" />
+                  <Stop offset="0.55" stopColor={palette.light.onSolid} stopOpacity="0" />
                 </LinearGradient>
               </Defs>
               <Circle cx={BADGE / 2} cy={BADGE / 2} r={BADGE / 2} fill="url(#obi-badge)" />
               <Circle cx={BADGE / 2} cy={BADGE / 2} r={BADGE / 2} fill="url(#obi-sheen)" />
             </Svg>
-            <Image source={MARK} style={styles.mark} resizeMode="contain" tintColor="#FFFFFF" accessible={false} />
+            <Image source={MARK} style={styles.mark} resizeMode="contain" tintColor={palette.light.onSolid} accessible={false} />
           </View>
         </Animated.View>
       </Pressable>
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
   centerPress: { alignItems: "center", marginTop: -LIFT, width: BADGE + 28 },
   glow: { position: "absolute", top: -BADGE / 2 + 4, width: BADGE * 2, height: BADGE * 2, alignItems: "center", justifyContent: "center" },
   // Gölge dış katmanda: iOS, kırpma (overflow hidden) yapan katmanda gölge çizmez.
-  badgeWrap: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, alignItems: "center", justifyContent: "center", shadowColor: "#1D4ED8", shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
+  badgeWrap: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, alignItems: "center", justifyContent: "center", shadowColor: brand.teal, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
   ring: { position: "absolute", width: BADGE + 12, height: BADGE + 12, borderRadius: (BADGE + 12) / 2, borderWidth: 2 },
   badge: {
     width: BADGE,

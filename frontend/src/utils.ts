@@ -1,4 +1,5 @@
 import type { Order } from "./types";
+import { CHANNEL_COLORS } from "./brand/channel-colors";
 import { compactNumber, noNegativeZero } from "./money-format";
 import { isNotifiableNewOrder, orderStatusView } from "./order-status";
 
@@ -142,20 +143,7 @@ export function providerLabel(p: string): string {
 }
 
 export function providerColor(p: string, fallback: string): string {
-  switch (providerKey(p)) {
-    case "woo":
-      return "#7F54B3";
-    case "trendyol":
-      return "#FF671B";
-    case "hepsiburada":
-      return "#FF6000";
-    case "n11":
-      return "#4F46E5";
-    case "amazon":
-      return "#FF9900";
-    default:
-      return fallback;
-  }
+  return CHANNEL_COLORS[providerKey(p)] || fallback;
 }
 
 export function orderTimestamp(order: Order) {

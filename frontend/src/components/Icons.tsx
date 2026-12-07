@@ -1,9 +1,10 @@
+import { palette } from "../theme/tokens";
 import React from "react";
 import Svg, { Path, Circle, Rect, Line, G } from "react-native-svg";
 
 type IconProps = { size?: number; color?: string; strokeWidth?: number };
 
-export const HomeIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const HomeIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M3 11.2 12 4l9 7.2V20a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H4.5A1.5 1.5 0 0 1 3 20v-8.8Z"
@@ -15,7 +16,7 @@ export const HomeIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: Icon
   </Svg>
 );
 
-export const PlugIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const PlugIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M9 8.5 5.5 12 8 14.5l-3 3" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     <Path d="m15 9.5 3.5-3.5L21 8.5l-3.5 3.5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
@@ -23,7 +24,7 @@ export const PlugIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: Icon
   </Svg>
 );
 
-export const ReceiptIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const ReceiptIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M6 3.5h9l3 3V21l-2.5-1.5L13.5 21l-2.5-1.5L8.5 21 6 19.5z"
@@ -36,7 +37,7 @@ export const ReceiptIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: I
   </Svg>
 );
 
-export const ChartIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const ChartIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M4 20h16" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
     <Path d="M7 17v-5M12 17V7M17 17v-9" stroke={color} strokeWidth={strokeWidth + 0.2} strokeLinecap="round" />
@@ -44,7 +45,7 @@ export const ChartIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: Ico
   </Svg>
 );
 
-export const TruckIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const TruckIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M3 7h11v9H3zM14 10h3.6l2.4 2.3V16H14z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Circle cx={7} cy={18} r={1.6} stroke={color} strokeWidth={strokeWidth} />
@@ -52,7 +53,7 @@ export const TruckIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: Ico
   </Svg>
 );
 
-export const SearchIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2 }: IconProps) => (
+export const SearchIcon = ({ size = 20, color = palette.light.textTertiary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx={11} cy={11} r={7} stroke={color} strokeWidth={strokeWidth} />
     <Path d="m20 20-3.2-3.2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
@@ -60,37 +61,37 @@ export const SearchIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2 }: Ic
 );
 
 // Liste satırındaki ayrıntı oku (›).
-export const ChevronRightIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2.2 }: IconProps) => (
+export const ChevronRightIcon = ({ size = 20, color = palette.light.textTertiary, strokeWidth = 2.2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="m9 5 7 7-7 7" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const ChevronLeftIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2.2 }: IconProps) => (
+export const ChevronLeftIcon = ({ size = 20, color = palette.light.textTertiary, strokeWidth = 2.2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="m15 5-7 7 7 7" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const ArrowRightIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2 }: IconProps) => (
+export const ArrowRightIcon = ({ size = 20, color = palette.light.textTertiary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M5 12h14m-5-5 5 5-5 5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const ArrowUpIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2.2 }: IconProps) => (
+export const ArrowUpIcon = ({ size = 20, color = palette.light.textTertiary, strokeWidth = 2.2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M12 19V5m0 0-6 6m6-6 6 6" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const ArrowLeftIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const ArrowLeftIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M19 12H5m5-5-5 5 5 5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const RefreshIcon = ({ size = 18, color = "#FFFFFF", strokeWidth = 2 }: IconProps) => (
+export const RefreshIcon = ({ size = 18, color = palette.light.onSolid, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M3.5 12a8.5 8.5 0 0 1 14.6-6L21 9" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     <Path d="M21 4v5h-5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
@@ -99,7 +100,7 @@ export const RefreshIcon = ({ size = 18, color = "#FFFFFF", strokeWidth = 2 }: I
   </Svg>
 );
 
-export const PrinterIcon = ({ size = 22, color = "#FFFFFF", strokeWidth = 2 }: IconProps) => (
+export const PrinterIcon = ({ size = 22, color = palette.light.onSolid, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M7 9V4h10v5" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Rect x={4} y={9} width={16} height={8} rx={2} stroke={color} strokeWidth={strokeWidth} />
@@ -108,7 +109,7 @@ export const PrinterIcon = ({ size = 22, color = "#FFFFFF", strokeWidth = 2 }: I
   </Svg>
 );
 
-export const CloudIcon = ({ size = 22, color = "#FFFFFF", strokeWidth = 2 }: IconProps) => (
+export const CloudIcon = ({ size = 22, color = palette.light.onSolid, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M7 18a4 4 0 0 1-.5-7.97 6 6 0 0 1 11.69 1.31A4 4 0 0 1 17 18Z"
@@ -120,41 +121,41 @@ export const CloudIcon = ({ size = 22, color = "#FFFFFF", strokeWidth = 2 }: Ico
   </Svg>
 );
 
-export const DownloadIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const DownloadIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M12 4v12m0 0-4-4m4 4 4-4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     <Path d="M5 20h14" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
   </Svg>
 );
 
-export const CheckIcon = ({ size = 18, color = "#16A34A", strokeWidth = 2.4 }: IconProps) => (
+export const CheckIcon = ({ size = 18, color = palette.light.success, strokeWidth = 2.4 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M5 12.5 9.7 17 19 7" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const ClockIcon = ({ size = 18, color = "#F59E0B", strokeWidth = 2 }: IconProps) => (
+export const ClockIcon = ({ size = 18, color = palette.light.warning, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={strokeWidth} />
     <Path d="M12 7v5l3.2 1.9" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const TrendUpIcon = ({ size = 16, color = "#16A34A", strokeWidth = 2.4 }: IconProps) => (
+export const TrendUpIcon = ({ size = 16, color = palette.light.success, strokeWidth = 2.4 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="m4 17 6-6 4 4 7-8" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     <Path d="M14 7h7v7" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const TrendDownIcon = ({ size = 16, color = "#EF4444", strokeWidth = 2.4 }: IconProps) => (
+export const TrendDownIcon = ({ size = 16, color = palette.light.error, strokeWidth = 2.4 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="m4 7 6 6 4-4 7 8" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     <Path d="M14 17h7v-7" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const SunIcon = ({ size = 20, color = "#F59E0B", strokeWidth = 2 }: IconProps) => (
+export const SunIcon = ({ size = 20, color = palette.light.warning, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx={12} cy={12} r={4.5} stroke={color} strokeWidth={strokeWidth} />
     <Path
@@ -166,7 +167,7 @@ export const SunIcon = ({ size = 20, color = "#F59E0B", strokeWidth = 2 }: IconP
   </Svg>
 );
 
-export const MoonIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2 }: IconProps) => (
+export const MoonIcon = ({ size = 20, color = palette.light.textTertiary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M21 13.4A8.5 8.5 0 0 1 10.6 3a8.5 8.5 0 1 0 10.4 10.4Z"
@@ -177,14 +178,14 @@ export const MoonIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2 }: Icon
   </Svg>
 );
 
-export const LogoutIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const LogoutIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     <Path d="M16 8l4 4-4 4M20 12H10" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const BellIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const BellIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M8 17h8l-1.2-1.8a6.2 6.2 0 0 1-1-3.4V10a3.8 3.8 0 1 0-7.6 0v1.8a6.2 6.2 0 0 1-1 3.4L8 17Z"
@@ -196,20 +197,20 @@ export const BellIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: Icon
   </Svg>
 );
 
-export const PackageIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const PackageIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Path d="M4 7l8 4 8-4M12 11v10M8 5l8 4" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" />
   </Svg>
 );
 
-export const ZapIcon = ({ size = 18, color = "#F59E0B", strokeWidth = 2 }: IconProps) => (
+export const ZapIcon = ({ size = 18, color = palette.light.warning, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" fill="none" />
   </Svg>
 );
 
-export const WalletIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const WalletIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Path d="M21 11h-4.5a2.5 2.5 0 1 0 0 5H21" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
@@ -217,67 +218,67 @@ export const WalletIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: Ic
   </Svg>
 );
 
-export const InboxIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const InboxIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M4 13.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5l-3.5-7A2 2 0 0 0 14.7 5H9.3a2 2 0 0 0-1.8 1.5z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Path d="M4 13.5h5l1 2h4l1-2h5" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
   </Svg>
 );
 
-export const FilterIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const FilterIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M4 5h16l-6 8v6l-4-2v-4Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
   </Svg>
 );
 
-export const PlusIcon = ({ size = 20, color = "#FFFFFF", strokeWidth = 2.4 }: IconProps) => (
+export const PlusIcon = ({ size = 20, color = palette.light.onSolid, strokeWidth = 2.4 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M12 5v14M5 12h14" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
   </Svg>
 );
 
-export const CloseIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const CloseIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M6 6l12 12M18 6 6 18" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
   </Svg>
 );
 
-export const TrashIcon = ({ size = 18, color = "#EF4444", strokeWidth = 2 }: IconProps) => (
+export const TrashIcon = ({ size = 18, color = palette.light.error, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M4 7h16M10 4h4m-7 3 1 12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-12" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     <Path d="M10 11v6M14 11v6" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
   </Svg>
 );
 
-export const TagIcon = ({ size = 18, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const TagIcon = ({ size = 18, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="m4 13 9-9 7 .5.5 7-9 9z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Circle cx={15.5} cy={8.5} r={1.4} stroke={color} strokeWidth={strokeWidth} />
   </Svg>
 );
 
-export const SparkleIcon = ({ size = 16, color = "#60A5FA", strokeWidth = 2 }: IconProps) => (
+export const SparkleIcon = ({ size = 16, color = palette.light.accentGlow, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
     <Path d="M12 8a4 4 0 0 0 4 4 4 4 0 0 0-4 4 4 4 0 0 0-4-4 4 4 0 0 0 4-4Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
   </Svg>
 );
 
-export const FileTextIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const FileTextIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const LinkIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const LinkIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     <Path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-export const MailIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const MailIcon = ({ size = 20, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Path d="M22 6l-10 7L2 6" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
@@ -286,7 +287,7 @@ export const MailIcon = ({ size = 20, color = "#0F172A", strokeWidth = 2 }: Icon
 
 export { Svg, Path, Circle, Rect, Line, G };
 
-export const MenuIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const MenuIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Rect x="3.5" y="3.5" width="7" height="7" rx="2" stroke={color} strokeWidth={strokeWidth} />
     <Rect x="13.5" y="3.5" width="7" height="7" rx="2" stroke={color} strokeWidth={strokeWidth} />
@@ -295,14 +296,14 @@ export const MenuIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: Icon
   </Svg>
 );
 
-export const BagIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const BagIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M5 8h14l-1 12H6L5 8Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Path d="M9 8V7a3 3 0 0 1 6 0v1" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
   </Svg>
 );
 
-export const SettingsIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const SettingsIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx="12" cy="12" r="3" stroke={color} strokeWidth={strokeWidth} />
     <Path
@@ -314,21 +315,21 @@ export const SettingsIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: 
   </Svg>
 );
 
-export const AlertIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const AlertIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M12 4 3 19.5h18L12 4Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Path d="M12 10v4.5M12 17v.2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
   </Svg>
 );
 
-export const UserIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const UserIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx="12" cy="8" r="4" stroke={color} strokeWidth={strokeWidth} />
     <Path d="M4.5 20.5c1-3.6 4-5.5 7.5-5.5s6.500 1.900 7.500 5.500" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
   </Svg>
 );
 
-export const PhoneIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const PhoneIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M5 4h3.5l1.8 4.4-2.3 1.4a11 11 0 0 0 6.2 6.2l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4Z"
@@ -339,20 +340,20 @@ export const PhoneIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: Ico
   </Svg>
 );
 
-export const MapPinIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const MapPinIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     <Circle cx={12} cy={10} r={2.3} stroke={color} strokeWidth={strokeWidth} />
   </Svg>
 );
 
-export const BarcodeIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const BarcodeIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M4 6v12M7.5 6v12M11 6v12M14 6v12M17 6v12M20 6v12" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
   </Svg>
 );
 
-export const CopyIcon = ({ size = 24, color = "#0F172A", strokeWidth = 2 }: IconProps) => (
+export const CopyIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Rect x={8.5} y={8.5} width={11.5} height={11.5} rx={2.5} stroke={color} strokeWidth={strokeWidth} />
     <Path d="M15.5 5.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />

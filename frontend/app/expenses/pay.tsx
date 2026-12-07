@@ -559,7 +559,7 @@ export default function PayablePayScreen() {
                       ? `${selected.name} hesabından öde`
                       : "Ödemeyi kaydet"
                 }
-                icon={<WalletIcon size={18} color="#FFFFFF" />}
+                icon={<WalletIcon size={18} color={colors.onPrimary} />}
                 busy={saving}
                 onPress={submit}
               />

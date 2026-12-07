@@ -236,6 +236,14 @@ export const shadow = {
 export type ThemeMode = "light" | "dark";
 
 // Metin ölçeği. En küçük yazı 12 punto; para tutarları `tabular` ile eş genişlikli rakam kullanır.
+// Logodaki lacivert → turkuaz → yeşil (sekme rozeti, e-posta ve bildirim daireleri).
+export const brand = { navy: "#1F4E97", teal: "#02AAAC", green: "#2FB089", glow: "#0EA5B7" };
+// Kamera görüntüsü zemini ve renkli yüzey üstündeki soluk beyaz.
+export const cameraBg = "#000000";
+export const onSolidSoft = "rgba(255,255,255,0.18)";
+// Android bildirim ışığı.
+export const notificationLight = "#22C55E";
+
 // SVG yazıları web'de yazı ailesi verilmezse tırnaklı (serif) çizilir; cihazda sistem yazı tipi kullanılır.
 export const svgFontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 

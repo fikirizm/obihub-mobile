@@ -376,7 +376,7 @@ export default function CustomerDetailScreen() {
             <Button
               testID="customer-collect"
               label="Tahsilat al"
-              icon={<WalletIcon size={18} color="#FFFFFF" />}
+              icon={<WalletIcon size={18} color={colors.onPrimary} />}
               busy={busy}
               onPress={onCollect}
             />

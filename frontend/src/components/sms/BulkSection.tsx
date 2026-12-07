@@ -511,7 +511,7 @@ function CheckRow({ label, sub, on, onPress, divider, strong, stacked, testID }:
       accessibilityLabel={sub ? `${label} ${sub}` : label}
       style={[styles.check, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
     >
-      <View style={[styles.box, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>{on ? <CheckIcon size={14} color="#fff" /> : null}</View>
+      <View style={[styles.box, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>{on ? <CheckIcon size={14} color={colors.onPrimary} /> : null}</View>
       {stacked ? (
         <View style={{ flex: 1, minWidth: 0, paddingVertical: 6 }}>
           <Text style={[type.body, { color: colors.textPrimary }]} numberOfLines={1}>{label}</Text>

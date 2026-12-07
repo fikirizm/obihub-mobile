@@ -24,7 +24,7 @@ import { markCatalogDirty } from "../src/catalogCache";
 import { useDebounce } from "../src/hooks/useDebounce";
 import { haptic } from "../src/haptics";
 import { useTheme } from "../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../src/theme/tokens";
+import { radius, spacing, tabular, type, cameraBg, onSolidSoft, palette } from "../src/theme/tokens";
 import { formatTry } from "../src/utils";
 import { AlertIcon, CheckIcon, PackageIcon, PlusIcon, SearchIcon, TrashIcon, WalletIcon } from "../src/components/Icons";
 import { EmptyState } from "../src/components/EmptyState";
@@ -443,7 +443,7 @@ export default function PosScreen() {
           <SafeAnimatedView entering={FadeInDown.duration(380)}>
             <HeroCard>
               <View style={styles.doneIcon}>
-                <CheckIcon size={30} color="#FFFFFF" />
+                <CheckIcon size={30} color={ON_HERO.text} />
               </View>
               <Text style={styles.doneLabel}>{`Satış ${sale.saleNumber}`}</Text>
               <Text style={[styles.doneValue, tabular]} testID="pos-done-total">
@@ -487,7 +487,7 @@ export default function PosScreen() {
               <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>Stok muhasebe programınızdan da düşülmeli.</Text>
             </View>
           ) : null}
-          <Button testID="pos-new-sale" label="Yeni satış" icon={<PlusIcon size={18} color="#FFFFFF" />} onPress={newSale} />
+          <Button testID="pos-new-sale" label="Yeni satış" icon={<PlusIcon size={18} color={colors.onPrimary} />} onPress={newSale} />
           {sale.id ? (
             <Button testID="pos-open-receipt" variant="secondary" label="Satış fişini aç" onPress={() => router.push({ pathname: "/pos-receipts/[id]", params: { id: sale.id } } as any)} />
           ) : null}
@@ -613,7 +613,7 @@ export default function PosScreen() {
                             style={[styles.quickCust, { borderColor: colors.primary, backgroundColor: colors.surface }]}
                           >
                             <View style={[styles.quickIcon, { backgroundColor: colors.primary }]}>
-                              <CheckIcon size={16} color="#fff" />
+                              <CheckIcon size={16} color={colors.onPrimary} />
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
                               <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>{suggestLabel(custOption.party)}</Text>
@@ -629,7 +629,7 @@ export default function PosScreen() {
                             style={[styles.quickCust, { borderColor: colors.primary, backgroundColor: colors.surface, opacity: creatingCust ? 0.6 : 1 }]}
                           >
                             <View style={[styles.quickIcon, { backgroundColor: colors.primary }]}>
-                              {creatingCust ? <ActivityIndicator size="small" color="#fff" /> : <PlusIcon size={16} color="#fff" />}
+                              {creatingCust ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <PlusIcon size={16} color={colors.onPrimary} />}
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
                               <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>{creatingCust ? "Kart açılıyor…" : createLabel(custOption.name)}</Text>
@@ -738,7 +738,7 @@ export default function PosScreen() {
               <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`KDV ${formatTry(totals.vat)}`}</Text>
             </View>
             {stage === "cart" ? (
-              <Button testID="pos-checkout" label="Tahsil et" icon={<WalletIcon size={18} color="#FFFFFF" />} onPress={() => (discount === null ? setError("İndirim tutarı geçersiz: en çok 2 ondalık, ör. 12,50.") : (setError(""), setStage("pay")))} />
+              <Button testID="pos-checkout" label="Tahsil et" icon={<WalletIcon size={18} color={colors.onPrimary} />} onPress={() => (discount === null ? setError("İndirim tutarı geçersiz: en çok 2 ondalık, ör. 12,50.") : (setError(""), setStage("pay")))} />
             ) : (
               <View style={styles.row2}>
                 {!locked ? <Button variant="secondary" label="Geri" onPress={() => setStage("cart")} style={{ flex: 1 }} /> : null}
@@ -769,9 +769,9 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   form: { paddingHorizontal: spacing.lg, gap: spacing.md, marginTop: spacing.md },
   row2: { flexDirection: "row", gap: spacing.sm },
-  camera: { height: 180, marginHorizontal: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "#000" },
-  frame: { width: "78%", height: 90, borderRadius: radius.lg, borderWidth: 2, borderColor: "#FFFFFF" },
-  camHint: { position: "absolute", bottom: spacing.sm, color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  camera: { height: 180, marginHorizontal: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: cameraBg },
+  frame: { width: "78%", height: 90, borderRadius: radius.lg, borderWidth: 2, borderColor: palette.light.onSolid },
+  camHint: { position: "absolute", bottom: spacing.sm, color: palette.light.onSolid, fontSize: 12, fontWeight: "600" },
   scanDenied: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
   result: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, minHeight: 56 },
   quickCust: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, minHeight: 56, borderWidth: 1, borderRadius: radius.md },
@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
   barTop: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   barTotal: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5 },
   closeWrap: { paddingHorizontal: spacing.lg },
-  doneIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", alignSelf: "center" },
+  doneIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: onSolidSoft, alignItems: "center", justifyContent: "center", alignSelf: "center" },
   doneLabel: { color: ON_HERO.soft, fontSize: 14, fontWeight: "600", textAlign: "center", marginTop: spacing.sm },
   doneValue: { color: ON_HERO.text, fontSize: 40, fontWeight: "800", textAlign: "center", letterSpacing: -0.8 },
   doneFacts: { flexDirection: "row", justifyContent: "center", gap: spacing.md, marginTop: spacing.sm },

@@ -108,7 +108,7 @@ export function YurticiCard({ order, onChanged }: { order: any; onChanged: () =>
           )}
           <View style={styles.actions}>
             {a.create ? (
-              <Button testID="yurtici-create" size="sm" label="Gönderi oluştur" icon={<TruckIcon size={14} color="#FFFFFF" />} busy={busy === "create"} disabled={Boolean(busy)} onPress={() => run("create")} />
+              <Button testID="yurtici-create" size="sm" label="Gönderi oluştur" icon={<TruckIcon size={14} color={colors.onPrimary} />} busy={busy === "create"} disabled={Boolean(busy)} onPress={() => run("create")} />
             ) : null}
             {a.label ? (
               <Button testID="yurtici-label" size="sm" variant="secondary" label="Etiket (PDF)" icon={<PrinterIcon size={14} color={colors.textPrimary} />} busy={busy === "label"} disabled={Boolean(busy)} onPress={label} />

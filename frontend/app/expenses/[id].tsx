@@ -296,7 +296,7 @@ export default function ExpenseDetailScreen() {
             <Button
               testID="expense-pay-btn"
               label="Ödeme ekle"
-              icon={<WalletIcon size={18} color="#FFFFFF" />}
+              icon={<WalletIcon size={18} color={colors.onPrimary} />}
               onPress={() =>
                 router.push({
                   pathname: "/expenses/pay",

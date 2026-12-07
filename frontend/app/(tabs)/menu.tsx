@@ -158,8 +158,8 @@ export default function MenuScreen() {
               subtitle="Pazaryeri soruları; cevabınız pazaryerine gider"
               trailing={
                 questions.count > 0 ? (
-                  <View testID="menu-questions-badge" style={[styles.countPill, { backgroundColor: questions.urgent ? colors.error : colors.primary }]}>
-                    <Text style={[type.caption, { color: "#FFFFFF", fontWeight: "700" }]}>{badgeText(questions.count)}</Text>
+                  <View testID="menu-questions-badge" style={[styles.countPill, { backgroundColor: questions.urgent ? colors.destructive : colors.primary }]}>
+                    <Text style={[type.caption, { color: questions.urgent ? colors.onSolid : colors.onPrimary, fontWeight: "700" }]}>{badgeText(questions.count)}</Text>
                   </View>
                 ) : undefined
               }
@@ -282,7 +282,7 @@ export default function MenuScreen() {
                 trailing={
                   dealers.pending > 0 ? (
                     <View testID="menu-dealers-badge" style={[styles.countPill, { backgroundColor: colors.primary }]}>
-                      <Text style={[type.caption, { color: "#FFFFFF", fontWeight: "700" }]}>{dealers.pending > 99 ? "99+" : String(dealers.pending)}</Text>
+                      <Text style={[type.caption, { color: colors.onPrimary, fontWeight: "700" }]}>{dealers.pending > 99 ? "99+" : String(dealers.pending)}</Text>
                     </View>
                   ) : undefined
                 }

@@ -1,3 +1,4 @@
+import { notificationLight } from "../theme/tokens";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { clearDrafts, migrateDrafts } from "../draft-store";
 import { tenantPrefix } from "../form-draft";
@@ -702,7 +703,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             sound: ORDER_SOUND,
             vibrationPattern: [0, 300, 200, 300],
             enableLights: true,
-            lightColor: "#22C55E",
+            lightColor: notificationLight,
             lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
             bypassDnd: false,
             showBadge: true,

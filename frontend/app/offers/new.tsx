@@ -2,6 +2,7 @@
 // Müşteri Paraşüt kişilerinden aranır (en az 2 harf), satırlarda Paraşüt ürünleri önerilir ya da serbest metin yazılır.
 // Toplam yalnız önizlemedir; teklifi Paraşüt hesaplar.  İşlem anahtarlı gönderim (13 Kas 2026 sözleşmesi, src/offer-form.ts offerWriteKind):
 // belirsiz sonuçta aynı anahtarla yeniden gönderilir; Paraşüt sonucu belirsizse yeniden gönderilmez, liste kontrol ettirilir.
+import { ON_HERO } from "../../src/ui/HeroCard";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -190,7 +191,7 @@ export default function NewOfferScreen() {
               { label: "İndirim", value: formatMinor(totals.discount, curCode(currency)) },
               { label: "KDV", value: formatMinor(totals.vat, curCode(currency)) },
             ]}
-            footer={<Text style={{ color: "#CBD5E1", fontSize: 12, marginTop: spacing.sm }}>Kesin tutarı Paraşüt hesaplar.</Text>}
+            footer={<Text style={{ color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm }}>Kesin tutarı Paraşüt hesaplar.</Text>}
           />
 
           <SectionTitle title="Müşteri" />
@@ -371,7 +372,7 @@ export default function NewOfferScreen() {
             ) : phase === "retry" || phase === "pending" ? (
               <Button testID="offer-resend" label={saving ? "Gönderiliyor…" : "Yeniden gönder"} busy={saving} onPress={resendSameKey} />
             ) : (
-              <Button testID="offer-submit" label={saving ? "Oluşturuluyor…" : "Teklif oluştur"} icon={<ReceiptIcon size={18} color="#FFFFFF" />} busy={saving} onPress={submit} />
+              <Button testID="offer-submit" label={saving ? "Oluşturuluyor…" : "Teklif oluştur"} icon={<ReceiptIcon size={18} color={colors.onPrimary} />} busy={saving} onPress={submit} />
             )}
           </View>
         </ScrollView>

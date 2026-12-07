@@ -195,7 +195,7 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
         <Text style={{ color: ON_HERO.soft, fontSize: 12, marginTop: 2 }}>{basis === "cash" ? "Giren − çıkan" : "Gelir − gider (KDV hariç)"}</Text>
         <View style={[styles.bar, { backgroundColor: ON_HERO.faint }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <View style={{ flex: incomeShare, backgroundColor: ON_HERO.live, borderRadius: 4 }} />
-          <View style={{ flex: 1 - incomeShare, backgroundColor: "#F87171", borderRadius: 4 }} />
+          <View style={{ flex: 1 - incomeShare, backgroundColor: ON_HERO.bad, borderRadius: 4 }} />
         </View>
         <View style={styles.heroFoot}>
           <View style={{ flex: 1 }}>

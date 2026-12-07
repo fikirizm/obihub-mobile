@@ -75,7 +75,7 @@ export function RespondSheet({
             />
           ) : null}
           <PressableScale testID="respond-check" accessibilityRole="checkbox" accessibilityState={{ checked: ok }} onPress={() => setOk(!ok)} style={styles.checkRow}>
-            <View style={[styles.box, { borderColor: ok ? colors.primary : colors.border, backgroundColor: ok ? colors.primary : colors.surface }]}>{ok ? <CheckIcon size={14} color="#FFFFFF" /> : null}</View>
+            <View style={[styles.box, { borderColor: ok ? colors.primary : colors.border, backgroundColor: ok ? colors.primary : colors.surface }]}>{ok ? <CheckIcon size={14} color={colors.onPrimary} /> : null}</View>
             <Text style={[type.callout, { color: colors.textPrimary, flex: 1 }]}>{c.check}</Text>
           </PressableScale>
           {error ? (

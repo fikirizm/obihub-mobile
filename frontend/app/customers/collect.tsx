@@ -334,7 +334,7 @@ export default function CustomerCollectScreen() {
             {write.blocked ? (
               <Button testID="collect-close" variant="secondary" label="Kapat" onPress={() => router.canGoBack() && router.back()} />
             ) : (
-              <Button testID="collect-submit" label={moneySubmitLabel(write, "Tahsilatı kaydet")} icon={<WalletIcon size={18} color="#FFFFFF" />} busy={write.saving} onPress={submit} />
+              <Button testID="collect-submit" label={moneySubmitLabel(write, "Tahsilatı kaydet")} icon={<WalletIcon size={18} color={colors.onPrimary} />} busy={write.saving} onPress={submit} />
             )}
           </View>
         </ScrollView>

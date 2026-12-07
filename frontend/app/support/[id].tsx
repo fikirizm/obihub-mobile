@@ -92,8 +92,8 @@ export default function TicketScreen() {
                     ]}
                   >
                     {!mine ? <Text style={[type.caption, { color: colors.textTertiary, marginBottom: 2 }]}>{m.sender_name || "ObiHub Destek"}</Text> : null}
-                    <Text style={[type.body, { color: mine ? "#FFFFFF" : colors.textPrimary }]}>{m.message}</Text>
-                    <Text style={[type.caption, { color: mine ? "#DBEAFE" : colors.textTertiary, marginTop: 4, textAlign: "right" }]}>{when(m.created_at)}</Text>
+                    <Text style={[type.body, { color: mine ? colors.onPrimary : colors.textPrimary }]}>{m.message}</Text>
+                    <Text style={[type.caption, { color: mine ? colors.onPrimary : colors.textTertiary, marginTop: 4, textAlign: "right" }]}>{when(m.created_at)}</Text>
                   </View>
                 </View>
               );

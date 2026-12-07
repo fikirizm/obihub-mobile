@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View }
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { haptic } from "../haptics";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, type } from "../theme/tokens";
+import { radius, spacing, type, palette } from "../theme/tokens";
 import { SearchField } from "../ui/SearchField";
 import { ArrowRightIcon, CheckIcon, CloseIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
@@ -114,7 +114,7 @@ export function OptionPicker({
 
 const styles = StyleSheet.create({
   field: { flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 48, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1 },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
+  backdrop: { flex: 1, backgroundColor: palette.light.overlay },
   sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: spacing.md, maxHeight: "80%" },
   sheetHead: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, marginBottom: spacing.xs },
   close: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },

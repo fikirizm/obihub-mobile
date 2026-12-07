@@ -192,7 +192,7 @@ export default function SubscriptionScreen() {
                         <Text style={[type.title, { color: colors.textPrimary, flexShrink: 1 }]}>{c.name}</Text>
                         {c.current ? (
                           <View style={[styles.pill, { backgroundColor: colors.primary }]}>
-                            <Text style={[type.caption, { color: "#FFFFFF", fontWeight: "700" }]}>Mevcut paketiniz</Text>
+                            <Text style={[type.caption, { color: colors.onPrimary, fontWeight: "700" }]}>Mevcut paketiniz</Text>
                           </View>
                         ) : c.badge ? (
                           <View style={[styles.pill, { backgroundColor: colors.infoBg }]}>

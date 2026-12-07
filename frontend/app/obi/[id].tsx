@@ -170,11 +170,11 @@ export default function ObiChatScreen() {
   };
 
   const Body = ({ text, mine }: { text: string; mine: boolean }) => (
-    <Text style={[type.body, { color: mine ? "#FFFFFF" : colors.textPrimary }]}>
+    <Text style={[type.body, { color: mine ? colors.onPrimary : colors.textPrimary }]}>
       {segments(text).map((s, i) => {
         const to = s.type === "link" ? mobileRoute(s.value) : null;
         return to ? (
-          <Text key={i} accessibilityRole="link" onPress={() => router.push(to as any)} style={{ color: mine ? "#FFFFFF" : colors.primary, fontWeight: "600", textDecorationLine: "underline" }}>
+          <Text key={i} accessibilityRole="link" onPress={() => router.push(to as any)} style={{ color: mine ? colors.onPrimary : colors.primary, fontWeight: "600", textDecorationLine: "underline" }}>
             {mobileLabel(s.value)}
           </Text>
         ) : (

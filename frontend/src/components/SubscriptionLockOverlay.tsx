@@ -57,7 +57,7 @@ export function SubscriptionLockOverlay() {
           disabled={busy}
           style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
         >
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryBtnText}>Tekrar dene</Text>}
+          {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.primaryBtnText, { color: colors.onPrimary }]}>Tekrar dene</Text>}
         </PressableScale>
         <View style={styles.linkRow}>
           <PressableScale
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: spacing.xl,
   },
-  primaryBtnText: { color: "#FFFFFF", fontSize: 16, fontWeight: fontWeight.semibold },
+  primaryBtnText: { fontSize: 16, fontWeight: fontWeight.semibold },
   secondaryBtn: {
     alignSelf: "stretch",
     height: 50,

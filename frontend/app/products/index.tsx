@@ -286,7 +286,7 @@ export default function ProductsScreen() {
               accessibilityLabel="Yeni ürün"
               style={[styles.addBtn, shadows.sm, { backgroundColor: colors.primary }]}
             >
-              <PlusIcon size={20} color="#FFFFFF" />
+              <PlusIcon size={20} color={colors.onPrimary} />
             </PressableScale>
           ) : undefined
         }
@@ -304,7 +304,7 @@ export default function ProductsScreen() {
               <Button
                 testID="products-scan"
                 label="Barkod okut"
-                icon={<BarcodeIcon size={18} color="#FFFFFF" />}
+                icon={<BarcodeIcon size={18} color={colors.onPrimary} />}
                 onPress={() => router.push("/products/scan")}
                 style={styles.scanBtn}
               />

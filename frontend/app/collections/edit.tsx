@@ -243,7 +243,7 @@ export default function CollectionEditScreen() {
               <Button
                 testID="collection-edit-submit"
                 label={saving ? "Kaydediliyor…" : locked ? "Yeniden gönder" : "Değişiklikleri kaydet"}
-                icon={<WalletIcon size={18} color="#FFFFFF" />}
+                icon={<WalletIcon size={18} color={colors.onPrimary} />}
                 busy={saving}
                 onPress={submit}
               />

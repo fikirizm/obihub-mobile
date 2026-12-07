@@ -2,6 +2,7 @@
 // Yeni: POST /customers/{id}/transfers {target_customer_id, amount (dize), date, note}. Düzenle: PATCH …/transfers/{tid} {amount, date, note}
 // (kaynak/hedef değişmez; eskisi ters kayıt, yenisi yeni kimlik). Idempotency-Key zorunlu; belirsizde AYNI anahtarla yeniden gönderilir.
 // Hedef cari aranarak seçilir: kendisi, siparişten türetilen ve farklı para birimli kartlar listelenmez (src/cari-ui.ts).
+import { ON_HERO } from "../../src/ui/HeroCard";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -210,7 +211,7 @@ export default function CustomerTransferScreen() {
             {write.blocked ? (
               <Button testID="transfer-close" variant="secondary" label="Kapat" onPress={() => router.canGoBack() && router.back()} />
             ) : (
-              <Button testID="transfer-submit" label={moneySubmitLabel(write, editing ? "Virmanı güncelle" : "Virmanı kaydet")} icon={<RefreshIcon size={18} color="#FFFFFF" />} busy={write.saving} onPress={submit} />
+              <Button testID="transfer-submit" label={moneySubmitLabel(write, editing ? "Virmanı güncelle" : "Virmanı kaydet")} icon={<RefreshIcon size={18} color={colors.onPrimary} />} busy={write.saving} onPress={submit} />
             )}
           </View>
         </ScrollView>
@@ -234,6 +235,6 @@ const styles = StyleSheet.create({
   picked: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   pad: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 44, justifyContent: "center" },
   resultRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  heroHint: { color: "#CBD5E1", fontSize: 12, marginTop: spacing.sm },
+  heroHint: { color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm },
   box: { flexDirection: "row", gap: spacing.xs, alignItems: "flex-start", padding: spacing.sm, borderRadius: radius.md },
 });

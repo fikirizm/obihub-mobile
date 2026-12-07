@@ -423,7 +423,7 @@ export default function ProductMatchScreen() {
         <Button
           testID="match-save"
           label={current && !current.otherStore ? "Eşleşmeyi değiştir" : "Eşleştir"}
-          icon={<LinkIcon size={18} color="#FFFFFF" />}
+          icon={<LinkIcon size={18} color={colors.onPrimary} />}
           busy={saving}
           disabled={!selected || selected.externalId === (current && !current.otherStore ? current.externalId : "")}
           onPress={save}

@@ -66,8 +66,7 @@ function TicketCard({ ticket, onPress }: { ticket: SupportTicket; onPress: () =>
             <StatusBadge label={st.label} kind={st.kind} size="sm" />
             {unread ? (
               <View style={[styles.newPill, { backgroundColor: colors.primary }]}>
-                {/* colors.primary zemin üzerinde beyaz metin (tasarım sistemi istisnası). */}
-                <Text style={[type.caption, styles.newPillText]} numberOfLines={1}>
+                <Text style={[type.caption, styles.newPillText, { color: colors.onPrimary }]} numberOfLines={1}>
                   Yeni yanıt
                 </Text>
               </View>
@@ -102,7 +101,7 @@ export default function SupportScreen() {
         <Button
           testID="support-new"
           label="Yeni destek talebi"
-          icon={<PlusIcon size={18} color="#FFFFFF" />}
+          icon={<PlusIcon size={18} color={colors.onPrimary} />}
           onPress={() => router.push("/support/new")}
           style={{ marginHorizontal: spacing.lg, marginBottom: spacing.sm }}
         />
@@ -126,5 +125,5 @@ const styles = StyleSheet.create({
   unreadTitle: { fontWeight: "700" },
   badges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: spacing.xs },
   newPill: { borderRadius: radius.pill, paddingHorizontal: spacing.xs, paddingVertical: 3 },
-  newPillText: { color: "#FFFFFF", fontWeight: "700" },
+  newPillText: { fontWeight: "700" },
 });

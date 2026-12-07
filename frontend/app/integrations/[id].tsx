@@ -379,7 +379,7 @@ export default function IntegrationOrders() {
           onPress={handleSync}
           busy={syncBusy}
           disabled={remainingMs > 0}
-          icon={<RefreshIcon size={18} color="#FFFFFF" />}
+          icon={<RefreshIcon size={18} color={colors.onPrimary} />}
           style={remainingMs > 0 ? styles.syncDisabled : undefined}
         />
         {job ? (

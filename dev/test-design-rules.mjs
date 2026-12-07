@@ -12,7 +12,8 @@ const walk = (d) => readdirSync(join(root, d)).flatMap((n) => {
 const files = [...walk("app"), ...walk("src")];
 const read = (f) => readFileSync(join(root, f), "utf8");
 // Renk tanımlamasına izin verilen yerler: tema, resmî logo, kanal marka renkleri.
-const ALLOWED = ["src/theme/tokens.ts", "src/brand/logo-xml.ts", "src/brand/channel-colors.ts"];
+// Veri renkleri (kategori/etiket paleti ve hesap varsayılanı web ile aynı) ve kanal logosu çizimi de buradadır.
+const ALLOWED = ["src/theme/tokens.ts", "src/brand/logo-xml.ts", "src/brand/channel-colors.ts", "src/components/PlatformLogo.tsx", "src/classification.ts", "src/api-finans.ts"];
 // Henüz temizlenmemiş dosyalar. Liste yalnız kısalır; temizlenen dosya listede kalırsa test düşer.
 const PENDING_FILE = join(dirname(fileURLToPath(import.meta.url)), "design-rules-pending.json");
 const PENDING = existsSync(PENDING_FILE) ? JSON.parse(readFileSync(PENDING_FILE, "utf8")) : [];

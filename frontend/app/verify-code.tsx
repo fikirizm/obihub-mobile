@@ -9,7 +9,7 @@ import { useAuth } from "../src/auth/AuthProvider";
 import { codeErrorText, codeNeedsNew } from "../src/mobile-auth";
 import { maskEmail, otpComplete, resendLabel, secondsLeft } from "../src/otp";
 import { useTheme } from "../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../src/theme/tokens";
+import { radius, spacing, type, brand, palette } from "../src/theme/tokens";
 import { MailIcon } from "../src/components/Icons";
 import { Button } from "../src/ui/Button";
 import { OtpInput } from "../src/ui/OtpInput";
@@ -86,14 +86,14 @@ export default function VerifyCodeScreen() {
           <Svg width={76} height={76} style={StyleSheet.absoluteFill}>
             <Defs>
               <LinearGradient id="otp-g" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor="#247ee8" />
-                <Stop offset="1" stopColor="#16beb4" />
+                <Stop offset="0" stopColor={brand.navy} />
+                <Stop offset="1" stopColor={brand.teal} />
               </LinearGradient>
             </Defs>
             <Rect x={0} y={0} width={76} height={76} rx={24} fill="url(#otp-g)" />
           </Svg>
           <View style={styles.badgeIcon}>
-            <MailIcon size={34} color="#FFFFFF" />
+            <MailIcon size={34} color={palette.light.onSolid} />
           </View>
         </View>
         <Text accessibilityRole="header" style={[type.largeTitle, styles.center, { color: colors.textPrimary }]}>

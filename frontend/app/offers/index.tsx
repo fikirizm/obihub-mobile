@@ -33,7 +33,7 @@ export default function OffersScreen() {
               accessibilityLabel="Yeni teklif"
               style={[styles.addBtn, shadows.sm, { backgroundColor: colors.primary }]}
             >
-              <PlusIcon size={20} color="#FFFFFF" />
+              <PlusIcon size={20} color={colors.onPrimary} />
             </PressableScale>
           ) : undefined
         }

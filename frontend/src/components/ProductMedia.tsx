@@ -11,7 +11,7 @@ import { mainFromResponse, mediaError } from "../media-errors";
 import { deleteProductImage, patchProductImages, setProductSalesStatus, uploadProductImages, type ProductLinks, type UploadFile } from "../api-urun-stok";
 import { haptic } from "../haptics";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, type } from "../theme/tokens";
+import { radius, spacing, type, palette } from "../theme/tokens";
 import { useFeedback } from "../ui/Feedback";
 import { Button } from "../ui/Button";
 import { Card, SectionTitle } from "../ui/ListRow";
@@ -160,7 +160,7 @@ export function ProductMedia({
             ) : null}
             {busy === u ? (
               <View style={styles.busy}>
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={palette.light.onSolid} />
               </View>
             ) : null}
           </PressableScale>
@@ -263,8 +263,8 @@ const styles = StyleSheet.create({
   img: { width: "100%", height: "100%" },
   add: { borderStyle: "dashed", borderWidth: 1.5, alignItems: "center", justifyContent: "center", gap: 2 },
   mainTag: { position: "absolute", left: 4, top: 4, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill },
-  mainText: { color: "#FFFFFF", fontSize: 11, fontWeight: "700" },
-  busy: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "center", justifyContent: "center" },
+  mainText: { color: palette.light.onSolid, fontSize: 11, fontWeight: "700" },
+  busy: { ...StyleSheet.absoluteFillObject, backgroundColor: palette.light.overlay, alignItems: "center", justifyContent: "center" },
   salesCard: { marginHorizontal: spacing.lg, padding: spacing.md, gap: spacing.sm },
   salesHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   dot: { width: 10, height: 10, borderRadius: 5 },

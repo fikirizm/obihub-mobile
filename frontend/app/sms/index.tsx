@@ -255,7 +255,7 @@ function ConnectionSection({ token, view, onView, draft, patch, saveBar }: { tok
                     accessibilityLabel={s.name}
                     style={[styles.sender, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, !s.usable && { opacity: 0.55 }]}
                   >
-                    <View style={[styles.radio, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>{on ? <CheckIcon size={12} color="#fff" /> : null}</View>
+                    <View style={[styles.radio, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>{on ? <CheckIcon size={12} color={colors.onPrimary} /> : null}</View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{s.name}</Text>
                       <Text style={[type.caption, { color: colors.textTertiary }]}>{s.typeLabel}</Text>

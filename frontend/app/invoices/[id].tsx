@@ -181,7 +181,7 @@ export default function InvoiceDetail() {
           <Button
             testID="download-pdf"
             label="PDF"
-            icon={<DownloadIcon size={18} color="#FFFFFF" />}
+            icon={<DownloadIcon size={18} color={colors.onPrimary} />}
             busy={pdfBusy}
             onPress={handleDownload}
             style={{ flex: 1 }}
