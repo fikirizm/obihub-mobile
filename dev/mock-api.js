@@ -421,6 +421,7 @@ http
     const path = url.pathname.replace(/^\/api/, "");
     if (req.method === "OPTIONS") return send(res, 204, {});
     // Canlıyla aynı: HepsiJet entegrasyon kaydı değil, ayar (user_settings.hepsijet). /__mode?hj=0 → kurulu değil; hj=err → 500.
+    if (path === "/referrals/config") return send(res, 200, { allowed_plans: ["x"], default_plan: "x" });
     // T-0086 kare mock'ları (yayın 31)
     const pendingInc = { count: 5, vat: "2385.07", vat_unknown_count: 1, currencies: [{ currency: "TRY", vat: "2385.07" }] };
     if (path === "/finance/dashboard-counters") return send(res, 200, { recurring: { active: 2, due_today: 0, due_week: 1, failing: 0 }, unsent: { count: 1, window_days: 90 }, incoming_pending: pendingInc });

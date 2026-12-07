@@ -6,10 +6,10 @@ Paste into App Store Connect > App Review Information > Notes. Attach the screen
 
 **1. Screen recording**
 Attached: recorded on a physical iPhone running the latest iOS. It starts with launching the app and shows: login with the demo account, dashboard, orders and order detail (shipping label, invoice), finance, products/stock, warehouses, the AI help assistant ("Obi'ye Sor"), and the account deletion flow (Menu > Settings > "Hesabı ve firmayı sil" → password → confirmation → pending request → cancel).
-There is no account registration in the app (accounts are created on our website, obihub.app). There is no user-generated content shared with other users, and no paid content or purchases in the app.
+There is no account registration in the app; users sign in with an existing business account. There is no user-generated content shared with other users, and no paid content or purchases in the app.
 
 **2. Purpose and audience**
-ObiHub is a business management app for small and medium e-commerce sellers in Türkiye. It brings orders from marketplaces (Trendyol, Hepsiburada, N11, Idefix, Pazarama, Amazon) and the seller's own web store into one place, and handles shipping labels, invoicing/e-invoicing, stock and warehouses, and basic accounting (cash, bank, receivables). Problem solved: sellers otherwise work in many separate marketplace and accounting panels; ObiHub lets them process orders and see their finances from one app. The app is the mobile companion of the ObiHub web platform and is available to any business that signs up — it is not limited to a specific organization.
+ObiHub is a business management app for small and medium e-commerce sellers in Türkiye. It brings orders from marketplaces (Trendyol, Hepsiburada, N11, Idefix, Pazarama, Amazon) and the seller's own web store into one place, and handles shipping labels, invoicing/e-invoicing, stock and warehouses, and basic accounting (cash, bank, receivables). Problem solved: sellers otherwise work in many separate marketplace and accounting panels; ObiHub lets them process orders and see their finances from one app. The app is the mobile companion of the ObiHub web platform and is used by many independent businesses — it is not limited to a specific organization.
 
 **3. How to access**
 Demo account (pre-filled sample company, no real customer data):

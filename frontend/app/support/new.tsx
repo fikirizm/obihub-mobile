@@ -10,7 +10,7 @@ import { Chip } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 
-const TOPICS = ["Siparişler", "Entegrasyon", "Fatura", "Kargo", "Abonelik", "Diğer"];
+const TOPICS = ["Siparişler", "Entegrasyon", "Fatura", "Kargo", "Diğer"];
 const MIN_MESSAGE = 8;
 
 export default function NewTicketScreen() {

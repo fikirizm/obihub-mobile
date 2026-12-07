@@ -20,14 +20,10 @@ const err = (status, code, message, retryAfter) => ({ status, code, message, ret
 t("yanlış e-posta / şifre: tek ortak metin (hesap keşfi yok)", () => {
   assert.equal(m.loginErrorText(err(401, "INVALID_CREDENTIALS", "E-posta veya şifre hatalı")).text, "E-posta veya şifre hatalı.");
 });
-t("pasif hesap", () => {
-  assert.match(m.loginErrorText(err(401, "ACCOUNT_INACTIVE", "x")).text, /aktif değil/);
-});
-t("abonelik duraklatılmış / süresi dolmuş: web'den yenileme yönlendirmesi", () => {
-  const a = m.loginErrorText(err(403, "ACCOUNT_SUSPENDED", "Abonelik erişimi duraklatıldı."));
-  assert.match(a.text, /duraklatıldı/); assert.equal(a.subscription, true);
-  const b = m.loginErrorText(err(403, "SUBSCRIPTION_EXPIRED", "Aboneliğinizin süresi doldu."));
-  assert.match(b.text, /süresi doldu/); assert.match(b.text, /web panelinden/); assert.equal(b.subscription, true);
+const INACTIVE = "Hesabınız şu an etkin değil. Firma yöneticinize başvurun.";
+t("pasif, duraklatılmış ya da süresi dolmuş hesap: tek nötr metin, yönlendirme yok (App Store 3.1.1)", () => {
+  for (const [status, code] of [[401, "ACCOUNT_INACTIVE"], [403, "ACCOUNT_SUSPENDED"], [403, "SUBSCRIPTION_EXPIRED"], [403, undefined]])
+    assert.equal(m.loginErrorText(err(status, code, "Aboneliğinizin süresi doldu.")).text, INACTIVE);
 });
 t("çok fazla deneme: Retry-After'dan dakika, yoksa 15 dk; şifre sıfırlama önerisi", () => {
   assert.match(m.loginErrorText(err(429, "LOGIN_LOCKED", "x", 125)).text, /3 dakika/);
@@ -36,15 +32,13 @@ t("çok fazla deneme: Retry-After'dan dakika, yoksa 15 dk; şifre sıfırlama ö
   assert.match(m.loginErrorText(err(429, "LOGIN_LOCKED", "x")).text, /Şifremi unuttum/);
   assert.match(m.loginErrorText(err(429, "LOGIN_LOCKED", "x")).text, /destek/);
 });
-t("kodsuz hata: sunucu metni; o da yoksa genel metin; eski 403 davranışı korunur", () => {
+t("kodsuz hata: sunucu metni; o da yoksa genel metin", () => {
   assert.equal(m.loginErrorText(err(500, undefined, "Sunucuda bir hata oluştu.")).text, "Sunucuda bir hata oluştu.");
   assert.equal(m.loginErrorText(err(0, undefined, "")).text, "Giriş başarısız oldu.");
-  assert.equal(m.loginErrorText(err(403, undefined, "Engellendi.")).subscription, true);
 });
 
-t("24 Kas DPP: şifre süresi doldu (403 PASSWORD_EXPIRED) abonelik değil; şifre sıfırlamaya yönlendirir", () => {
+t("24 Kas DPP: şifre süresi doldu (403 PASSWORD_EXPIRED) şifre sıfırlamaya yönlendirir", () => {
   const v = m.loginErrorText({ status: 403, code: "PASSWORD_EXPIRED", message: "Şifrenizin süresi doldu (365 gün)." });
-  assert.equal(v.subscription, false);
   assert.equal(v.reset, true);
   // PM sözleşmesi 25 Kas: sunucunun detail metni gösterilir; yoksa yedek metin.
   assert.equal(v.text, "Şifrenizin süresi doldu (365 gün).");

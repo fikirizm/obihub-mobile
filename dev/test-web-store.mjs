@@ -53,10 +53,10 @@ t("fazla tahsilat (iki ödeme ekranından ödendi) iade kodlarıyla; PayTR test 
   assert.equal(rows[1].tone, "error");
   assert.equal(rows[2].notes.length, 2);
 });
-t("paket kapısı 403/402 (paket-yapisi 28 Kas): sunucu metni; web_action_* gösterilmez; yetki 403'ü ayrı", () => {
+t("paket kapısı 403/402 (paket-yapisi 28 Kas): nötr metin; web_action_* gösterilmez; yetki 403'ü ayrı", () => {
   const e = { status: 403, code: "PLAN_FEATURE_LOCKED", message: "Web mağaza paketinizde yok.", data: { web_action_url: "/panel/hesabim/abonelik", web_action_label: "Paketleri gör" } };
-  assert.deepEqual(m.storeError(e), { text: "Web mağaza paketinizde yok.", reload: false });
-  assert.equal(m.storeError({ status: 402, code: "PLAN_LIMIT_REACHED", message: "" }).text, "Paketinizin sınırına ulaşıldı.");
+  assert.deepEqual(m.storeError(e), { text: "Bu işlem şu an kullanılamıyor.", reload: false });
+  assert.equal(m.storeError({ status: 402, code: "PLAN_LIMIT_REACHED", message: "" }).text, "Bu işlem şu an kullanılamıyor.");
   assert.equal(m.storeError({ status: 403, message: "Forbidden" }).text, "Bu ayarı yalnız firma sahibi değiştirebilir.");
 });
 t("özet metinleri", () => {

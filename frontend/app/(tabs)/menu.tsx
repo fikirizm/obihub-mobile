@@ -293,8 +293,7 @@ export default function MenuScreen() {
           </>
         ) : null}
 
-        {/* PM kararı 25 Kas (web hesap menüsüyle uyum): Ayarlar · Abonelik · Destek Taleplerim · Bildirimler · Çıkış yap.
-            Görünüm ayrı satır değil (tema düğmesi üst çubukta); mobilde ödeme olmadığı için ad "Abonelik". */}
+        {/* Hesap: Ayarlar · Obi · Destek · Bildirimler · Çıkış. Görünüm ayrı satır değil (tema düğmesi üst çubukta). */}
         <SectionTitle title="Hesap" />
         <Card style={styles.block}>
           <ListRow
@@ -304,15 +303,6 @@ export default function MenuScreen() {
             subtitle="Profil ve görünüm"
             chevron
             onPress={() => router.push("/settings")}
-          />
-          <ListRow
-            testID="menu-subscription"
-            divider
-            leading={<IconTile><WalletIcon size={18} color={colors.primary} /></IconTile>}
-            title="Abonelik"
-            subtitle="Paket ve kullanım"
-            chevron
-            onPress={() => router.push("/subscription")}
           />
           {/* Kullanıcı kararı 29 Kas: "Obi'ye Sor" Panel kartı + Menü girişi (sekmeler değişmez); destek modülü kapalıysa gizli. */}
           {supportEnabled ? (

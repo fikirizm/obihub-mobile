@@ -68,8 +68,7 @@ export default function Index() {
         router.push({ pathname: "/verify-code", params: { email: r.verify.email, resendAfter: String(r.verify.resendAfter), message: r.verify.message || "" } });
       }
     } catch (e: any) {
-      // Sunucunun makine okunur kodu (INVALID_CREDENTIALS, ACCOUNT_SUSPENDED, LOGIN_LOCKED…) ile Türkçe metin;
-      // süresi dolan/duraklatılan abonelikte web'den yenileme yönlendirmesi (mobilde satın alma yok).
+      // Sunucunun makine okunur kodu (INVALID_CREDENTIALS, ACCOUNT_SUSPENDED, LOGIN_LOCKED…) ile Türkçe metin.
       const view = loginErrorText(e);
       setError(view.text);
       setErrorReset(view.reset);

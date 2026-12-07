@@ -99,7 +99,8 @@ export function loadedView(res: any) {
 // Yanıt metni düz metindir; yalnız /panel/... yolları ayrılır (web obiApi.linkSegments ile aynı kural).
 const PANEL_PATH = /\/panel(?:\/[A-Za-z0-9_-]+)*(?:\?[A-Za-z0-9_=&%-]+)?/g;
 export function segments(text: unknown): { type: "text" | "link"; value: string }[] {
-  const src = String(text ?? "");
+  // App Store 3.1.1: web hesap/ödeme yolu mobilde gösterilmez.
+  const src = String(text ?? "").replace(/\/panel\/(hesabim\/)?abonelik[A-Za-z0-9_\/-]*/g, "");
   const out: { type: "text" | "link"; value: string }[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
@@ -119,7 +120,6 @@ const ROUTES: [RegExp, string, string][] = [
   [/^\/panel\/urunler(\/|$|\?)/, "/products", "Ürünler"],
   [/^\/panel\/entegrasyonlar(\/|$|\?)/, "/(tabs)/integrations", "Mağaza"],
   [/^\/panel\/hesabim\/destek-taleplerim/, "/support", "Destek Taleplerim"],
-  [/^\/panel\/(abonelik|hesabim\/abonelik)/, "/subscription", "Abonelik"],
   [/^\/panel\/stok\/transferler/, "/stock-transfers", "Depo transferleri"],
   [/^\/panel\/stok\/gecmis/, "/stock-history", "Stok geçmişi"],
   [/^\/panel\/gelen-faturalar/, "/incoming", "Gelen faturalar"],

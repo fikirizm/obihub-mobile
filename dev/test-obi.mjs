@@ -127,4 +127,8 @@ t("T-0072/T-0086: Obi kayıt bağlantıları mobil ekrana çevrilir, yardım mak
   assert.deepEqual(m.recordLinks({ articles: [{ kind: "record", title: "x", route: "/panel/ayarlar" }] }), []);
   assert.equal(m.mobileRoute("/panel/finans"), "/(tabs)/finance");
 });
+t("T-0092: web abonelik yolu Obi yanıtında gösterilmez", () => {
+  assert.deepEqual(m.segments("Bakın: /panel/hesabim/abonelik ve /panel/urunler"), [{ type: "text", value: "Bakın:  ve " }, { type: "link", value: "/panel/urunler" }]);
+  assert.equal(m.mobileRoute("/panel/abonelik"), null);
+});
 console.log(`\n${n} test geçti`);

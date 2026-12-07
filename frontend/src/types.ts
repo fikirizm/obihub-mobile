@@ -526,10 +526,6 @@ export type TrialStatus = {
   trial_purchase?: { plan_key?: string; billing_cycle?: "monthly" | "yearly"; starts_at?: string; paid_until?: string | null; message?: string | null } | null;
 };
 
-export type UsageSummary = {
-  limits?: Record<string, number>;
-  usage?: Record<string, number>;
-};
 
 // ---------------------------------------------------------------------------
 // Web eşitleme (gider, cari, gelen kutusu) — src/api-gider.ts

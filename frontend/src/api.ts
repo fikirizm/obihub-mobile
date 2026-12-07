@@ -1,4 +1,5 @@
 import { isPasswordReject } from "./account-deletion";
+import { INACTIVE_TEXT, mentionsSubscription, safeServerText, SUBSCRIPTION_LOCK_PREFIX } from "./store-safe";
 import Constants from "expo-constants";
 import { boxRows, inboxListPath, incomingSources, pdfPath } from "./incoming-source";
 // Premium ObiHub API client targeting api.obihub.app/api by default.
@@ -32,7 +33,6 @@ export const API_BASE_URL =
 type ApiError = { message: string; status: number; code?: string; reason?: string; retryAfter?: number; data?: any; jobId?: string };
 
 // Backend bu önekle başlayan 403 yanıtını abonelik kilidi için döndürür.
-const SUBSCRIPTION_LOCK_PREFIX = "Abonelik erişimi pasif.";
 
 type SessionHandlers = {
   onUnauthorized?: () => void;
@@ -51,7 +51,7 @@ export function setSessionHandlers(handlers: SessionHandlers) {
 
 const STATUS_MESSAGES: Record<number, string> = {
   401: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.",
-  402: "Paketinizin sınırına ulaşıldı.",
+  402: "Bu işlem şu an kullanılamıyor.",
   403: "Bu işlem için yetkiniz bulunmuyor.",
   404: "İstenen kayıt bulunamadı.",
   429: "Çok fazla istek gönderildi. Lütfen biraz bekleyin.",
@@ -104,6 +104,8 @@ export async function request<T>(path: string, options: RequestInit = {}, token?
     // Kapalı kodlu hatalar ({code, detail} ya da detail: {code, message}) için kod da taşınır.
     const code = typeof data?.code === "string" ? data.code : typeof detail?.code === "string" ? detail.code : "";
     if (code) err.code = code;
+    // App Store 3.1.1: sunucunun abonelik/paket metni ekrana taşınmaz.
+    err.message = safeServerText(err.message, { status: res.status, code });
     // Ek alanlar (ör. ACCOUNT_BALANCE_NOT_ZERO: balance, currency) için yanıt gövdesi.
     if (data && typeof data === "object") err.data = typeof detail === "object" && detail ? { ...data, ...detail } : data;
     // İçeri Al onay retleri kapalı kodu `reason` alanında taşır ({status: REJECTED, reason, detail}).
@@ -126,7 +128,8 @@ export async function request<T>(path: string, options: RequestInit = {}, token?
         sessionHandlers.onUnauthorized?.();
       } else if (res.status === 403 && serverMessage.startsWith(SUBSCRIPTION_LOCK_PREFIX)) {
         err.code = "SUBSCRIPTION_LOCKED";
-        sessionHandlers.onSubscriptionLocked?.(serverMessage);
+        err.message = INACTIVE_TEXT;
+        sessionHandlers.onSubscriptionLocked?.(INACTIVE_TEXT);
       }
     }
     throw err;
@@ -630,7 +633,7 @@ export async function getSalesChart(token: string, days: number) {
 
 export async function getSmartAlerts(token: string) {
   const data = await request<SmartAlert[]>("/dashboard/smart-alerts?stale_scope=unshipped", { method: "GET" }, token); // 30 Kas: stale_unshipped = açık + kargolanmamış + 3 gün
-  return Array.isArray(data) ? data : [];
+  return Array.isArray(data) ? data.filter((a) => !mentionsSubscription(JSON.stringify(a))) : []; // App Store 3.1.1
 }
 
 // Sunucu arama metnini düzenli ifade olarak kullanır; özel karakterler kaçırılır.
@@ -805,7 +808,6 @@ import type {
   SupportMessage,
   SupportTicket,
   TrialStatus,
-  UsageSummary,
 } from "./types";
 
 type Paged<T> = { items: T[]; total: number; hasMore: boolean };
@@ -1111,13 +1113,9 @@ export async function getIncomingInvoicePdf(token: string, source: string, id: s
 }
 
 // ---------------------------------------------------------------------------
-// Destek ve abonelik (Faz 5)
+// Destek (Faz 5)
 // ---------------------------------------------------------------------------
 
-// Paket kataloğu (salt okuma; src/plans-ui). Herkese açık uç; fiyat alanları mobilde kullanılmaz (App Store).
-export async function getPublicPlans(token: string) {
-  return request<any>("/public/plans", { method: "GET" }, token);
-}
 
 export async function getSupportTickets(token: string, page = 1) {
   const perPage = 30;
@@ -1145,9 +1143,6 @@ export async function getTrialStatus(token: string) {
   return request<TrialStatus>("/billing/trial-status", { method: "GET" }, token);
 }
 
-export async function getUsageSummary(token: string) {
-  return request<UsageSummary>("/usage/summary", { method: "GET" }, token);
-}
 
 
 // F2 — web DashboardPage: GET /dashboard/recent-orders?limit (sunucu kayıt tarihine göre sıralar; düz Order dizisi).

@@ -3,13 +3,14 @@ import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, usePathname } from "expo-router";
 import { useAuth } from "../auth/AuthProvider";
+import { INACTIVE_TEXT } from "../store-safe";
 import { useTheme } from "../theme/ThemeProvider";
 import { fontWeight, radius, spacing } from "../theme/tokens";
 import { ClockIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
 import { Button } from "../ui/Button";
 
-// Aboneliği kilitli hesapta her veri çağrısı 403 döner. Boş ekranlar yerine nedenini gösterir.
+// Etkin olmayan hesapta her veri çağrısı 403 döner. Boş ekranlar yerine nötr bir açıklama gösterir.
 // Uygulama içinde satın alma sunulmaz; dışarı yönlendiren cümle de yok (App Store 3.1.1/3.1.3, PM 28 Kas).
 export function SubscriptionLockOverlay() {
   const { token, subscriptionLock, retrySubscription, logout } = useAuth();
@@ -19,10 +20,8 @@ export function SubscriptionLockOverlay() {
   const pathname = usePathname() || "";
 
   if (!token || !subscriptionLock) return null;
-  // Web gibi: kilitte abonelik ve destek ekranları açık kalır (sunucu da bu uçlara izin verir).
-  if (/^\/(subscription|support)(\/|$)/.test(pathname)) return null;
-  // Backend mesajı "Abonelik erişimi pasif." ile başlar; başlık bunu zaten söylüyor.
-  const message = subscriptionLock.replace(/^Abonelik erişimi pasif\.\s*/, "") || subscriptionLock;
+  // Kilitte destek ekranları açık kalır (sunucu da bu uçlara izin verir).
+  if (/^\/support(\/|$)/.test(pathname)) return null;
 
   const retry = async () => {
     setBusy(true);
@@ -48,27 +47,13 @@ export function SubscriptionLockOverlay() {
           <ClockIcon size={26} color={colors.warning} />
         </View>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-          Abonelik erişimi kapalı
+          {INACTIVE_TEXT}
         </Text>
-        <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
 
         <Button testID="subscription-lock-retry" label="Tekrar dene" onPress={retry} busy={busy} style={{ alignSelf: "stretch" }} />
-        <View style={styles.linkRow}>
-          <PressableScale
-            testID="subscription-lock-status"
-            onPress={() => router.push("/subscription")}
-            style={[styles.secondaryBtn, styles.linkBtn, { borderColor: colors.border }]}
-          >
-            <Text style={[styles.secondaryBtnText, { color: colors.textPrimary }]}>Abonelik</Text>
-          </PressableScale>
-          <PressableScale
-            testID="subscription-lock-support"
-            onPress={() => router.push("/support")}
-            style={[styles.secondaryBtn, styles.linkBtn, { borderColor: colors.border }]}
-          >
-            <Text style={[styles.secondaryBtnText, { color: colors.textPrimary }]}>Destek</Text>
-          </PressableScale>
-        </View>
+        <PressableScale testID="subscription-lock-support" onPress={() => router.push("/support")} style={[styles.secondaryBtn, { borderColor: colors.border }]}>
+          <Text style={[styles.secondaryBtnText, { color: colors.textPrimary }]}>Destek</Text>
+        </PressableScale>
         <PressableScale
           testID="subscription-lock-logout"
           onPress={() => logout()}
@@ -83,8 +68,6 @@ export function SubscriptionLockOverlay() {
 
 const styles = StyleSheet.create({
   wrap: { alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.lg },
-  linkRow: { flexDirection: "row", gap: spacing.sm, alignSelf: "stretch" },
-  linkBtn: { flex: 1 },
   card: {
     width: "100%",
     maxWidth: 420,
@@ -100,9 +83,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: spacing.md,
   },
-  title: { fontSize: 20, fontWeight: fontWeight.bold, letterSpacing: -0.4, textAlign: "center" },
-  message: { fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: spacing.xs },
-  hint: { fontSize: 13, lineHeight: 18, textAlign: "center", marginTop: spacing.sm },
+  title: { fontSize: 20, fontWeight: fontWeight.bold, letterSpacing: -0.4, textAlign: "center", marginBottom: spacing.lg },
   secondaryBtn: {
     alignSelf: "stretch",
     height: 50,

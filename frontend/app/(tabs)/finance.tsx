@@ -257,7 +257,7 @@ export default function FinanceScreen() {
               divider
               leading={<IconTile><ReceiptIcon size={18} color={colors.info} /></IconTile>}
               title="Tekrarlayan belgeler"
-              subtitle="Abonelik faturaları, kira, banka giderleri"
+              subtitle="Kira, banka ve diğer giderler"
               chevron
               onPress={() => router.push("/recurring" as any)}
             />

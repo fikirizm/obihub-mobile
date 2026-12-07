@@ -5,7 +5,7 @@ export type ReferralConfig = { allowedPlans: string[]; defaultPlan: string };
 
 export type ReferralInviteResult = { success: boolean; message?: string; invite_url?: string };
 
-// Davet için kullanılabilen abonelik planları ve kullanıcının varsayılan planı.
+// Sunucunun davet ayarı; varsayılan tür ekranda gösterilmeden isteğe eklenir.
 export async function getReferralConfig(token: string): Promise<ReferralConfig> {
   const d = await request<any>("/referrals/config", { method: "GET" }, token);
   const allowedPlans: string[] = Array.isArray(d?.allowed_plans) ? d.allowed_plans.map((p: unknown) => String(p)).filter(Boolean) : [];

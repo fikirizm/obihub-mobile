@@ -7,20 +7,17 @@ import { CheckIcon, ClockIcon, LinkIcon, MailIcon, SparkleIcon } from "../src/co
 import { useTheme } from "../src/theme/ThemeProvider";
 import { radius, spacing, type } from "../src/theme/tokens";
 import { Button } from "../src/ui/Button";
-import { Chip, SegmentedControl } from "../src/ui/Chip";
+import { SegmentedControl } from "../src/ui/Chip";
 import { useFeedback } from "../src/ui/Feedback";
 import { StackHeader } from "../src/ui/Header";
 import { HeroCard, ON_HERO } from "../src/ui/HeroCard";
 import { Card, IconTile, ListRow, SectionTitle } from "../src/ui/ListRow";
 
-const PLAN_LABELS: Record<string, string> = { trial: "Trial", starter: "Starter", growth: "Growth", enterprise: "Enterprise" };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Mode = "link" | "email";
 // Sunucuda davet listesi ucu yok; yalnızca bu ekranda oluşturulan davetler gösterilir.
 type SentInvite = { id: string; title: string; detail: string; delivered: boolean };
-
-const planLabel = (p: string) => PLAN_LABELS[p] || p.charAt(0).toLocaleUpperCase("tr-TR") + p.slice(1);
 
 export default function InviteScreen() {
   const { token } = useAuth();
@@ -29,7 +26,6 @@ export default function InviteScreen() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [plans, setPlans] = useState<string[]>([]);
   const [plan, setPlan] = useState("");
   const [mode, setMode] = useState<Mode>("link");
   const [link, setLink] = useState("");
@@ -46,8 +42,8 @@ export default function InviteScreen() {
     setLoading(true);
     try {
       const cfg = await getReferralConfig(token);
-      setPlans(cfg.allowedPlans);
-      setPlan((prev) => (prev && cfg.allowedPlans.includes(prev) ? prev : cfg.defaultPlan));
+      // Sunucu davet için bir tür ister; varsayılan kullanılır, ekranda gösterilmez (App Store 3.1.1).
+      setPlan(cfg.defaultPlan);
       setError(null);
     } catch (e: any) {
       setError(e?.message || "Davet ayarları yüklenemedi.");
@@ -60,17 +56,9 @@ export default function InviteScreen() {
     load();
   }, [load]);
 
-  const choosePlan = (p: string) => {
-    // İstek sürerken plan değişirse dönen bağlantı yanlış plan adıyla gösterilirdi.
-    if (p === plan || busy || inFlight.current) return;
-    setPlan(p);
-    // Bağlantı plana özeldir; plan değişince eski bağlantı gösterilmez.
-    setLink("");
-  };
-
   const share = async (url: string) => {
     try {
-      await Share.share({ message: `ObiHub'ı denemeniz için davet bağlantım: ${url}` });
+      await Share.share({ message: `ObiHub davet bağlantım: ${url}` });
     } catch {
       toast("Paylaşım açılamadı. Bağlantıya basılı tutarak kopyalayabilirsiniz.", "error");
     }
@@ -84,7 +72,7 @@ export default function InviteScreen() {
       const url = await createReferralLink(token, plan);
       if (!url) throw new Error("Sunucu bağlantı döndürmedi.");
       setLink(url);
-      setSent((prev) => [{ id: url, title: "Davet bağlantısı", detail: `${planLabel(plan)} · paylaşıma hazır`, delivered: true }, ...prev]);
+      setSent((prev) => [{ id: url, title: "Davet bağlantısı", detail: "Paylaşıma hazır", delivered: true }, ...prev]);
       toast("Davet bağlantısı oluşturuldu.", "success");
     } catch (e: any) {
       toast(e?.message || "Bağlantı oluşturulamadı.", "error");
@@ -109,7 +97,7 @@ export default function InviteScreen() {
         {
           id: `${cleanEmail}-${Date.now()}`,
           title: cleanName,
-          detail: `${cleanEmail} · ${planLabel(plan)}`,
+          detail: cleanEmail,
           delivered: r.success,
         },
         ...prev,
@@ -140,7 +128,7 @@ export default function InviteScreen() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="invite-screen">
-      <StackHeader title="Davet et, kazan" />
+      <StackHeader title="Davet et" />
       {loading ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />
       ) : error ? (
@@ -151,11 +139,11 @@ export default function InviteScreen() {
           actionLabel="Tekrar deneyin"
           onAction={load}
         />
-      ) : plans.length === 0 ? (
+      ) : !plan ? (
         <EmptyState
           icon={<SparkleIcon size={30} color={colors.primary} />}
           title="Davet şu an kapalı"
-          description="Davet için etkin bir abonelik planı bulunmuyor."
+          description="Bu işlem şu an kullanılamıyor."
         />
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -166,10 +154,10 @@ export default function InviteScreen() {
               </View>
               <Text style={[type.title, { color: ON_HERO.text, marginTop: spacing.md }]}>Arkadaşınızı davet edin</Text>
               <Text style={[type.body, { color: ON_HERO.soft, marginTop: spacing.xxs }]}>
-                Davet ettiğiniz işletme ilk ödemesini yaptığında 3 ay kazanırsınız.
+                Tanıdığınız bir işletmeyi ObiHub'a davet edin.
               </Text>
               <View style={styles.heroSteps}>
-                {["Planı seçin", "Bağlantıyı paylaşın", "3 ay kazanın"].map((s, i) => (
+                {["Bağlantıyı oluşturun", "Paylaşın"].map((s, i) => (
                   <View key={s} style={styles.heroStep}>
                     <View style={styles.heroStepNo}>
                       <Text style={[type.caption, { color: ON_HERO.text, fontWeight: "700" }]}>{i + 1}</Text>
@@ -179,14 +167,6 @@ export default function InviteScreen() {
                 ))}
               </View>
             </HeroCard>
-
-            <SectionTitle title="Abonelik planı" />
-            <View style={styles.plans}>
-              {plans.map((p) => (
-                <Chip key={p} testID={`invite-plan-${p}`} label={planLabel(p)} selected={plan === p} onPress={() => choosePlan(p)} />
-              ))}
-            </View>
-            <Text style={[type.caption, styles.hint, { color: colors.textTertiary }]}>Davet bu plan için oluşturulur.</Text>
 
             <SectionTitle title="Davet yöntemi" />
             <SegmentedControl<Mode>
@@ -204,7 +184,7 @@ export default function InviteScreen() {
                   <View style={[styles.linkCard, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]} testID="invite-link-card">
                     <View style={styles.linkHead}>
                       <CheckIcon size={16} color={colors.primary} />
-                      <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Bağlantı hazır · {planLabel(plan)}</Text>
+                      <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Bağlantı hazır</Text>
                     </View>
                     <Text
                       testID="invite-link"
@@ -232,7 +212,6 @@ export default function InviteScreen() {
                       label="Davet bağlantısı oluştur"
                       icon={<LinkIcon size={18} color={ON_HERO.text} />}
                       busy={busy}
-                      disabled={!plan}
                       onPress={generate}
                       style={{ marginTop: spacing.md }}
                     />
@@ -332,7 +311,6 @@ const styles = StyleSheet.create({
   body: { paddingBottom: spacing.huge },
   block: { marginHorizontal: spacing.lg },
   section: { marginHorizontal: spacing.lg, marginTop: spacing.md },
-  plans: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginHorizontal: spacing.lg },
   hint: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
   label: { marginTop: spacing.md },
   input: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 48, fontSize: 15, marginTop: spacing.xs },
