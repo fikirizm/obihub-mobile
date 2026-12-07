@@ -103,7 +103,6 @@ export default function JobsScreen() {
                 <SummaryHero
                   style={{ marginHorizontal: 0 }}
                   testID="jobs-summary"
-                  tone={failedCount > 0 ? "violet" : "emerald"}
                   label="Son senkron işleri"
                   value={String(jobs.length)}
                   facts={[

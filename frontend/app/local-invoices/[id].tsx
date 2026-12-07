@@ -544,7 +544,6 @@ export default function LocalInvoiceDetailScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
       >
         <DetailHero
-          tone="emerald"
           style={styles.hero}
           leading={
             <View style={styles.avatar}>

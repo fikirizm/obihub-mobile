@@ -155,7 +155,7 @@ export default function CashScreen() {
           {counts.archived > 0 || status === "archived" ? tabs : null}
           {status === "active" && totals.length > 0 ? (
             <SafeAnimatedView entering={FadeInDown.duration(380)}>
-              <HeroCard tone="emerald">
+              <HeroCard>
                 <View
                   accessible
                   accessibilityLabel={`Net bakiye: ${totals.map((x) => formatMoney(x.amount, x.currency)).join(", ")}`}

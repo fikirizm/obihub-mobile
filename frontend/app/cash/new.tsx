@@ -130,7 +130,7 @@ export default function NewCashAccountScreen() {
       <StackHeader title="Yeni hesap" subtitle="Kasa, banka, kart" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <HeroCard tone="emerald">
+          <HeroCard>
             <Text style={styles.heroLabel}>{typeLabel} · {currency}</Text>
             <Text style={styles.heroName} numberOfLines={1}>
               {name.trim() || "Yeni hesap"}

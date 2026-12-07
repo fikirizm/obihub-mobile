@@ -96,7 +96,7 @@ export default function PosReceiptsScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load(1))} tintColor={colors.primary} />}
         >
           {rows && summary && (summary.count > 0 || summary.excludedCount > 0) ? (
-            <HeroCard tone="blue" style={{ marginHorizontal: spacing.lg, marginBottom: spacing.xs }}>
+            <HeroCard style={{ marginHorizontal: spacing.lg, marginBottom: spacing.xs }}>
               <View testID="pos-receipts-summary">
                 <Text style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>{q.trim() ? "Aramadaki satışlar" : "Toplam satış"}</Text>
                 <Text style={[tabular, styles.heroValue]} numberOfLines={1} adjustsFontSizeToFit>{formatTry(summary.total)}</Text>

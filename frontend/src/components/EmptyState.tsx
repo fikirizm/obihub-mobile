@@ -13,69 +13,38 @@ type EmptyStateProps = {
   onAction?: () => void;
 };
 
-// Boş liste ve "kayıt yok" durumları: yumuşak renkli simge, tek net cümle, isteğe bağlı eylem.
+// Boş liste ve "kayıt yok" durumları: turkuaz zeminli daire simge, tek net cümle, isteğe bağlı tek sonraki adım.
 export function EmptyState({ icon, title, description, actionLabel, onAction }: EmptyStateProps) {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   return (
     <SafeAnimatedView entering={FadeInDown.duration(380)} style={styles.wrap}>
-      <View style={[styles.halo, { borderColor: colors.primarySoft }]}>
-        <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>{icon}</View>
-      </View>
+      <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>{icon}</View>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
         {title}
       </Text>
       <Text style={[styles.desc, { color: colors.textSecondary }]}>{description}</Text>
       {actionLabel && onAction ? (
-        // Gölge dış sarmalayıcıda; düğmenin kendisi kırpma yapmaz.
-        <View style={[styles.actionShadow, shadows.primary]}>
-          <PressableScale
-            onPress={onAction}
-            accessibilityRole="button"
-            accessibilityLabel={actionLabel}
-            style={[styles.actionBtn, { backgroundColor: colors.primary }]}
-          >
-            <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-              {actionLabel}
-            </Text>
-          </PressableScale>
-        </View>
+        <PressableScale
+          onPress={onAction}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          style={[styles.actionBtn, { backgroundColor: colors.primarySoft }]}
+        >
+          <Text style={[type.bodyStrong, { color: colors.primaryStrong }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            {actionLabel}
+          </Text>
+        </PressableScale>
       ) : null}
     </SafeAnimatedView>
   );
 }
 
-const ICON = 80;
-const HALO = ICON + 20;
+const ICON = 76;
 
 const styles = StyleSheet.create({
   wrap: { alignItems: "center", paddingVertical: spacing.xxxl, paddingHorizontal: spacing.xxl },
-  halo: {
-    width: HALO,
-    height: HALO,
-    borderRadius: HALO / 2,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.md,
-  },
-  iconWrap: {
-    width: ICON,
-    height: ICON,
-    borderRadius: ICON / 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  title: { ...type.headline, marginBottom: spacing.xs, textAlign: "center" },
-  desc: { ...type.callout, textAlign: "center", maxWidth: 300 },
-  actionShadow: { marginTop: spacing.lg, borderRadius: radius.md, maxWidth: "100%" },
-  actionBtn: {
-    height: 48,
-    minWidth: 180,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  // colors.primary zemin üzerinde beyaz metin (tasarım sistemi istisnası).
-  actionText: { ...type.bodyStrong, color: "#FFFFFF" },
+  iconWrap: { width: ICON, height: ICON, borderRadius: ICON / 2, alignItems: "center", justifyContent: "center", marginBottom: spacing.lg },
+  title: { ...type.title, marginBottom: spacing.xs, textAlign: "center" },
+  desc: { ...type.body, textAlign: "center", maxWidth: 300 },
+  actionBtn: { marginTop: spacing.xl, height: 44, paddingHorizontal: spacing.lg, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", maxWidth: "100%" },
 });

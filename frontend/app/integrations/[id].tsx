@@ -357,7 +357,6 @@ export default function IntegrationOrders() {
   const listHeader = (
     <View>
       <DetailHero
-        tone="blue"
         leading={
           <View style={styles.logoTile}>
             <PlatformLogo provider={provider} size="md" />

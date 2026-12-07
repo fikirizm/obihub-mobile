@@ -62,7 +62,7 @@ export function CurrencyChips({ list, value, onChange }: { list: { currency: str
 
 export function FigureHero({ title, value, hint, cells, testID }: { title: string; value: string; hint?: string; cells: { label: string; value: string }[]; testID?: string }) {
   return (
-    <HeroCard tone="blue" style={{ marginHorizontal: 0 }}>
+    <HeroCard style={{ marginHorizontal: 0 }}>
       <View testID={testID}>
         <Text style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>{title}</Text>
         <Text style={[tabular, styles.heroValue]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>

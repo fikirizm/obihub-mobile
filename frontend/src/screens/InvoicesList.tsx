@@ -201,7 +201,6 @@ export function InvoicesList({ source = "parasut" }: { source?: "parasut" | "biz
       <SafeAnimatedView entering={FadeInDown.duration(380)}>
         <SummaryHero
           testID="invoices-summary"
-          tone="emerald"
           label="Ay toplamı"
           value={formatTry(monthTotals.total)}
           amount={monthTotals.total}

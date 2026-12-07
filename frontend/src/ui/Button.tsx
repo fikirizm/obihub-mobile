@@ -5,9 +5,7 @@ import { radius, spacing, type } from "../theme/tokens";
 import { haptic } from "../haptics";
 import { PressableScale } from "../components/KPICard";
 
-// Beyaz yazıyla her iki temada yeterli kontrast veren kırmızı.
-export const DESTRUCTIVE_BG = "#DC2626";
-
+// Hiyerarşi: birincil (dolu turkuaz, ekranda bir) · ikincil (nötr zemin, turkuaz yazı) · metin · yıkıcı.
 type Variant = "primary" | "secondary" | "ghost" | "destructive";
 
 export function Button({
@@ -33,8 +31,8 @@ export function Button({
 }) {
   const { colors } = useTheme();
   const bg =
-    variant === "primary" ? colors.primary : variant === "destructive" ? DESTRUCTIVE_BG : variant === "secondary" ? colors.surface : "transparent";
-  const fg = variant === "destructive" ? "#FFFFFF" : variant === "primary" ? colors.onPrimary : variant === "ghost" ? colors.primary : colors.textPrimary;
+    variant === "primary" ? colors.primary : variant === "destructive" ? colors.destructive : variant === "secondary" ? colors.fill : "transparent";
+  const fg = variant === "destructive" ? colors.onSolid : variant === "primary" ? colors.onPrimary : colors.primary;
   return (
     <PressableScale
       testID={testID}
@@ -56,7 +54,6 @@ export function Button({
         styles.base,
         // Büyük yazı (Dinamik Yazı) metni kesmesin: yükseklik alt sınırdır, metin büyüdükçe düğme uzar.
         { backgroundColor: bg, minHeight: size === "sm" ? 40 : 50, paddingVertical: size === "sm" ? 6 : 10 },
-        variant === "secondary" && { borderWidth: 1, borderColor: colors.border },
         style,
       ]}
     >
@@ -66,7 +63,7 @@ export function Button({
         <View style={styles.row}>
           {icon}
           {/* Dar düğmede uzun etiket taşmaz: daralır ve en çok iki satıra ortalı sarılır (düğme uzar). */}
-          <Text style={[size === "sm" ? type.callout : type.bodyStrong, { color: fg, fontWeight: "600", flexShrink: 1, textAlign: "center" }]} numberOfLines={2}>
+          <Text style={[size === "sm" ? type.callout : type.headline, { color: fg, fontWeight: "600", flexShrink: 1, textAlign: "center" }]} numberOfLines={2}>
             {label}
           </Text>
         </View>

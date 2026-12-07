@@ -59,6 +59,19 @@ export const SearchIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2 }: Ic
   </Svg>
 );
 
+// Liste satırındaki ayrıntı oku (›).
+export const ChevronRightIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2.2 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="m9 5 7 7-7 7" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+export const ChevronLeftIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2.2 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="m15 5-7 7 7 7" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
 export const ArrowRightIcon = ({ size = 20, color = "#94A3B8", strokeWidth = 2 }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M5 12h14m-5-5 5 5-5 5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />

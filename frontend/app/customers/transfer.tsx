@@ -132,7 +132,6 @@ export default function CustomerTransferScreen() {
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <SummaryHero
             testID="transfer-hero"
-            tone="violet"
             label={editing ? "Virmanı düzenle" : "Virman tutarı"}
             value={formatMoney(amountMinor, currency)}
             facts={[

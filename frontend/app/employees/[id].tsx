@@ -147,7 +147,7 @@ export default function EmployeeDetailScreen() {
           contentContainerStyle={{ paddingBottom: spacing.huge, gap: spacing.xs }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load())} tintColor={colors.primary} />}
         >
-          <HeroCard tone={b?.tone === "error" ? "violet" : b?.tone === "success" ? "emerald" : "blue"}>
+          <HeroCard>
             <Text style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>Bakiye</Text>
             <Text testID="employee-balance" style={[tabular, styles.heroValue]} numberOfLines={2}>{b?.text}</Text>
             <Text style={{ color: ON_HERO.soft, fontSize: 12, marginTop: 4 }}>Çalışan cari ve tedarikçi listelerinde görünmez.</Text>

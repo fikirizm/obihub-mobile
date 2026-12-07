@@ -183,7 +183,6 @@ export default function NewOfferScreen() {
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <SummaryHero
             testID="offer-total"
-            tone="violet"
             label="Tahmini genel toplam"
             value={formatMinor(totals.total, curCode(currency))}
             facts={[

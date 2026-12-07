@@ -155,7 +155,7 @@ export default function IntegrationsScreen() {
           refreshControl={refreshControl}
           ListHeaderComponent={
             <SafeAnimatedView entering={FadeInDown.duration(380)}>
-              <HeroCard tone="blue" style={styles.hero}>
+              <HeroCard style={styles.hero}>
                 <Text style={[type.caption, { color: ON_HERO.soft }]} numberOfLines={1}>
                   Mağazalarınızın özeti
                 </Text>

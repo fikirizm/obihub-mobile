@@ -38,7 +38,7 @@ export function Chip({
         styles.chip,
         {
           backgroundColor: selected ? colors.textPrimary : colors.surface,
-          borderColor: selected ? colors.textPrimary : colors.border,
+          borderColor: selected ? colors.textPrimary : "transparent",
         },
       ]}
     >

@@ -125,7 +125,7 @@ export default function NewProductScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {draft.pending ? <DraftBanner at={draft.pending.at} onRestore={restoreDraft} onDiscard={draft.discard} /> : null}
-          <HeroCard tone="blue">
+          <HeroCard>
             <View style={styles.heroRow}>
               <View style={styles.heroIcon}>
                 <PackageIcon size={22} color={ON_HERO.text} />

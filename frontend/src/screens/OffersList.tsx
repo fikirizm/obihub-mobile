@@ -296,7 +296,6 @@ export function OffersList({ readOnly = false }: { readOnly?: boolean } = {}) {
       <SafeAnimatedView entering={FadeInDown.duration(380)}>
         <SummaryHero
           testID="offers-summary"
-          tone="violet"
           label={totals.label}
           value={formatMoney(totals.total, totals.currency)}
           amount={totals.total}

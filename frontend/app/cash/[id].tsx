@@ -256,7 +256,6 @@ export default function CashAccountScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
         >
           <DetailHero
-            tone="emerald"
             leading={
               <View style={styles.heroTile}>
                 <WalletIcon size={22} color={ON_HERO.text} />

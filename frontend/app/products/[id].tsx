@@ -670,7 +670,6 @@ export default function ProductDetailScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setMovementsKey((k) => k + 1); setPushKey((k) => k + 1); reload(true); }} tintColor={colors.primary} />}
       >
         <DetailHero
-          tone="blue"
           testID="product-hero"
           leading={
             <View style={styles.image}>

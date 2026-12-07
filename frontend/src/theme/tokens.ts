@@ -21,7 +21,7 @@ export const palette = {
     successBg: "#F0FDF4",
     warning: "#F59E0B",
     warningBg: "#FEF3C7",
-    error: "#EF4444",
+    error: "#C4372B",
     errorBg: "#FEF2F2",
     info: "#067779",
     infoBg: "#E2F7F7",
@@ -49,6 +49,11 @@ export const palette = {
     accentGlow: "#21C6C7",
     successSolid: "#18783A",
     overlay: "rgba(11, 17, 32, 0.55)",
+    // Gruplu liste ve ikincil düğme zemini (prototip --fill).
+    fill: "rgba(118,118,128,0.12)",
+    // Koyu/renkli dolgu üstündeki beyaz yazı (yıkıcı düğme, rozet, kaydırma eylemi).
+    onSolid: "#FFFFFF",
+    destructive: "#C4372B",
   },
   dark: {
     background: "#000000",
@@ -69,7 +74,7 @@ export const palette = {
     successBg: "#052E1B",
     warning: "#FBBF24",
     warningBg: "#3F2A0A",
-    error: "#F87171",
+    error: "#FF6B5E",
     errorBg: "#3B0F11",
     info: "#21C6C7",
     infoBg: "#0E2B33",
@@ -97,6 +102,9 @@ export const palette = {
     accentGlow: "#21C6C7",
     successSolid: "#18783A",
     overlay: "rgba(0, 0, 0, 0.65)",
+    fill: "rgba(118,118,128,0.24)",
+    onSolid: "#FFFFFF",
+    destructive: "#C4372B",
   },
 };
 
@@ -124,6 +132,20 @@ export const radius = {
   xl: 20,
   xxl: 28,
   pill: 9999,
+  // Prototip köşeleri: gruplu liste 14, imza yüzeyi 22.
+  group: 14,
+  hero: 22,
+};
+
+// İmza yüzeyi her iki temada koyudur; üstündeki renkler temadan bağımsızdır.
+export const onHero = {
+  text: "#FFFFFF",
+  soft: "rgba(255,255,255,0.72)",
+  faint: "rgba(255,255,255,0.14)",
+  live: "#21C6C7",
+  ink: "#0B1424",
+  warn: "#FCD34D",
+  bad: "#FCA5A5",
 };
 
 export const fontSize = {
@@ -214,10 +236,15 @@ export const shadow = {
 export type ThemeMode = "light" | "dark";
 
 // Metin ölçeği. En küçük yazı 12 punto; para tutarları `tabular` ile eş genişlikli rakam kullanır.
+// SVG yazıları web'de yazı ailesi verilmezse tırnaklı (serif) çizilir; cihazda sistem yazı tipi kullanılır.
+export const svgFontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
 export const type = {
   largeTitle: { fontSize: 30, lineHeight: 36, fontWeight: "700" as const, letterSpacing: -0.8 },
   title: { fontSize: 22, lineHeight: 28, fontWeight: "700" as const, letterSpacing: -0.5 },
   headline: { fontSize: 17, lineHeight: 22, fontWeight: "600" as const, letterSpacing: -0.3 },
+  // Gruplu liste satır başlığı (iOS 17 pt).
+  rowTitle: { fontSize: 17, lineHeight: 22, fontWeight: "400" as const, letterSpacing: -0.2 },
   body: { fontSize: 15, lineHeight: 21, fontWeight: "400" as const },
   bodyStrong: { fontSize: 15, lineHeight: 21, fontWeight: "600" as const },
   callout: { fontSize: 14, lineHeight: 19, fontWeight: "500" as const },

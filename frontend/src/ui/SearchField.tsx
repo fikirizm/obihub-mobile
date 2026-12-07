@@ -22,7 +22,7 @@ export function SearchField({
   const { colors } = useTheme();
   const [focus, setFocus] = useState(false);
   return (
-    <View style={[styles.wrap, !inset && { marginHorizontal: 0 }, { backgroundColor: colors.surface, borderColor: focus ? colors.primary : colors.border }]}>
+    <View style={[styles.wrap, !inset && { marginHorizontal: 0 }, { backgroundColor: colors.fill, borderColor: focus ? colors.primary : "transparent" }]}>
       <SearchIcon size={18} color={colors.textTertiary} />
       <TextInput
         testID={testID}

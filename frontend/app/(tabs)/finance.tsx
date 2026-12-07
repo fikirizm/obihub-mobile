@@ -123,7 +123,7 @@ export default function FinanceScreen() {
         ) : null}
         {financeRead && data ? (
           <>
-            <HeroCard tone="emerald" style={{ marginTop: spacing.xs }}>
+            <HeroCard style={{ marginTop: spacing.xs }}>
               <Text style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>Kasa ve banka toplamı</Text>
               <Text
                 testID="finance-cash-balance"

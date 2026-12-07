@@ -185,7 +185,6 @@ export default function CustomerCollectScreen() {
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <SummaryHero
             testID="collect-amount-preview"
-            tone="emerald"
             label="Tahsil edilecek"
             value={formatMinor(amt ?? 0n, currency)}
             facts={[

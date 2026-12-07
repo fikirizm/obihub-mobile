@@ -20,7 +20,6 @@ export type HeroStat = {
 // Detay ekranlarının üstündeki özet kartı: solda görsel/logo, başlık ve alt bilgi; büyük ana değer; altta 2-3 rakam.
 // Koyu gradyan zeminlidir; içindeki metinler ON_HERO renklerini kullanır.
 export function DetailHero({
-  tone = "blue",
   leading,
   eyebrow,
   title,
@@ -37,7 +36,6 @@ export function DetailHero({
   headHint,
   headTestID,
 }: {
-  tone?: "blue" | "emerald" | "violet";
   leading?: React.ReactNode;
   eyebrow?: string;
   title: string;
@@ -85,7 +83,7 @@ export function DetailHero({
   );
   return (
     <SafeAnimatedView entering={FadeInDown.duration(380)}>
-      <HeroCard tone={tone} style={style}>
+      <HeroCard style={style}>
         <View testID={testID}>
           {onHeadPress ? (
             <PressableScale
@@ -115,7 +113,7 @@ export function DetailHero({
         {stats && stats.length > 0 ? (
           <View style={styles.stats}>
             {stats.map((s, i) => {
-              const color = s.tone === "good" ? ON_HERO.live : s.tone === "bad" ? "#FCA5A5" : ON_HERO.text;
+              const color = s.tone === "good" ? ON_HERO.live : s.tone === "bad" ? ON_HERO.bad : ON_HERO.text;
               const cell = (
                 <View style={styles.statInner}>
                   <Text style={styles.statLabel} numberOfLines={1}>

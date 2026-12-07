@@ -9,14 +9,14 @@ import { router } from "expo-router";
 import { FadeInDown } from "react-native-reanimated";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, tabular, type } from "../../src/theme/tokens";
 import { getDashboardStats, getFinanceOverview, getOrdersPage, getRecentOrders, getSalesChart, getSmartAlerts } from "../../src/api";
 import { canAccess, canManage, canSeeReceipts, canSell } from "../../src/auth/permissions";
 import { QuickSaleCard } from "../../src/components/QuickSaleCard";
 import { compactTry } from "../../src/money-format";
 import { formatTry } from "../../src/utils";
 import { AnimatedNumber, Sparkline } from "../../src/components/Charts";
-import { AlertIcon, ArrowRightIcon, BagIcon, ChartIcon, InboxIcon, PackageIcon, TruckIcon, UserIcon, WalletIcon } from "../../src/components/Icons";
+import { AlertIcon, ChartIcon, InboxIcon, PackageIcon, TruckIcon, UserIcon, WalletIcon } from "../../src/components/Icons";
 import { PressableScale } from "../../src/components/KPICard";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { NetworkErrorBanner } from "../../src/components/NetworkErrorBanner";
@@ -137,23 +137,22 @@ export default function DashboardScreen() {
   }, [points, todayRevenue]);
   const todayLabel = new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const stats = data.stats;
-  const { shadows } = useTheme();
 
-  // Rolün erişebildiği kısayollar; her biri kendi rengiyle.
+  // Rolün erişebildiği kısayollar.
   const shortcuts = [
     (canAccess(user, "catalog") || canAccess(user, "inventory")) && {
-      key: "products", title: "Ürünler", desc: "Stok ve fiyat", fg: colors.primary, bg: colors.primarySoft, Icon: PackageIcon, go: () => router.push("/products"),
+      key: "products", title: "Ürünler", desc: "Stok ve fiyat", Icon: PackageIcon, go: () => router.push("/products"),
     },
     canAccess(user, "reports") && {
-      key: "reports", title: "Sipariş Raporu", desc: "Ciro, kanal ve ürün", fg: colors.violet, bg: colors.violetSoft, Icon: ChartIcon, go: () => router.push("/reports"),
+      key: "reports", title: "Sipariş Raporu", desc: "Ciro, kanal ve ürün", Icon: ChartIcon, go: () => router.push("/reports"),
     },
     canAccess(user, "customers") && {
-      key: "customers", title: "Cariler", desc: "Bakiye ve tahsilat", fg: colors.emerald, bg: colors.emeraldSoft, Icon: UserIcon, go: () => router.push("/customers"),
+      key: "customers", title: "Cariler", desc: "Bakiye ve tahsilat", Icon: UserIcon, go: () => router.push("/customers"),
     },
     billing && {
-      key: "cash", title: "Kasa ve banka", desc: "Bakiye ve hareketler", fg: colors.amber, bg: colors.amberSoft, Icon: WalletIcon, go: () => router.push("/cash"),
+      key: "cash", title: "Kasa ve banka", desc: "Bakiye ve hareketler", Icon: WalletIcon, go: () => router.push("/cash"),
     },
-  ].filter(Boolean) as { key: string; title: string; desc: string; fg: string; bg: string; Icon: typeof PackageIcon; go: () => void }[];
+  ].filter(Boolean) as { key: string; title: string; desc: string; Icon: typeof PackageIcon; go: () => void }[];
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="dashboard-screen">
@@ -272,32 +271,27 @@ export default function DashboardScreen() {
           ) : null}
 
           {/* Bekleyen ve kargodaki siparişler */}
-          <SafeAnimatedView entering={FadeInDown.delay(80).duration(420)} style={styles.kpiRow}>
-            {[
-              { ...todoCard(stats), fg: colors.amber, bg: colors.amberSoft, Icon: BagIcon },
-              { key: "shipped", label: "Kargoda", hint: "Teslimat bekleniyor", value: stats.shipped_orders, params: { filter: "shipped", open: "", stale: "" }, fg: colors.info, bg: colors.infoBg, Icon: TruckIcon },
-            ].map((k) => (
-              <PressableScale
-                key={k.key}
-                testID={`todo-${k.key}`}
-                onPress={() => router.push({ pathname: "/(tabs)/orders", params: { ...k.params, t: String(Date.now()) } })}
-                accessibilityRole="button"
-                accessibilityLabel={`${k.label} siparişler, ${k.value}`}
-                style={[styles.kpi, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
-              >
-                <View style={styles.kpiHead}>
-                  <View style={[styles.kpiIcon, { backgroundColor: k.bg }]}>
-                    <k.Icon size={18} color={k.fg} />
-                  </View>
-                  <ArrowRightIcon size={16} color={colors.textTertiary} />
-                </View>
-                <Text style={[styles.kpiValue, tabular, { color: colors.textPrimary }]}>{k.value}</Text>
-                <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{k.label}</Text>
-                <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={1}>
-                  {k.hint}
-                </Text>
-              </PressableScale>
-            ))}
+          <SafeAnimatedView entering={FadeInDown.delay(80).duration(420)}>
+            <SectionTitle title="Siparişler" />
+            <Card style={styles.block}>
+              {[
+                { ...todoCard(stats), Icon: PackageIcon },
+                { key: "shipped", label: "Kargoda", hint: "Teslimat bekleniyor", value: stats.shipped_orders, params: { filter: "shipped", open: "", stale: "" }, Icon: TruckIcon },
+              ].map((k, i) => (
+                <ListRow
+                  key={k.key}
+                  testID={`todo-${k.key}`}
+                  divider={i > 0}
+                  leading={<IconTile><k.Icon size={18} color={colors.primary} /></IconTile>}
+                  title={k.label}
+                  subtitle={k.hint}
+                  trailing={<Text style={[type.rowTitle, tabular, { color: colors.textSecondary }]}>{k.value}</Text>}
+                  chevron
+                  accessibilityLabel={`${k.label} siparişler, ${k.value}`}
+                  onPress={() => router.push({ pathname: "/(tabs)/orders", params: { ...k.params, t: String(Date.now()) } })}
+                />
+              ))}
+            </Card>
           </SafeAnimatedView>
 
           {/* Dikkat isteyenler */}
@@ -343,28 +337,20 @@ export default function DashboardScreen() {
           {shortcuts.length > 0 ? (
             <SafeAnimatedView entering={FadeInDown.delay(200).duration(420)}>
               <SectionTitle title="Hızlı işlemler" />
-              <View style={styles.grid}>
-                {shortcuts.map((sc) => (
-                  <PressableScale
+              <Card style={styles.block}>
+                {shortcuts.map((sc, i) => (
+                  <ListRow
                     key={sc.key}
                     testID={`shortcut-${sc.key}`}
+                    divider={i > 0}
+                    leading={<IconTile><sc.Icon size={18} color={colors.primary} /></IconTile>}
+                    title={sc.title}
+                    subtitle={sc.desc}
+                    chevron
                     onPress={sc.go}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${sc.title}, ${sc.desc}`}
-                    style={[styles.shortcut, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
-                  >
-                    <View style={[styles.shortcutIcon, { backgroundColor: sc.bg }]}>
-                      <sc.Icon size={20} color={sc.fg} />
-                    </View>
-                    <Text style={[type.bodyStrong, { color: colors.textPrimary, marginTop: spacing.sm }]} numberOfLines={1}>
-                      {sc.title}
-                    </Text>
-                    <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={1}>
-                      {sc.desc}
-                    </Text>
-                  </PressableScale>
+                  />
                 ))}
-              </View>
+              </Card>
             </SafeAnimatedView>
           ) : null}
 
@@ -416,14 +402,5 @@ const styles = StyleSheet.create({
   heroCellLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
   heroCellValue: { color: ON_HERO.text, fontSize: 15, fontWeight: "700", marginTop: 2 },
   heroDivider: { width: 1, height: 28, backgroundColor: ON_HERO.faint },
-  kpiRow: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: spacing.md },
-  kpi: { flex: 1, borderRadius: radius.xl, borderWidth: 1, padding: spacing.md },
-  kpiHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  kpiIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  kpiValue: { fontSize: 32, lineHeight: 38, fontWeight: "800", letterSpacing: -0.8, marginTop: spacing.sm },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg },
-  shortcut: { flexBasis: "47%", flexGrow: 1, borderRadius: radius.xl, borderWidth: 1, padding: spacing.md },
-  shortcutIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  empty: { alignItems: "center", gap: spacing.xs, padding: spacing.xl },
   errorWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl },
 });

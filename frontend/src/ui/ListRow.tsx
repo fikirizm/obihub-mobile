@@ -2,18 +2,17 @@ import React from "react";
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
-import { ArrowRightIcon } from "../components/Icons";
+import { ChevronRightIcon } from "../components/Icons";
 import { PressableScale } from "../components/KPICard";
 
-// Kart: ilişkili satırları tek yüzeyde toplar.
+// Gruplu liste kabı: ilişkili satırları tek yüzeyde toplar; kenarlık ve gölge yok.
 export function Card({ children, style, padded }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean }) {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   return (
     <View
       style={[
         styles.card,
-        shadows.sm,
-        { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        { backgroundColor: colors.surface },
         padded && { padding: spacing.md },
         style,
       ]}
@@ -27,7 +26,7 @@ export function SectionTitle({ title, action }: { title: string; action?: React.
   const { colors } = useTheme();
   return (
     <View style={styles.sectionHead}>
-      <Text accessibilityRole="header" style={[type.headline, { color: colors.textPrimary, flex: 1 }]}>
+      <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary, flex: 1 }]}>
         {title}
       </Text>
       {action}
@@ -65,10 +64,12 @@ export function ListRow({
 }) {
   const { colors } = useTheme();
   const content = (
-    <View style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+    <View style={styles.row}>
+      {/* Ayraç metin sütunundan başlar (prototip). */}
+      {divider ? <View pointerEvents="none" style={[styles.divider, { left: leading ? 60 : spacing.md, backgroundColor: colors.border }]} /> : null}
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[type.bodyStrong, { color: destructive ? colors.error : colors.textPrimary }]} numberOfLines={1}>
+        <Text style={[type.rowTitle, { color: destructive ? colors.error : colors.textPrimary }]} numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
@@ -84,7 +85,7 @@ export function ListRow({
         {footer ? <View style={{ marginTop: 6 }}>{footer}</View> : null}
       </View>
       {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
-      {chevron ? <ArrowRightIcon size={16} color={colors.textTertiary} /> : null}
+      {chevron ? <ChevronRightIcon size={14} color={colors.textTertiary} /> : null}
     </View>
   );
   if (!onPress) return content;
@@ -107,7 +108,7 @@ export function IconTile({ children, tint }: { children: React.ReactNode; tint?:
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: 1 },
+  card: { borderRadius: radius.group, overflow: "hidden" },
   sectionHead: {
     flexDirection: "row",
     alignItems: "center",
@@ -116,7 +117,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  divider: { position: "absolute", top: 0, right: 0, height: StyleSheet.hairlineWidth },
   leading: { alignItems: "center", justifyContent: "center" },
   trailing: { alignItems: "flex-end", justifyContent: "center", gap: 4 },
-  tile: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  tile: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
 });

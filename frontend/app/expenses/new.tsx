@@ -388,7 +388,7 @@ export default function ManualExpenseScreen() {
       <StackHeader title={voucher ? "Gider pusulası" : "Yeni gider faturası"} subtitle={voucher ? "Vergi mükellefi olmayan kişiden alım" : "Alış ya da gider belgesi"} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <HeroCard tone="violet">
+          <HeroCard>
             <Text style={styles.heroLabel}>{totals ? "Ödenecek toplam" : "Tahmini tutar (KDV hariç)"}</Text>
             <Text testID="manual-total" style={[styles.heroValue, tabular]} numberOfLines={1} adjustsFontSizeToFit>
               {totals ? formatMoney(totals.payable, "TRY") : formatMoney(displayTotal, f.currency && f.currency !== "TRY" ? f.currency : "TRY")}

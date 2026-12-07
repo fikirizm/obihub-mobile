@@ -361,7 +361,7 @@ export default function PayablePayScreen() {
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
         >
-          <HeroCard tone="violet">
+          <HeroCard>
             <Text style={styles.heroLabel}>Ödenecek tutar</Text>
             <Text
               testID="pay-amount-preview"

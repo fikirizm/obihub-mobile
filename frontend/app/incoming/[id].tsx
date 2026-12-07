@@ -744,7 +744,6 @@ export default function IncomingImportScreen() {
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => load(committed.current || args)} tintColor={colors.primary} />}
       >
         <DetailHero
-          tone="violet"
           leading={
             <View style={styles.heroIcon}>
               <InboxIcon size={20} color={ON_HERO.text} />

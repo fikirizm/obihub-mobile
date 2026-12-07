@@ -187,7 +187,6 @@ export default function OfferDetail() {
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.huge }} showsVerticalScrollIndicator={false}>
         <View style={{ marginTop: spacing.sm }}>
           <DetailHero
-            tone="violet"
             leading={
               <View style={styles.avatar}>
                 {initials ? (

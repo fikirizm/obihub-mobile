@@ -46,7 +46,6 @@ export function SummaryHero({
   label,
   value,
   facts = [],
-  tone = "blue",
   footer,
   style,
   testID,
@@ -59,7 +58,6 @@ export function SummaryHero({
   amount?: number;
   format?: (n: number) => string;
   facts?: SummaryFact[];
-  tone?: "blue" | "emerald" | "violet";
   footer?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -67,7 +65,7 @@ export function SummaryHero({
   const counted = useCountUp(amount);
   const display = amount !== undefined && format && counted !== undefined ? format(counted) : value;
   return (
-    <HeroCard tone={tone} style={style}>
+    <HeroCard style={style}>
       <View testID={testID} accessible accessibilityLabel={[`${label} ${value}`, ...facts.map((f) => `${f.label} ${f.value}`)].join(", ")}>
         <Text style={styles.label}>{label}</Text>
         <Text style={[styles.value, tabular]} numberOfLines={1} adjustsFontSizeToFit>
@@ -81,7 +79,7 @@ export function SummaryHero({
                   {f.label}
                 </Text>
                 <Text
-                  style={[styles.factValue, tabular, f.tone === "good" && { color: ON_HERO.live }, f.tone === "warn" && { color: "#FCD34D" }, f.tone === "bad" && { color: "#FCA5A5" }]}
+                  style={[styles.factValue, tabular, f.tone === "good" && { color: ON_HERO.live }, f.tone === "warn" && { color: ON_HERO.warn }, f.tone === "bad" && { color: ON_HERO.bad }]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >

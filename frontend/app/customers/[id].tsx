@@ -328,7 +328,6 @@ export default function CustomerDetailScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
       >
         <DetailHero
-          tone={balance >= 0 ? "emerald" : "violet"}
           eyebrow="Ekstre"
           title={name}
           leading={

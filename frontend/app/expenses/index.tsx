@@ -177,7 +177,6 @@ export default function ExpensesScreen() {
         <SummaryHero
           key={c.currency}
           testID={`expenses-summary-${c.currency}`}
-          tone="blue"
           label={`Ödenecek borç · ${c.currency === "TRY" ? "TL" : c.currency}`}
           value={formatMoney(c.payable, c.currency)}
           amount={Number(c.payable) || 0}

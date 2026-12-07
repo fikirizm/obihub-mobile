@@ -248,7 +248,6 @@ export default function ExpenseDetailScreen() {
         }
       >
         <DetailHero
-          tone="violet"
           leading={
             <View style={styles.heroIcon}>
               <DownloadIcon size={20} color={ON_HERO.text} />

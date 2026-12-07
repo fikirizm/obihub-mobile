@@ -631,7 +631,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {draft.pending ? <DraftBanner at={draft.pending.at} onRestore={restoreDraft} onDiscard={draft.discard} /> : null}
-          <HeroCard tone="blue">
+          <HeroCard>
             <Text style={styles.heroLabel}>{quote ? "Teklif toplamı" : "Genel toplam"}</Text>
             <Text testID="invoice-total-preview" style={[styles.heroValue, tabular]} numberOfLines={1} adjustsFontSizeToFit>
               {totals ? money(totals.total) : form.lines.length ? (preview.pending ? "…" : "—") : formatTry(0)}

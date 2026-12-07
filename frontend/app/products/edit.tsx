@@ -158,7 +158,7 @@ export default function ProductEditScreen() {
       <StackHeader title="Ürün bilgileri" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <HeroCard tone="blue" style={styles.hero}>
+          <HeroCard style={styles.hero}>
             <View style={styles.heroRow}>
               <View style={styles.heroIcon}>
                 <TagIcon size={22} color={ON_HERO.text} />

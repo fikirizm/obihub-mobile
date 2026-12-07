@@ -790,7 +790,6 @@ export default function OrderDetail() {
         }
       >
         <DetailHero
-          tone="blue"
           leading={
             <View style={styles.heroLogo}>
               <PlatformLogo provider={provider} size="sm" />

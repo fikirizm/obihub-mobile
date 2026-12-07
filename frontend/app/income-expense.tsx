@@ -180,7 +180,7 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
 
   return (
     <SafeAnimatedView entering={FadeInDown.delay(60 * index).duration(380)}>
-      <HeroCard tone={result >= 0 ? "emerald" : "violet"} style={{ marginTop: spacing.xs }}>
+      <HeroCard style={{ marginTop: spacing.xs }}>
         <Text style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>
           {`${basis === "cash" ? "Nakit sonuç" : "Dönem sonucu"}${c.currency !== "TRY" ? ` · ${c.currency}` : ""}`}
         </Text>

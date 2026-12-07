@@ -91,7 +91,6 @@ export default function AllocateAdvanceScreen() {
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <SummaryHero
             testID="alloc-advance"
-            tone="violet"
             label="Eşleşmemiş alacak"
             value={formatMinor(advance, cur)}
             facts={[

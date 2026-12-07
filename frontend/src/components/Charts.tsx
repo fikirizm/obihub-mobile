@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop, G, Text as SvgText } from "react-native-svg";
 import { useSharedValue, withTiming, Easing } from "react-native-reanimated";
 import { useTheme } from "../theme/ThemeProvider";
-import { tabular, type } from "../theme/tokens";
+import { svgFontFamily, tabular, type } from "../theme/tokens";
 
 // Eksen etiketleri için en küçük yazı boyutu.
 const AXIS_FONT = type.caption.fontSize;
@@ -79,10 +79,10 @@ export function Sparkline({
         : null}
       {showAxis && line ? (
         <>
-          <SvgText x={width - 2} y={padY + AXIS_FONT - 2} fill={labelColor ?? color} fontSize={AXIS_FONT} fontWeight="700" textAnchor="end" opacity={0.75}>
+          <SvgText fontFamily={svgFontFamily} x={width - 2} y={padY + AXIS_FONT - 2} fill={labelColor ?? color} fontSize={AXIS_FONT} fontWeight="700" textAnchor="end" opacity={0.75}>
             {axisFormatter ? axisFormatter(maxVal) : maxVal >= 1000 ? `${(maxVal / 1000).toFixed(0)}k` : String(Math.round(maxVal))}
           </SvgText>
-          <SvgText x={width - 2} y={height - 2} fill={labelColor ?? color} fontSize={AXIS_FONT} fontWeight="700" textAnchor="end" opacity={0.55}>
+          <SvgText fontFamily={svgFontFamily} x={width - 2} y={height - 2} fill={labelColor ?? color} fontSize={AXIS_FONT} fontWeight="700" textAnchor="end" opacity={0.55}>
             {axisFormatter ? axisFormatter(minVal) : minVal >= 1000 ? `${(minVal / 1000).toFixed(0)}k` : String(Math.round(minVal))}
           </SvgText>
         </>
@@ -160,7 +160,7 @@ export function BarChart({
         const x = padL + i * (barW + barGap) + barW / 2;
         const y = height - 8;
         return (
-          <SvgText key={`lbl-${i}`} x={x} y={y} fill={axisColor} fontSize={AXIS_FONT} textAnchor="middle">
+          <SvgText key={`lbl-${i}`} fontFamily={svgFontFamily} x={x} y={y} fill={axisColor} fontSize={AXIS_FONT} textAnchor="middle">
             {d.label}
           </SvgText>
         );

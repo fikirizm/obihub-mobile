@@ -66,7 +66,7 @@ function SummaryHero({ summary, foreign }: { summary: Summary; foreign: ForeignS
     ([c, v]) => c !== "TRY" && c !== "TRL" && (Number(v?.total_receivable || 0) !== 0 || Number(v?.total_payable || 0) !== 0)
   );
   return (
-    <HeroCard tone="emerald" style={styles.hero}>
+    <HeroCard style={styles.hero}>
       {summary.total_contacts != null ? (
         <Text style={[type.caption, { color: ON_HERO.soft, marginBottom: spacing.xs }]} numberOfLines={1}>
           {summary.total_contacts} cari hesap

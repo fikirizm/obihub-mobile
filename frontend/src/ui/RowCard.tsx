@@ -33,9 +33,9 @@ export function RowCard({
   // Sol sütunun altında ek satır (ör. kategori/etiket çipleri).
   footer?: React.ReactNode;
 }) {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const body = (
-    <View style={[styles.card, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface }]}>
       {accent ? <View style={[styles.accent, { backgroundColor: accent }]} /> : null}
       {leading}
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -70,10 +70,10 @@ export function RowCard({
 }
 
 export function StatCard({ label, value, tone }: { label: string; value: string; tone?: "error" | "success" }) {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const color = tone === "error" ? colors.error : tone === "success" ? colors.success : colors.textPrimary;
   return (
-    <View style={[styles.stat, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+    <View style={[styles.stat, { backgroundColor: colors.surface }]}>
       <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={1}>
         {label}
       </Text>
@@ -85,7 +85,7 @@ export function StatCard({ label, value, tone }: { label: string; value: string;
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, minHeight: 64 },
+  card: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.group, minHeight: 64 },
   accent: { position: "absolute", left: 0, top: 12, bottom: 12, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
-  stat: { flex: 1, borderRadius: radius.lg, borderWidth: 1, padding: spacing.md },
+  stat: { flex: 1, borderRadius: radius.group, padding: spacing.md },
 });

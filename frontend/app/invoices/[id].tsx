@@ -159,7 +159,6 @@ export default function InvoiceDetail() {
 
       <ScrollView contentContainerStyle={{ paddingTop: spacing.xs, paddingBottom: spacing.huge }}>
         <DetailHero
-          tone="emerald"
           leading={
             <View style={styles.heroTile}>
               <ReceiptIcon size={22} color={ON_HERO.text} />

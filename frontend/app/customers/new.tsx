@@ -303,7 +303,7 @@ export default function NewPartyScreen() {
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
         >
-          <HeroCard tone="emerald">
+          <HeroCard>
             <View style={styles.heroRow}>
               <View style={styles.heroAvatar}>
                 <Text style={styles.heroAvatarText}>{initials(name)}</Text>

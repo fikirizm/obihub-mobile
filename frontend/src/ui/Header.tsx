@@ -6,12 +6,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../auth/AuthProvider";
 import { useNotifications } from "../notifications/store";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, type } from "../theme/tokens";
+import { spacing, type } from "../theme/tokens";
 import { BrandLogo } from "../brand/BrandLogo";
-import { ArrowLeftIcon, BellIcon, LogoutIcon, MoonIcon, SunIcon } from "../components/Icons";
+import { ChevronLeftIcon, BellIcon, LogoutIcon, MoonIcon, SunIcon } from "../components/Icons";
 import { PressableScale } from "../components/KPICard";
 import { SafeAnimatedView } from "../components/SafeAnimatedView";
-import { DESTRUCTIVE_BG } from "./Button";
 import { useFeedback } from "./Feedback";
 
 // Sekme ekranlarının üst çubuğu: logo ve karşılama solda; bildirim, tema ve çıkış sağda.
@@ -56,8 +55,8 @@ export function TabHeader({ title, eyebrow, subtitle, action, company }: { title
         >
           <BellIcon size={22} color={colors.primary} />
           {unread > 0 ? (
-            <View style={[styles.badge, { backgroundColor: DESTRUCTIVE_BG, borderColor: colors.background }]}>
-              <Text style={styles.badgeText}>{unread > 9 ? "9+" : String(unread)}</Text>
+            <View style={[styles.badge, { backgroundColor: colors.destructive, borderColor: colors.background }]}>
+              <Text style={[styles.badgeText, { color: colors.onSolid }]}>{unread > 9 ? "9+" : String(unread)}</Text>
             </View>
           ) : null}
         </PressableScale>
@@ -102,7 +101,7 @@ export function TabHeader({ title, eyebrow, subtitle, action, company }: { title
 // İçeri girilen ekranların başlığı: geri düğmesi ve ortalanmış başlık.
 export function StackHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   return (
     <View style={[styles.stackWrap, { paddingTop: Math.max(insets.top, 12), backgroundColor: colors.background }]}>
       <PressableScale
@@ -110,9 +109,9 @@ export function StackHeader({ title, subtitle, right }: { title: string; subtitl
         onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/dashboard"))}
         accessibilityRole="button"
         accessibilityLabel="Geri"
-        style={[styles.iconBtn, shadows.sm, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+        style={styles.tabIconBtn}
       >
-        <ArrowLeftIcon size={20} color={colors.textPrimary} />
+        <ChevronLeftIcon size={24} color={colors.primary} />
       </PressableScale>
       <View style={{ flex: 1, minWidth: 0, alignItems: "center" }}>
         <Text accessibilityRole="header" style={[type.headline, { color: colors.textPrimary }]} numberOfLines={1}>
@@ -138,7 +137,6 @@ const styles = StyleSheet.create({
   titleAction: { marginLeft: "auto" },
   eyebrow: { fontWeight: "700", letterSpacing: 0.4, marginBottom: 2 },
   stackWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  iconBtn: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", borderWidth: 1 },
   tabIconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   rightSlot: { minWidth: 44, alignItems: "flex-end" },
   badge: {
@@ -153,5 +151,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 3,
   },
-  badgeText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700", lineHeight: 14 },
+  badgeText: { fontSize: 12, fontWeight: "700", lineHeight: 14 },
 });

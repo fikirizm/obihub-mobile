@@ -441,7 +441,7 @@ export default function PosScreen() {
         <StackHeader title="Satış tamamlandı" />
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
           <SafeAnimatedView entering={FadeInDown.duration(380)}>
-            <HeroCard tone="emerald">
+            <HeroCard>
               <View style={styles.doneIcon}>
                 <CheckIcon size={30} color="#FFFFFF" />
               </View>

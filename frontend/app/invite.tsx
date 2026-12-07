@@ -160,7 +160,7 @@ export default function InviteScreen() {
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            <HeroCard tone="violet" style={{ marginTop: spacing.sm }}>
+            <HeroCard style={{ marginTop: spacing.sm }}>
               <View style={styles.heroBadge}>
                 <SparkleIcon size={22} color={ON_HERO.text} />
               </View>

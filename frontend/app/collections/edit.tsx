@@ -151,7 +151,6 @@ export default function CollectionEditScreen() {
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <SummaryHero
             testID="collection-edit-preview"
-            tone="emerald"
             label="Yeni tutar"
             value={formatMoney(amountStr !== null ? Number(amountStr) : 0, currency)}
             facts={[
