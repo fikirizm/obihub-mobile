@@ -1,7 +1,6 @@
 [
  "app/(tabs)/_layout.tsx",
  "app/(tabs)/menu.tsx",
- "app/(tabs)/orders.tsx",
  "app/collections/edit.tsx",
  "app/customers/[id].tsx",
  "app/customers/collect.tsx",
@@ -20,7 +19,6 @@
  "app/obi/[id].tsx",
  "app/offers/index.tsx",
  "app/offers/new.tsx",
- "app/orders/[id].tsx",
  "app/pos.tsx",
  "app/products/[id].tsx",
  "app/products/count.tsx",

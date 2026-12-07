@@ -1,4 +1,4 @@
-import { UNDELIVERED_NOTE, isUndelivered } from "../../src/order-status";
+import { UNDELIVERED_NOTE, isUndelivered, orderGroupOf } from "../../src/order-status";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Clipboard, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
@@ -38,7 +38,6 @@ import { request } from "../../src/api";
 import { canConfirmTransfer, CONFIRM_TEXT, confirmPath, invoiceRows, isWebOrder, paymentMethodText, paymentStatusText, shipWarning, transferErrorText } from "../../src/web-order";
 import {
   displayOrderNo,
-  orderTimestamp,
   displayOrderStatus,
   formatOrderDateTime,
   formatTry,
@@ -100,10 +99,13 @@ import { PressableScale } from "../../src/components/KPICard";
 import { useFeedback } from "../../src/ui/Feedback";
 import { fetchOrderLabelFile, labelOptionsFor, orderDisplayCodes, orderHasPrintableLabel, type LabelTemplate } from "../../src/labels";
 import { Chip } from "../../src/ui/Chip";
+import { getIntegrations } from "../../src/api";
 import { StackHeader } from "../../src/ui/Header";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
-import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
-import { ON_HERO } from "../../src/ui/HeroCard";
+import { OrderHead } from "../../src/components/orders/OrderHead";
+import { StepStrip } from "../../src/components/orders/StepStrip";
+import { orderSteps } from "../../src/order-steps";
+import { orderFlow } from "../../src/order-flow";
 import { saveCache, loadCache } from "../../src/offlineCache";
 
 // Yüklenirken içerikle aynı biçimde yer tutucular: özet kartı, işlem düğmeleri, ürün satırları.
@@ -184,6 +186,11 @@ export default function OrderDetail() {
   const { colors } = useTheme();
   // Liste satırı varsa ilk çizim ondan yapılır; detay gelince birleştirilir.
   const [order, setOrder] = useState<OrderFull | null>(() => rememberedOrderRow(orderId) || null);
+  // Adım şeridinde fatura adımının yeri kanal ayarından okunur; okunamazsa not yazılmaz.
+  const [integrations, setIntegrations] = useState<any[]>([]);
+  useEffect(() => {
+    if (token) getIntegrations(token).then((l) => setIntegrations(Array.isArray(l) ? l : [])).catch(() => {});
+  }, [token]);
   const [loading, setLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -692,14 +699,6 @@ export default function OrderDetail() {
   const totalQty = items.reduce((a, b) => a + Number(b.quantity || 0), 0);
   const totalText = formatTry(order.total_amount || subtotal);
   const orderDateTime = formatOrderDateTime(order);
-  // Özet kartında kısa tarih ("11 Kas"); tam tarih ve saat aşağıdaki satırda gösterilir.
-  const orderTs = orderTimestamp(order);
-  const shortOrderDate = orderTs
-    ? new Intl.DateTimeFormat("tr-TR", {
-        day: "numeric",
-        month: "short",
-      }).format(new Date(orderTs))
-    : "-";
   const cargoError = Boolean(order.cargo_error_message) && String(order.cargo_status || "") === "error";
   const inv = orderInvoiceState(order, channel);
   const badge = invoiceBadge(order, channel);
@@ -752,17 +751,6 @@ export default function OrderDetail() {
       animated: true,
     });
 
-  const heroStats: HeroStat[] = [
-    { label: "Adet", value: String(totalQty) },
-    // Karttaki hücre dar olduğu için yalnızca gün gösterilir; saatli hali aşağıdaki satırdadır.
-    { label: "Tarih", value: shortOrderDate },
-    trackingNo
-      ? { label: "Kargo", value: "Hazır", tone: "good" }
-      : cargoError
-        ? { label: "Kargo", value: "Hata", tone: "bad" }
-        : { label: "Kargo", value: "Yok" },
-  ];
-
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -789,32 +777,21 @@ export default function OrderDetail() {
           />
         }
       >
-        <DetailHero
-          leading={
-            <View style={styles.heroLogo}>
-              <PlatformLogo provider={provider} size="sm" />
-            </View>
-          }
-          eyebrow="Müşteri"
-          title={order.customer_name || "-"}
-          onHeadPress={goCustomerCard}
-          headHint="Müşteri bilgileri"
-          headTestID="hero-customer"
-          subtitle={`#${displayOrderNo(order)} · ${providerLabel(provider)} · ${relativeDateLabel(order)}`}
-          value={totalText}
-          valueLabel="Toplam"
-          stats={heroStats}
-        >
-          {/* Rozet başlık satırında müşteri adını daralttığı için kartın altında ayrı satırda gösterilir. */}
-          <View style={styles.heroStatusRow}>
-            <Text style={styles.heroStatusLabel}>Durum</Text>
-            <View style={[styles.heroStatusBadge, { flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }]}>
+        <OrderHead
+          eyebrow={`${providerLabel(provider)} · #${displayOrderNo(order)}`}
+          name={order.customer_name || "-"}
+          total={totalText}
+          meta={`${relativeDateLabel(order)} · ${totalQty} ürün`}
+          onNamePress={goCustomerCard}
+          badges={
+            <>
+              <StatusBadge label={displayOrderStatus(order, provider)} kind={kind} size="sm" />
               {/* B2B: bayinin web siparişi (dealer_customer_id). */}
               {dealerOrderBadge(order) ? <StatusBadge label={dealerOrderBadge(order)!} kind="info" size="sm" /> : null}
-              <StatusBadge label={displayOrderStatus(order, provider)} kind={kind} size="sm" />
-            </View>
-          </View>
-        </DetailHero>
+            </>
+          }
+        />
+        <StepStrip steps={orderSteps({ ...orderFlow(order, provider, integrations), group: orderGroupOf(order as any) })} />
         {/* Durum standardı (30 Kas): kanal "teslim edilemedi" dediğinde sipariş Kargoda kalır, turuncu uyarı gösterilir. */}
         {isUndelivered(order as any) ? (
           <View testID="order-undelivered" accessibilityRole="alert" style={{ marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.warningBg, flexDirection: "row", gap: spacing.xs }}>
@@ -891,7 +868,7 @@ export default function OrderDetail() {
               <Button
                 testID="invoice-create-btn"
                 label={badge.action === "retry" ? "Faturayı tekrar dene" : "Faturalandır"}
-                icon={<FileTextIcon size={18} color="#FFFFFF" />}
+                icon={<FileTextIcon size={18} color={colors.onPrimary} />}
                 busy={invoiceBusy}
                 onPress={handleCreateInvoice}
                 style={styles.primaryBtn}
@@ -900,7 +877,7 @@ export default function OrderDetail() {
               <Button
                 testID="create-shipment-btn"
                 label={shipLabel}
-                icon={<TruckIcon size={18} color="#FFFFFF" />}
+                icon={<TruckIcon size={18} color={colors.onPrimary} />}
                 busy={shipBusy}
                 onPress={handleCreateShipment}
                 style={styles.primaryBtn}
@@ -909,7 +886,7 @@ export default function OrderDetail() {
               <Button
                 testID="print-btn"
                 label={labelOptions.length > 1 ? `Yazdır · ${labelOptions[0].label}` : "Etiketi yazdır"}
-                icon={<PrinterIcon size={18} color="#FFFFFF" />}
+                icon={<PrinterIcon size={18} color={colors.onPrimary} />}
                 busy={printBusy === labelOptions[0].template}
                 disabled={Boolean(printBusy)}
                 onPress={() => handlePrint(labelOptions[0].template)}
@@ -1592,23 +1569,6 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   flexText: { flex: 1, minWidth: 0 },
-  heroLogo: {
-    padding: 2,
-    borderRadius: radius.md + 2,
-    backgroundColor: ON_HERO.text,
-  },
-  heroStatusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: ON_HERO.faint,
-  },
-  heroStatusLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  heroStatusBadge: { flexShrink: 1, minWidth: 0 },
   primaryBtn: { marginHorizontal: spacing.lg, marginTop: spacing.md },
   actions: {
     flexDirection: "row",

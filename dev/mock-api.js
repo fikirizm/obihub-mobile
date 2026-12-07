@@ -260,7 +260,7 @@ const employees = [
   { id: "emp-2", name: "Can Demir", title: "Depo", phone: "", email: "", iban: "", notes: "", archived: false, entries: [] },
 ];
 // Kanal sipariş faturası ayarı (mock): eski Paraşüt ödeme ayarı açık, kasa seçilmemiş → uyarı.
-const integInvoice = { i2: { auto_create_invoice: true, mark_as_paid: true, payment_account_id: "prs-1", auto_create_e_document: true } };
+const integInvoice = { i2: { auto_create_invoice: true, invoice_statuses: ["Shipped"], mark_as_paid: true, payment_account_id: "prs-1", auto_create_e_document: true } };
 // Faz C5 kanaldan ürün çekme (mock).
 const ciRuns = {}; const ciJobs = {}; const ciQueue = [];
 // KDV açılış devri (mock).
@@ -822,7 +822,7 @@ http
       first_sync_review_count: Number(state.amzApproved) ? 0 : 3, first_sync_sending_count: Number(state.amzApproved) ? 3 : 0 });
     if (path === "/amazon/i4/stock-push/approve-first-sync" && req.method === "POST") { state.amzApproved = 1; console.log("WRITE amazon approve-first-sync i4"); return send(res, 200, { pending: 3 }); }
     if (path === "/integrations") return send(res, 200, [
-      { id: "i1", name: "Deneme Mağaza", provider: "woocommerce", kind: "store", status: "success", last_sync_error: "WooCommerce geçici olarak yanıt vermedi", last_sync_error_kind: "transient" },
+      { id: "i1", name: "Deneme Mağaza", provider: "woocommerce", kind: "store", status: "success", last_sync_error: "WooCommerce geçici olarak yanıt vermedi", last_sync_error_kind: "transient", credentials: { invoice_settings: { auto_create_invoice: false, invoice_statuses: ["processing"] } } },
       { id: "i2", name: "Trendyol", provider: "trendyol", kind: "marketplace", status: "success", sync_running: Boolean(state.job && state.job.state === "running"),
         credentials: { api_key: "••••1234", invoice_settings: integInvoice.i2 } },
       { id: "i3", name: "Hepsiburada", provider: "hepsiburada", kind: "marketplace", status: "success", auto_sync_status: "auth_failed", last_sync_error_kind: "auth" },

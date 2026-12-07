@@ -6,7 +6,7 @@ import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { getIntegrations, getOrdersPage, getOrderStats, type OrderStats } from "../../src/api";
 import { groupCount, ORDER_GROUPS, orderQuery, orderReportLink, type OrderGroupKey } from "../../src/order-filters";
 import { bulkDeleteOrders, canCreateHepsiJetShipment } from "../../src/api-siparis";
@@ -20,6 +20,8 @@ import { printOrderLabel } from "../../src/labels";
 import { useFeedback } from "../../src/ui/Feedback";
 import { EmptyState } from "../../src/components/EmptyState";
 import { OrderRow, orderProvider } from "../../src/components/OrderRow";
+import { groupByStep, nextStepKey } from "../../src/order-steps";
+import { orderFlow } from "../../src/order-flow";
 import { Skeleton } from "../../src/components/Skeleton";
 import { useDebounce } from "../../src/hooks/useDebounce";
 import { TabHeader } from "../../src/ui/Header";
@@ -40,7 +42,7 @@ function OrdersSkeleton() {
   const { colors } = useTheme();
   return (
     <View
-      style={[styles.skeletonCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+      style={[styles.skeletonCard, { backgroundColor: colors.surface }]}
       accessibilityLabel="Siparişler yükleniyor"
     >
       {[0, 1, 2, 3, 4, 5, 6].map((i) => (
@@ -66,10 +68,10 @@ function OrdersSkeleton() {
 }
 
 // Sipariş satırını sola kaydırınca "Etiket" eylemi açılır (yalnızca cihazda).
-function SwipeableOrder({ order, divider, onPrint, busy }: { order: Order; divider: boolean; onPrint: (o: Order) => void; busy: boolean }) {
+function SwipeableOrder({ order, divider, onPrint, busy, flagInvoice }: { order: Order; divider: boolean; flagInvoice: boolean; onPrint: (o: Order) => void; busy: boolean }) {
   const { colors } = useTheme();
   const ref = useRef<SwipeableMethods>(null);
-  if (Platform.OS === "web") return <OrderRow order={order} divider={divider} />;
+  if (Platform.OS === "web") return <OrderRow order={order} divider={divider} flagInvoice={flagInvoice} />;
   return (
     <ReanimatedSwipeable
       ref={ref}
@@ -88,13 +90,13 @@ function SwipeableOrder({ order, divider, onPrint, busy }: { order: Order; divid
           }}
           style={[styles.swipeAction, { backgroundColor: colors.primary }]}
         >
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : <PrinterIcon size={20} color="#FFFFFF" />}
-          <Text style={styles.swipeText}>Etiket</Text>
+          {busy ? <ActivityIndicator color={colors.onPrimary} /> : <PrinterIcon size={20} color={colors.onPrimary} />}
+          <Text style={[styles.swipeText, { color: colors.onPrimary }]}>Etiket</Text>
         </PressableScale>
       )}
     >
       <View style={{ backgroundColor: colors.surface }}>
-        <OrderRow order={order} divider={divider} />
+        <OrderRow order={order} divider={divider} flagInvoice={flagInvoice} />
       </View>
     </ReanimatedSwipeable>
   );
@@ -278,6 +280,13 @@ export default function OrdersScreen() {
   };
 
   const canBulk = canManage(user, "orders");
+  // "Kargolanacak" (açık siparişler) ve "Gönderime hazır" görünümünde liste sıradaki adıma göre, akış sırasıyla gruplanır.
+  const grouped = !staleOnly && (openOnly || filter === "ready_to_ship");
+  const groups = grouped ? groupByStep(orders, (o) => nextStepKey(orderFlow(o as any, orderProvider(o), integrations))) : null;
+  const rows = groups ? groups.flatMap((g) => g.items) : orders;
+  // Her grubun ilk satırına başlık, son satırına alt köşe; sayı yalnız tüm sayfalar yüklenince yazılır.
+  const heads = new Map((groups || []).map((g) => [g.items[0].id, g]));
+  const tails = new Set((groups || []).map((g) => g.items[g.items.length - 1].id));
   const eligibleCount = orders.filter((o) => canCreateHepsiJetShipment(o as any, orderProvider(o))).length;
   const runBulk = async () => {
     if (!token || bulkBusy || selected.size === 0) return;
@@ -325,10 +334,10 @@ export default function OrdersScreen() {
               accessibilityRole="button"
               accessibilityLabel={reportLink.a11y}
               hitSlop={6}
-              style={[styles.reportBtn, { backgroundColor: colors.violetSoft }]}
+              style={[styles.reportBtn, { backgroundColor: colors.primarySoft }]}
             >
-              <ChartIcon size={16} color={colors.violet} />
-              <Text style={[type.caption, styles.reportText, { color: colors.violet }]} numberOfLines={1}>
+              <ChartIcon size={16} color={colors.primary} />
+              <Text style={[type.caption, styles.reportText, { color: colors.primary }]} numberOfLines={1}>
                 {reportLink.label}
               </Text>
             </PressableScale>
@@ -393,7 +402,7 @@ export default function OrdersScreen() {
         </View>
       ) : (
         <FlatList
-          data={orders}
+          data={rows}
           keyExtractor={(o) => o.id}
           contentContainerStyle={styles.list}
           initialNumToRender={12}
@@ -406,7 +415,7 @@ export default function OrdersScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadStats(); fetchPage(1, "refresh"); }} tintColor={colors.primary} />}
           ListHeaderComponent={
             canPurge ? (
-              <View style={[styles.purgeCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]} testID="orders-purge-card">
+              <View style={[styles.purgeCard, { backgroundColor: colors.surface }]} testID="orders-purge-card">
                 <Text style={[type.footnote, { color: colors.textSecondary, flex: 1 }]}>
                   Mağazada silinen siparişler. Kalıcı olarak kaldırabilirsiniz.
                 </Text>
@@ -415,23 +424,26 @@ export default function OrdersScreen() {
                   size="sm"
                   variant="destructive"
                   label={`${deletedIds.length} siparişi sil`}
-                  icon={<TrashIcon size={14} color="#FFFFFF" />}
+                  icon={<TrashIcon size={14} color={colors.onSolid} />}
                   busy={purging}
                   onPress={purgeDeleted}
                 />
               </View>
             ) : null
           }
-          renderItem={({ item, index }) => (
-            <View
-              style={[
-                { backgroundColor: colors.surface, borderColor: colors.borderSubtle, borderLeftWidth: 1, borderRightWidth: 1 },
-                index === 0 && styles.first,
-                index === 0 && { borderTopWidth: 1 },
-                index === orders.length - 1 && styles.last,
-                index === orders.length - 1 && { borderBottomWidth: 1 },
-              ]}
-            >
+          renderItem={({ item, index }) => {
+            const head = heads.get(item.id);
+            const first = grouped ? Boolean(head) : index === 0;
+            const last = grouped ? tails.has(item.id) : index === rows.length - 1;
+            return (
+            <>
+              {head ? (
+                <View testID={`order-group-${head.key}`} style={styles.groupHead} accessibilityRole="header">
+                  <Text style={[type.footnote, styles.groupTitle, { color: colors.textSecondary }]}>{head.title.toLocaleUpperCase("tr-TR")}</Text>
+                  {!hasMore ? <Text style={[type.footnote, tabular, { color: colors.textSecondary }]}>{head.items.length}</Text> : null}
+                </View>
+              ) : null}
+            <View style={[{ backgroundColor: colors.surface }, first && styles.first, last && styles.last]}>
               {selectMode ? (
                 (() => {
                   const ok = canCreateHepsiJetShipment(item as any, orderProvider(item));
@@ -454,19 +466,21 @@ export default function OrdersScreen() {
                       style={[styles.selectRow, { opacity: ok ? 1 : 0.4 }]}
                     >
                       <View style={[styles.check, { borderColor: sel ? colors.primary : colors.textTertiary, backgroundColor: sel ? colors.primary : "transparent" }]}>
-                        {sel ? <Text style={styles.checkMark}>✓</Text> : null}
+                        {sel ? <Text style={[styles.checkMark, { color: colors.onPrimary }]}>✓</Text> : null}
                       </View>
                       <View style={{ flex: 1 }} pointerEvents="none">
-                        <OrderRow order={item} divider={false} />
+                        <OrderRow order={item} divider={false} flagInvoice={grouped} />
                       </View>
                     </PressableScale>
                   );
                 })()
               ) : (
-                <SwipeableOrder order={item} divider={index > 0} onPrint={printLabel} busy={printingId === item.id} />
+                <SwipeableOrder order={item} divider={!first} flagInvoice={grouped} onPrint={printLabel} busy={printingId === item.id} />
               )}
             </View>
-          )}
+            </>
+            );
+          }}
           ListEmptyComponent={
             error ? (
               <EmptyState icon={<InboxIcon size={30} color={colors.error} />} title="Siparişler yüklenemedi" description={error} actionLabel="Tekrar dene" onAction={() => fetchPage(1, "reset")} />
@@ -509,16 +523,18 @@ const styles = StyleSheet.create({
   bulkBar: { padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   selectRow: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.md },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  checkMark: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
+  checkMark: { fontSize: 13, fontWeight: "800" },
   wrap: { flex: 1 },
-  purgeCard: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, marginBottom: spacing.sm },
+  purgeCard: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.group, marginBottom: spacing.sm },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xxl },
   // Kaydırma eylemi satırın tam yüksekliğini kaplar (satır iki satıra çıksa da).
   swipeAction: { width: 88, alignSelf: "stretch", minHeight: 68, alignItems: "center", justifyContent: "center", gap: 4 },
-  skeletonCard: { borderWidth: 1, borderRadius: radius.lg },
+  skeletonCard: { borderRadius: radius.group },
   skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 68 },
   skeletonLine: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs },
-  swipeText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
-  first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: "hidden" },
-  last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, overflow: "hidden" },
+  swipeText: { fontSize: 13, fontWeight: "600" },
+  first: { borderTopLeftRadius: radius.group, borderTopRightRadius: radius.group, overflow: "hidden" },
+  last: { borderBottomLeftRadius: radius.group, borderBottomRightRadius: radius.group, overflow: "hidden" },
+  groupHead: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: spacing.md, marginTop: spacing.lg, marginBottom: spacing.xs },
+  groupTitle: { letterSpacing: 0.3 },
 });
