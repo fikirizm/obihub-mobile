@@ -1466,6 +1466,7 @@ http
           ...(url.searchParams.get("include_undone") === "true" ? { undone_items: a.id === "a1" ? [{ id: "u1", entry_type: "income", amount: 75, entry_date: "2026-11-10", description: "Yanlış giriş", undone: true }, { id: "u2", entry_type: "income", amount: 300, entry_date: "2026-11-09", description: "Tahsilat · Deniz Ltd", undone_kind: "payment_voided" }] : [] } : {}) });
       }
     }
+    if (path === "/finance/fx-rates") return send(res, 200, { available: true, date: url.searchParams.get("date"), rate_date: "2026-12-04", rates: { USD: { buying: "36.7500", selling: "36.8200" }, EUR: { buying: "40.1000", selling: "40.2000" } } });
     if (path === "/finance/accounts") return send(res, 200, { items: state.posAccts === "2" ? [...accounts, { id: "a5", name: "Yapı Kredi POS", account_type: "pos", currency: "TRY", balance: 0 }] : accounts.map((a) => (a.name === "Nakit Kasa" ? { ...a, balance: -250, opening_missing: true, negative_cash: true } : a)) });
     if (path.startsWith("/finance/accounts/")) {
       const acc = accounts.find((a) => path.endsWith("/" + a.id));

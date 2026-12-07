@@ -12,6 +12,8 @@ import { canManage } from "../../src/auth/permissions";
 import { getCashAccounts } from "../../src/api";
 import { accountsForCurrency, getAllocationState, type AllocationState } from "../../src/api-finans";
 import { collectPartyPaymentCompat, istanbulToday } from "../../src/api-gider";
+import { fxAccounts, isFxAccount } from "../../src/fx-pay";
+import { FxTlFields, useFxTl } from "../../src/components/FxTlFields";
 import {
   allocatableInvoices,
   allocationBody,
@@ -104,11 +106,15 @@ export default function CustomerCollectScreen() {
   const loadAccounts = useCallback(async () => {
     if (!token) return;
     try {
-      const list = accountsForCurrency(await getCashAccounts(token), currency);
+      // T-0083: dövizli caride TL hesaplar da listelenir (TL tutar + kur → carinin dövizinden düşer).
+      const all = await getCashAccounts(token);
+      const own = accountsForCurrency(all, currency);
+      const list = fxAccounts(currency, own, accountsForCurrency(all, "TRY"));
       setAccounts(list);
       setAccountsFailed(false);
       // Tek uygun hesap varsa o seçilir; birden çoksa kullanıcı seçer (sunucu belirsizde 400 ACCOUNT_REQUIRED döner).
-      if (list.length === 1) setAccountId((prev) => prev || list[0].id);
+      const only = own.length === 1 ? own[0] : list.length === 1 ? list[0] : null;
+      if (only) setAccountId((prev) => prev || only.id);
     } catch {
       setAccounts([]);
       setAccountsFailed(true);
@@ -139,6 +145,9 @@ export default function CustomerCollectScreen() {
   const dateErr = tried && !date ? "Geçerli bir tarih girin (GG.AA.YYYY)." : undefined;
   const accountErr = tried && accounts && accounts.length > 0 && !accountId ? `${currency} para biriminde bir kasa veya banka hesabı seçin.` : "";
   const locked = write.locked || write.saving;
+  const fxMode = !isChequeMethod(method) && isFxAccount(currency, accounts?.find((a) => a.id === accountId));
+  const fx = useFxTl({ active: fxMode, token, currency, day: date, foreign: amountText, setForeign: setAmountText });
+  const setForeignAmount = (v: string) => (fxMode ? fx.onForeign(v) : setAmountText(v));
 
   const submit = async () => {
     setTried(true);
@@ -155,6 +164,7 @@ export default function CustomerCollectScreen() {
     }
     if (accounts === null) return;
     if (accounts.length > 0 && !accountId) return;
+    if (fxMode && (!fx.tlDot || !fx.rateOk)) return;
     const aErr = invoices.length ? collectAllocationError(mode, alloc, amt) : "";
     setAllocError(aErr);
     if (aErr) return;
@@ -165,10 +175,11 @@ export default function CustomerCollectScreen() {
       payment_date: date,
       account_id: accountId || null,
       allocations: invoices.length ? allocationBody(mode, alloc.items) : undefined,
+      ...(fxMode ? { cash_amount: fx.tlDot! } : {}),
     };
     const out = await write.run((key) => collectPartyPaymentCompat(token, id, body, key));
     if (out.kind === "done") {
-      toast(collectDoneTexts(out.result, currency).join(" "), "success");
+      toast([...collectDoneTexts(out.result, currency), ...(fxMode ? [`Hesaba ₺${toTrInput(fx.tlDot!)} girdi.`] : [])].join(" "), "success");
       if (router.canGoBack()) router.back();
       return;
     }
@@ -194,10 +205,10 @@ export default function CustomerCollectScreen() {
           />
 
           <View style={styles.form}>
-            <FormField testID="collect-amount" label={`Tutar (${currency})`} value={amountText} onChangeText={setAmountText} editable={!locked} keyboardType="decimal-pad" placeholder="0,00" error={amountErr} />
+            {fxMode ? null : <FormField testID="collect-amount" label={`Tutar (${currency})`} value={amountText} onChangeText={setAmountText} editable={!locked} keyboardType="decimal-pad" placeholder="0,00" error={amountErr} />}
             {due !== null ? (
               <View style={styles.inline}>
-                <Button testID="collect-full" size="sm" variant="secondary" label="Tamamını tahsil et" disabled={locked} onPress={() => setAmountText(toTrInput(fromMinor(due)))} />
+                <Button testID="collect-full" size="sm" variant="secondary" label="Tamamını tahsil et" disabled={locked} onPress={() => setForeignAmount(toTrInput(fromMinor(due)))} />
               </View>
             ) : null}
             {note$ ? (
@@ -246,6 +257,13 @@ export default function CustomerCollectScreen() {
             </Card>
           )}
           {accountErr ? <Text style={[type.caption, styles.err, { color: colors.error }]}>{accountErr}</Text> : null}
+          {fxMode ? (
+            <View style={styles.form}>
+              <FxTlFields fx={fx} editable={!locked} foreignError={amountErr}
+                tlError={tried && !fx.tlDot ? "Hesaba geçen TL tutarını girin (ör. 3.450,00)." : undefined}
+                rateError={tried && !fx.rateOk ? "Kuru girin (ör. 36,5000)." : undefined} />
+            </View>
+          ) : null}
 
           <SectionTitle title="Açık faturalara dağıt" />
           {parasutOnly.length ? (

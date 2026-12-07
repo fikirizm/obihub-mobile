@@ -387,7 +387,7 @@ export async function collectPartyPaymentCompat(
   token: string,
   partyId: string,
   // allocations: verilmezse sunucu en eski vadeden dağıtır; [] = tamamı avans (Aşama 4 / P8).
-  body: { amount: number | string; payment_method: string; note?: string; payment_date: string; account_id?: string | null; allocations?: { invoice_id: string; amount: string }[] },
+  body: { amount: number | string; payment_method: string; note?: string; payment_date: string; account_id?: string | null; allocations?: { invoice_id: string; amount: string }[]; cash_amount?: string },
   idempotencyKey?: string
 ) {
   const payload: Record<string, unknown> = { ...body };

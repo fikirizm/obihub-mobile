@@ -55,12 +55,6 @@ export function transferTargetAmount(amount: unknown, rate: unknown, src: string
   return trNum(Math.round(value * 100) / 100, 2);
 }
 
-// Dövizli faturayı TL hesaba tahsil: önerilen "Alınan TL" (döviz alış kuruyla); kur yoksa boş (kullanıcı yazar).
-export function suggestedTry(amount: number, currency: string, rates: Rates) {
-  const r = tryRate(rates, currency);
-  return r === null || !(amount > 0) ? "" : trNum(Math.round(amount * r * 100) / 100, 2);
-}
-
 const TEXT: Record<string, string> = {
   TRANSFER_TARGET_AMOUNT_REQUIRED: "Farklı para birimli virmanda karşı hesaba geçen tutarı girin.",
   FX_RATE_REQUIRED: "Dövizli belge için kur gerekli; belge tarihinin TCMB kuru alınamadı.",

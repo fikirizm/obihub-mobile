@@ -41,8 +41,6 @@ t("karşılık tutarı: döviz → tutar × kur; TL → döviz tutar ÷ kur; ge�
   assert.equal(m.transferTargetAmount("100", "0", "EUR", "TRY"), "");
 });
 t("dövizli faturayı TL hesaba tahsil: önerilen TL tutarı ve hata metinleri", () => {
-  assert.equal(m.suggestedTry(100, "EUR", RATES), "3650,00");
-  assert.equal(m.suggestedTry(100, "GBP", RATES), "");
   assert.match(m.fxErrorText({ code: "TRANSFER_TARGET_AMOUNT_REQUIRED" }), /karşı hesaba geçen tutar/i);
   assert.match(m.fxErrorText({ code: "FX_RATE_REQUIRED" }), /kur/);
   assert.match(m.fxErrorText({ code: "FX_COLLECTION_PARASUT_UNSUPPORTED" }), /Paraşüt/);

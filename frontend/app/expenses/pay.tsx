@@ -44,8 +44,9 @@ import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
 import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { FxTlFields, useFxTl } from "../../src/components/FxTlFields";
 import type { CashAccount } from "../../src/types";
-import { cashOutOfBand, cashSuggestion, fxErrorText, rateDeviates, scaleCash, needsCash, payAccounts, payCurrency, paymentBody, paymentLine, payRemaining } from "../../src/payable-fx";
+import { cashOutOfBand, fxErrorText, needsCash, payAccounts, payCurrency, paymentBody, paymentLine, payRemaining } from "../../src/payable-fx";
 
 const curOf = (c: unknown) => {
   const v =
@@ -95,12 +96,6 @@ export default function PayablePayScreen() {
   const [dateText, setDateText] = useState(trDate(today));
   const [accountId, setAccountId] = useState("");
   const [note, setNote] = useState("");
-  // P5.3: dövizli borcu TL hesaptan öderken hesaptan çıkan TL (öneri: döviz × fatura kuru; kullanıcı düzeltebilir).
-  const [cashText, setCashText] = useState("");
-  // P6.3: TL elle değiştirildiyse tutar değişimi öneriyi ezmez; elle girilen TL ve o anki döviz tutarı taban olur ve TL bu tabandan
-  // aynı oranla ölçeklenir (yuvarlama birikmez, boş ara adım tabanı bozmaz). "Öneriyi kullan" elle girişi sıfırlar. Web: PayablePaymentDialog.
-  const cashTouched = useRef(false);
-  const cashBase = useRef<{ cash: string; amount: string } | null>(null);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -133,7 +128,6 @@ export default function PayablePayScreen() {
             maximumFractionDigits: 2,
           }),
       );
-      if (p.fx) setCashText((prev) => prev || cashSuggestion(rem, p.fx!.rate));
       setState("ready");
     } catch (e: any) {
       setLoadError(
@@ -175,36 +169,15 @@ export default function PayablePayScreen() {
     [accounts, accountId],
   );
   const cashNeeded = needsCash(info, selected);
-  const cashStr = cashNeeded ? decimalText(cashText, 2) : null;
-  const cashMinor = cashStr !== null ? toMinor(cashStr) : null;
+  // T-0083: TL hesapta birincil alan "Hesaptan çıkan TL"; döviz karşılığı ödeme gününün TCMB alış kuruyla (yoksa fatura kuru).
+  const fxTl = useFxTl({ active: cashNeeded, token, currency, day: date, foreign: amountText, setForeign: setAmountText, fallbackRate: info?.fx?.rate || "" });
+  const cashMinor = cashNeeded && fxTl.tlDot ? toMinor(fxTl.tlDot) : null;
   const cashErr =
     tried && cashNeeded && (cashMinor === null || cashMinor <= 0) ? "Hesaptan çıkan TL tutarını girin." : undefined;
   const cashWarn =
     cashNeeded && info?.fx && amountStr && cashMinor !== null && cashOutOfBand(fixed2(minor || 0), info.fx.rate, fixed2(cashMinor))
       ? "Bu TL tutarı, döviz tutarının fatura kuruyla karşılığından çok farklı; sunucu kabul etmeyebilir. Tutarı ve kuru kontrol edin."
       : "";
-
-  const cashDeviates = Boolean(cashNeeded && info?.fx && amountStr && cashStr && rateDeviates(cashStr, amountStr, info.fx.rate));
-
-  const onAmountChange = (v: string) => {
-    setAmountText(v);
-    const fx = info?.fx;
-    if (!fx) return;
-    const next = decimalText(v, 2) || "";
-    if (!cashTouched.current) {
-      setCashText(cashSuggestion(next, fx.rate));
-      return;
-    }
-    // Elle girilen TL oranla ölçeklenir; ölçeklenemiyorsa (boş / geçersiz) olduğu gibi kalır.
-    const base = cashBase.current || { cash: cashText, amount: amountText };
-    const scaled = scaleCash(decimalText(base.cash, 2) || "", decimalText(base.amount, 2) || "", next);
-    if (scaled) setCashText(scaled);
-  };
-  const onCashChange = (v: string) => {
-    cashTouched.current = true;
-    cashBase.current = { cash: v, amount: amountText };
-    setCashText(v);
-  };
 
   const submit = async () => {
     setTried(true);
@@ -217,7 +190,7 @@ export default function PayablePayScreen() {
       !accountId ||
       !date ||
       date > today ||
-      (cashNeeded && (cashMinor === null || cashMinor <= 0))
+      (cashNeeded && (cashMinor === null || cashMinor <= 0 || !fxTl.rateOk))
     )
       return;
     busy.current = true;
@@ -399,23 +372,25 @@ export default function PayablePayScreen() {
           </HeroCard>
           {info.fx ? (
             <Text testID="pay-fx-note" style={[type.caption, styles.block, { color: colors.textSecondary, marginTop: spacing.sm }]}>
-              {`Dövizli borç: tutar ${info.fx.currency} cinsindendir. Fatura kuru ${String(info.fx.rate).replace(".", ",")} · TL karşılığı kalan ${formatMoney(info.remaining, info.currency)}. ${info.fx.currency} hesabından ödemede tutar aynen döviz çıkar; TL hesaptan ödemede hesaptan çıkan TL'yi de girin.`}
+              {`Dövizli borç: tutar ${info.fx.currency} cinsindendir. Fatura kuru ${String(info.fx.rate).replace(".", ",")} · TL karşılığı kalan ${formatMoney(info.remaining, info.currency)}. ${info.fx.currency} hesabından ödemede tutar aynen döviz çıkar; TL hesaptan ödemede hesaptan çıkan TL ve kur girilir.`}
             </Text>
           ) : null}
 
           {paymentsList}
 
           <View style={styles.form}>
-            <FormField
-              testID="pay-amount"
-              label={`Tutar (${currency})`}
-              value={amountText}
-              onChangeText={onAmountChange}
-              editable={!uncertain}
-              keyboardType="decimal-pad"
-              placeholder="0,00"
-              error={amountErr}
-            />
+            {cashNeeded ? null : (
+              <FormField
+                testID="pay-amount"
+                label={`Tutar (${currency})`}
+                value={amountText}
+                onChangeText={setAmountText}
+                editable={!uncertain}
+                keyboardType="decimal-pad"
+                placeholder="0,00"
+                error={amountErr}
+              />
+            )}
             <View style={{ gap: spacing.xs }}>
               <FormField
                 testID="pay-date"
@@ -477,40 +452,10 @@ export default function PayablePayScreen() {
             </Text>
           ) : null}
           {cashNeeded && info.fx ? (
-            <View style={[styles.form, { gap: spacing.xs }]}>
-              <FormField
-                testID="pay-cash-amount"
-                label="Hesaptan çıkan TL"
-                suffix="₺"
-                value={cashText}
-                onChangeText={onCashChange}
-                editable={!uncertain}
-                keyboardType="decimal-pad"
-                placeholder="0,00"
-                error={cashErr}
-                hint={`Öneri: döviz tutarı × fatura kuru ${String(info.fx.rate).replace(".", ",")}. Fatura kuruyla karşılığından farkı kur farkı olarak ayrı satıra yazılır.`}
-              />
-              {amountStr ? (
-                <Button
-                  testID="pay-cash-suggest"
-                  size="sm"
-                  variant="ghost"
-                  label="Öneriyi kullan"
-                  onPress={() => {
-                    if (uncertain) return;
-                    cashTouched.current = false;
-                    cashBase.current = null;
-                    setCashText(cashSuggestion(fixed2(minor || 0), info.fx!.rate));
-                  }}
-                  style={{ alignSelf: "flex-start" }}
-                />
-              ) : null}
-              {cashWarn ? <Text style={[type.caption, { color: colors.amber }]}>{cashWarn}</Text> : null}
-              {!cashWarn && cashDeviates ? (
-                <Text testID="pay-cash-warning" accessibilityLiveRegion="polite" style={[type.caption, { color: colors.amber }]}>
-                  Girdiğiniz TL tutarı önerilen kurdan %5'ten fazla farklı; kur farkı büyük çıkacak. Tutarı kontrol edin.
-                </Text>
-              ) : null}
+            <View style={styles.form}>
+              <FxTlFields fx={fxTl} testID="pay-fx" tlLabel="Hesaptan çıkan TL" editable={!uncertain} tlError={cashErr} foreignError={amountErr}
+                rateError={tried && !fxTl.rateOk ? "Kuru girin (ör. 36,5000)." : undefined} />
+              {cashWarn ? <Text testID="pay-cash-warning" style={[type.caption, { color: colors.amber }]}>{cashWarn}</Text> : null}
             </View>
           ) : null}
 

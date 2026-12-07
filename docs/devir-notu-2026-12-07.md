@@ -8,7 +8,7 @@ PM onaylı oturum devri (AGENT-KURALLARI §7).
 - Son rapor: pm-merkez/raporlar/T-0088-20261207-082445.md. Kareler: docs/ekran-t0088/.
 
 ## Sıra
-- Adım 5 BİTTİ (oturum e11088fb). Simge rengi `IconTile tone` (error/warning/muted/selected) ile; kart/dolu düğme kuralları `dev/test-design-rules.mjs`'de. Sırada T-0083.
+- Adım 5 BİTTİ (oturum e11088fb). Simge rengi `IconTile tone` (error/warning/muted/selected) ile; kart/dolu düğme kuralları `dev/test-design-rules.mjs`'de. T-0083 BİTTİ (`src/fx-pay.ts`, `components/FxTlFields.tsx`; kareler docs/ekran-t0083). Sırada T-0086.
 1. **T-0088 Adım 5**
    - Menü, Hızlı işlemler ve tüm liste satırı simgeleri tek tonlu: nötr yüzey + turkuaz ya da metin rengi. Turuncu/mor/yeşil kareler kalkar; uyarı satırlarının anlamsal renkleri (hata/uyarı) kalabilir.
    - Kendi kenarlıklı kartını çizen ~31 dosya ortak parçalara (`grep -rln "borderColor: colors.borderSubtle" frontend/app frontend/src`).

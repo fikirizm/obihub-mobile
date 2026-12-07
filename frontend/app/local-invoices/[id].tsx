@@ -20,13 +20,13 @@ import { amountRows, collectAmount, invoiceStatusView, edocCancelled } from "../
 import { canRetryEdoc, canSendInvoice } from "../../src/document-lifecycle";
 import { invoicePaymentActions, invoicePaymentCollection, OFFSET_RELEASE_TEXT, offsetErrorText, offsetReleasePath } from "../../src/collection-actions";
 import { deleteConfirmText, lifecycleActions, lifecycleErrorText } from "../../src/document-lifecycle";
-import { copyInvoice, getFxRates, getInvoicePdf, setInvoiceArchived } from "../../src/api-finans";
+import { copyInvoice, getInvoicePdf, setInvoiceArchived } from "../../src/api-finans";
 import { Linking, Platform } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import { printOrShare } from "../../src/pdf";
 import { canOfficializeReturn } from "../../src/officialize";
 import { cashMethods } from "../../src/cheques";
-import { parseTr, suggestedTry } from "../../src/fx";
+import { FxTlSheet, type FxSheetRequest } from "../../src/components/FxTlSheet";
 import { CollectionFollowupCard } from "../../src/components/CollectionFollowupCard";
 import { autoSettlementText, canUnmatch, UNMATCH_CONFIRM, unmatchDoneText, unmatchErrorText } from "../../src/cari-ui";
 import { runVoidCollection } from "../../src/collection-flow";
@@ -100,7 +100,7 @@ export default function LocalInvoiceDetailScreen() {
   const id = String(params.id || "");
   const { token, user, parasutConnected } = useAuth();
   const { colors } = useTheme();
-  const { toast, confirm, promptEntry, promptNumber, choose } = useFeedback();
+  const { toast, confirm, promptEntry, choose } = useFeedback();
   const [inv, setInv] = useState<LocalInvoice | null>(null);
   // A: satış faturası kategori/etiketi (salt okuma).
   const invClassOn = Boolean(inv && hasClass(inv));
@@ -112,6 +112,7 @@ export default function LocalInvoiceDetailScreen() {
   // C4 eki: firmada tahsilatı Paraşüt'e yazma açık mı (okunamazsa kapalı).
   const [caps, setCaps] = useState<{ payment_sync: boolean }>({ payment_sync: false });
   const [psBusy, setPsBusy] = useState<string | null>(null);
+  const [fxRequest, setFxRequest] = useState<FxSheetRequest | null>(null);
   useEffect(() => {
     if (!token) return;
     let on = true;
@@ -320,26 +321,16 @@ export default function LocalInvoiceDetailScreen() {
       toast("Tutar kalan borçtan büyük olamaz.", "error");
       return;
     }
-    // Dövizli faturayı TL hesaba tahsil: alınan TL tutarı sorulur (TCMB alış kuruyla önerilir).
+    // Dövizli faturayı TL hesaba tahsil (T-0083): alınan TL · kur · döviz karşılığı alt sayfada girilir.
     let cashAmount: string | null = null;
+    let amount: number = entry.amount;
     if (tryAccounts.some((a) => a.id === entry.account)) {
-      let rates: any = null;
-      try {
-        rates = (await getFxRates(token))?.rates || null;
-      } catch {
-        rates = null;
-      }
-      const suggestion = parseTr(suggestedTry(entry.amount, invCur, rates)) || 0;
-      const tl = await promptNumber({
-        title: "Alınan TL",
-        message: `${formatMoney(entry.amount, invCur)} karşılığı hesaba giren TL tutarı. Kur farkı ayrı satır olarak yazılır; bu tahsilat Paraşüt'e işlenmez.`,
-        initial: suggestion,
-        decimal: true,
-        suffix: "TRY",
-        confirmLabel: "Devam",
-      });
-      if (!tl || tl <= 0) return;
-      cashAmount = tl.toFixed(2);
+      const picked = await new Promise<{ amount: string; tl: string } | null>((resolve) =>
+        setFxRequest({ token, currency: invCur, day: todayIso(), foreign: entry.amount.toFixed(2).replace(".", ","), remaining, done: (r) => { setFxRequest(null); resolve(r); } })
+      );
+      if (!picked) return;
+      cashAmount = picked.tl;
+      amount = Number(picked.amount);
     }
     // Web "Paraşüt'e de işle": Paraşüt'teki faturada tahsilat isteğe bağlı olarak Paraşüt hesabına da yazılır.
     let psAccount: string | null = null;
@@ -361,14 +352,14 @@ export default function LocalInvoiceDetailScreen() {
     setBusy("payment");
     // İşlem başına bir anahtar; belirsiz sonuçta aynı anahtar ve gövdeyle yeniden gönderilir (ikinci tahsilat açılmaz).
     const key = newIdempotencyKey("inv-pay");
-    const body = { amount: entry.amount, date: todayIso(), method: entry.method || "nakit", notes: entry.note || undefined, account_id: entry.account || null, ...(cashAmount ? { cash_amount: cashAmount } : {}), ...parasutCollectFields(psAccount) };
+    const body = { amount, date: todayIso(), method: entry.method || "nakit", notes: entry.note || undefined, account_id: entry.account || null, ...(cashAmount ? { cash_amount: cashAmount } : {}), ...parasutCollectFields(psAccount) };
     try {
       const out = await sendKeyedMoney(
         () => addLocalInvoicePayment(token, inv.id, body, key),
         () =>
           confirm({
             title: "Sonuç alınamadı",
-            message: `${formatMoney(entry.amount, cur)} tahsilat kaydedilmiş olabilir. Aynı işlemi yeniden gönderebilirsiniz; ikinci kez kaydedilmez.`,
+            message: `${formatMoney(amount, cur)} tahsilat kaydedilmiş olabilir. Aynı işlemi yeniden gönderebilirsiniz; ikinci kez kaydedilmez.`,
             confirmLabel: "Yeniden gönder",
           })
       );
@@ -538,6 +529,7 @@ export default function LocalInvoiceDetailScreen() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="local-invoice-detail">
+      {fxRequest ? <FxTlSheet request={fxRequest} /> : null}
       <StackHeader title={inv.invoice_number || "Fatura"} subtitle={formatDate(inv.issue_date)} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: spacing.huge }}
