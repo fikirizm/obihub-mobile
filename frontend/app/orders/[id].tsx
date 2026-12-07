@@ -94,11 +94,11 @@ import { getPartiesCompat } from "../../src/api-gider";
 import { partyRouteParams } from "../../src/cari-ui";
 import type { PartyView } from "../../src/types";
 import { FadeInDown, SafeAnimatedView } from "../../src/components/SafeAnimatedView";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
+import { remotePrintReady } from "../../src/remote-print";
 import { PressableScale } from "../../src/components/KPICard";
 import { useFeedback } from "../../src/ui/Feedback";
 import { fetchOrderLabelFile, labelOptionsFor, orderDisplayCodes, orderHasPrintableLabel, type LabelTemplate } from "../../src/labels";
-import { Chip } from "../../src/ui/Chip";
 import { getIntegrations } from "../../src/api";
 import { StackHeader } from "../../src/ui/Header";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
@@ -194,6 +194,11 @@ export default function OrderDetail() {
   const [printBusy, setPrintBusy] = useState<LabelTemplate | null>(null);
   const [statusBusy, setStatusBusy] = useState<string | null>(null);
   const [cloudBusy, setCloudBusy] = useState(false);
+  // "Uzaktan yazdır" yalnız uzaktan yazdırması etkin firmada görünür (src/remote-print.ts).
+  const [remoteReady, setRemoteReady] = useState(false);
+  useEffect(() => {
+    if (token) request<any>("/settings/auto-print", { method: "GET" }, token).then((s) => setRemoteReady(remotePrintReady(s))).catch(() => setRemoteReady(false));
+  }, [token]);
   const [printStatus, setPrintStatus] = useState<string | null>(null);
   const [shipBusy, setShipBusy] = useState(false);
   // Dalga 1: fatura, mağazaya iletme, işleme alma, barkod iptali.
@@ -737,11 +742,17 @@ export default function OrderDetail() {
   const ownPickBeforeShip = ownSupported && canWriteOrder && canCreateShipment;
   const ownInfo = ownSupported && parts.length > 0;
   const ownSummary = ownInfo ? parcelSummary(order, channel) : "";
+  // Uzaktan yazdır her zaman Yazdır'ın yanında: birincil eylem yazdırmaysa üstte, değilse kargo kartında.
+  const showCloud = remoteReady && Boolean(cloudBarcodes);
+  const cloudInCard = showCloud && primary !== "print";
+  const cloudButton = (size: "sm" | "md") => (
+    <Button testID="cloud-btn" size={size} label="Uzaktan yazdır" variant="secondary" icon={<CloudIcon size={16} color={colors.primary} />} busy={cloudBusy} onPress={handleCloud} />
+  );
   const showLabelCard =
     ownPickBeforeShip ||
     ownInfo ||
     showHbParcels ||
-    parts.length > 0 || trackRows.length > 0 || printOptions.length > 0 || Boolean(cloudBarcodes) || showShipInCard || Boolean(printStatus) || cargoError;
+    parts.length > 0 || trackRows.length > 0 || printOptions.length > 0 || cloudInCard || showShipInCard || Boolean(printStatus) || cargoError;
   const goCustomerCard = () =>
     scrollRef.current?.scrollTo({
       y: Math.max(0, customerY.current - spacing.md),
@@ -878,15 +889,17 @@ export default function OrderDetail() {
                 style={styles.primaryBtn}
               />
             ) : (
-              <Button
-                testID="print-btn"
-                label={labelOptions.length > 1 ? `Yazdır · ${labelOptions[0].label}` : "Etiketi yazdır"}
-                icon={<PrinterIcon size={18} color={colors.onPrimary} />}
-                busy={printBusy === labelOptions[0].template}
-                disabled={Boolean(printBusy)}
-                onPress={() => handlePrint(labelOptions[0].template)}
-                style={styles.primaryBtn}
-              />
+              <ButtonGroup style={styles.primaryBtn}>
+                <Button
+                  testID="print-btn"
+                  label={labelOptions.length > 1 ? `Yazdır · ${labelOptions[0].label}` : "Etiketi yazdır"}
+                  icon={<PrinterIcon size={18} color={colors.onPrimary} />}
+                  busy={printBusy === labelOptions[0].template}
+                  disabled={Boolean(printBusy)}
+                  onPress={() => handlePrint(labelOptions[0].template)}
+                />
+                {showCloud ? cloudButton("md") : null}
+              </ButtonGroup>
             )}
           </SafeAnimatedView>
         ) : null}
@@ -978,7 +991,7 @@ export default function OrderDetail() {
                         </Text>
                       </View>
                     </View>
-                    <View style={styles.addressActions}>
+                    <ButtonGroup style={styles.addressActions}>
                       <Button
                         testID="customer-address-copy"
                         size="sm"
@@ -986,7 +999,6 @@ export default function OrderDetail() {
                         label="Kopyala"
                         icon={<CopyIcon size={14} color={colors.textPrimary} />}
                         onPress={() => copyText(contact.address!.text, "Adres")}
-                        style={styles.flexBtn}
                       />
                       <Button
                         testID="customer-address-map"
@@ -995,9 +1007,8 @@ export default function OrderDetail() {
                         label="Haritada aç"
                         icon={<MapPinIcon size={14} color={colors.textPrimary} />}
                         onPress={() => openLink(contact.address!.mapsUrl, "Harita açılamadı.")}
-                        style={styles.flexBtn}
                       />
-                    </View>
+                    </ButtonGroup>
                   </View>
                 ) : null}
               {contact.billing ? (
@@ -1117,10 +1128,10 @@ export default function OrderDetail() {
                         <Text style={[type.caption, { color: colors.amber, marginTop: 2 }]}>Gönderi iptal edilip yeniden açılır; yeni takip numarası oluşur.</Text>
                       </View>
                       <ParcelStepper testID={`part-parcels-stepper-${p.barcode}`} value={editPick} max={OWN_CARGO_PARCEL_MAX} disabled={ownBusy} onChange={(fn) => setEditPick((cur) => fn(cur))} />
-                      <View style={{ flexDirection: "row", gap: spacing.xs, width: "100%" }}>
-                        <Button size="sm" variant="ghost" label="Vazgeç" disabled={ownBusy} onPress={() => setEditBarcode(null)} style={styles.flexBtn} />
-                        <Button testID={`part-parcels-save-${p.barcode}`} size="sm" label="Uygula" busy={ownBusy} disabled={ownBusy || editPick === p.parcels} onPress={() => handleChangeParcels(p.barcode, p.parcels)} style={styles.flexBtn} />
-                      </View>
+                      <ButtonGroup style={{ flexDirection: "row", gap: spacing.xs, width: "100%" }}>
+                        <Button size="sm" variant="ghost" label="Vazgeç" disabled={ownBusy} onPress={() => setEditBarcode(null)} />
+                        <Button testID={`part-parcels-save-${p.barcode}`} size="sm" label="Uygula" busy={ownBusy} disabled={ownBusy || editPick === p.parcels} onPress={() => handleChangeParcels(p.barcode, p.parcels)} />
+                      </ButtonGroup>
                     </View>
                   ) : (
                     <View style={[styles.parcelRow, { paddingTop: 0 }]} testID={`part-parcels-${p.barcode}`}>
@@ -1147,10 +1158,10 @@ export default function OrderDetail() {
                         <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]}>Ayrı takip numarasıyla gider.</Text>
                       </View>
                       <ParcelStepper testID="new-shipment-stepper" value={newPick ?? newShipmentStart(order)} max={OWN_CARGO_PARCEL_MAX} disabled={partBusy} onChange={(fn) => setNewPick((cur) => fn(cur ?? newShipmentStart(order)))} />
-                      <View style={{ flexDirection: "row", gap: spacing.xs, width: "100%" }}>
-                        <Button size="sm" variant="ghost" label="Vazgeç" disabled={partBusy} onPress={() => (setNewOpen(false), setNewPick(null))} style={styles.flexBtn} />
-                        <Button testID="new-shipment-create" size="sm" label={(newPick ?? newShipmentStart(order)) > 1 ? `Oluştur (${newPick ?? newShipmentStart(order)} koli)` : "Barkod oluştur"} busy={partBusy} disabled={partBusy} onPress={handleNewShipment} style={styles.flexBtn} />
-                      </View>
+                      <ButtonGroup style={{ flexDirection: "row", gap: spacing.xs, width: "100%" }}>
+                        <Button size="sm" variant="ghost" label="Vazgeç" disabled={partBusy} onPress={() => (setNewOpen(false), setNewPick(null))} />
+                        <Button testID="new-shipment-create" size="sm" label={(newPick ?? newShipmentStart(order)) > 1 ? `Oluştur (${newPick ?? newShipmentStart(order)} koli)` : "Barkod oluştur"} busy={partBusy} disabled={partBusy} onPress={handleNewShipment} />
+                      </ButtonGroup>
                     </>
                   ) : (
                     <Button testID="new-shipment-open" size="sm" variant="secondary" label="Yeni barkod (ayrı gönderi)" icon={<PlusIcon size={14} color={colors.textPrimary} />} onPress={() => setNewOpen(true)} style={styles.fullBtn} />
@@ -1227,8 +1238,9 @@ export default function OrderDetail() {
                   <ParcelStepper testID="parcel-stepper" value={parcels} onChange={(fn) => setParcelPick((cur) => fn(cur ?? defaultParcels(order)))} />
                 </View>
               ) : null}
-              {printOptions.length > 0 || cloudBarcodes || showShipInCard ? (
-                <View
+              {printOptions.length > 0 || cloudInCard || showShipInCard ? (
+                <ButtonGroup
+                  keepOrder
                   style={[
                     styles.cardActions,
                     (trackRows.length > 0 || parts.length > 0) && {
@@ -1244,38 +1256,25 @@ export default function OrderDetail() {
                       size="sm"
                       variant="secondary"
                       label={labelOptions.length > 1 ? opt.label : "Yazdır"}
-                      icon={<PrinterIcon size={14} color={colors.textPrimary} />}
+                      icon={<PrinterIcon size={14} color={colors.primary} />}
                       busy={printBusy === opt.template}
                       disabled={Boolean(printBusy)}
                       onPress={() => handlePrint(opt.template)}
-                      style={[styles.gridBtn, opt.label.length > 16 && labelOptions.length > 1 && styles.fullBtn]}
                     />
                   ))}
-                  {cloudBarcodes ? (
-                    <Button
-                      testID="cloud-btn"
-                      size="sm"
-                      label="Uzaktan yazdır"
-                      variant="secondary"
-                      icon={<CloudIcon size={14} color={colors.textPrimary} />}
-                      busy={cloudBusy}
-                      onPress={handleCloud}
-                      style={styles.gridBtn}
-                    />
-                  ) : null}
+                  {cloudInCard ? cloudButton("sm") : null}
                   {showShipInCard ? (
                     <Button
                       testID="create-shipment-btn"
                       size="sm"
                       label={shipLabel}
                       variant="secondary"
-                      icon={<TruckIcon size={14} color={colors.textPrimary} />}
+                      icon={<TruckIcon size={14} color={colors.primary} />}
                       busy={shipBusy}
                       onPress={handleCreateShipment}
-                      style={styles.gridBtn}
                     />
                   ) : null}
-                </View>
+                </ButtonGroup>
               ) : null}
               {printStatus ? (
                 <View accessibilityLiveRegion="polite" style={[styles.cardNotice, { backgroundColor: colors.primarySoft }]}>
@@ -1332,76 +1331,52 @@ export default function OrderDetail() {
             ) : null}
             {canWriteOrder && canRetryParasutPayment(order) ? (
               <View style={styles.cardActions}>
-                <Button testID="order-parasut-payment-btn" size="sm" variant="secondary" label="Tahsilatı Paraşüt'e işle" busy={parasutPayBusy} disabled={parasutPayBusy} onPress={handleParasutPayment} style={styles.gridBtn} />
+                <Button testID="order-parasut-payment-btn" size="sm" variant="secondary" label="Tahsilatı Paraşüt'e işle" busy={parasutPayBusy} disabled={parasutPayBusy} onPress={handleParasutPayment} style={{ flexGrow: 1 }} />
               </View>
             ) : null}
           </Card>
-          {canWriteOrder && ((inv.canCreate && primary !== "invoice") || inv.canShare || badge.action === "officialize") ? (
-            <View style={styles.actions}>
-              {badge.action === "officialize" ? (
-                <Button
-                  testID="invoice-officialize-btn"
-                  label={officializerLabel}
-                  variant="secondary"
-                  icon={<FileTextIcon size={16} color={colors.textPrimary} />}
-                  onPress={handleOpenInvoice}
-                  style={styles.flexBtn}
-                />
-              ) : null}
-              {inv.canCreate && primary !== "invoice" ? (
-                <Button
-                  testID="invoice-create-btn"
-                  label={badge.action === "retry" ? "Tekrar dene" : "Faturalandır"}
-                  variant="secondary"
-                  icon={<FileTextIcon size={16} color={colors.textPrimary} />}
-                  busy={invoiceBusy}
-                  onPress={handleCreateInvoice}
-                  style={styles.flexBtn}
-                />
-              ) : null}
-              {inv.canShare ? (
-                <Button
-                  testID="invoice-share-btn"
-                  label={inv.sharedToTrendyol ? "Mağazaya yeniden ilet" : "Mağazaya ilet"}
-                  variant="secondary"
-                  busy={shareBusy}
-                  onPress={handleShareInvoice}
-                  style={styles.flexBtn}
-                />
-              ) : null}
-            </View>
-          ) : null}
-          {/* Dalga 5a: siparişten irsaliye (kargo firması/takip no dolu gelir; sipariş stoğu zaten düştüğü için irsaliye stoğa dokunmaz). */}
-          {canManage(user, "inventory") ? (
-            <View style={styles.actions}>
+          <ButtonGroup style={styles.actions}>
+            {canWriteOrder && badge.action === "officialize" ? (
+              <Button testID="invoice-officialize-btn" label={officializerLabel} variant="secondary" icon={<FileTextIcon size={16} color={colors.primary} />} onPress={handleOpenInvoice} />
+            ) : null}
+            {canWriteOrder && inv.canCreate && primary !== "invoice" ? (
+              <Button testID="invoice-create-btn" label={badge.action === "retry" ? "Tekrar dene" : "Faturalandır"} variant="secondary" icon={<FileTextIcon size={16} color={colors.primary} />} busy={invoiceBusy} onPress={handleCreateInvoice} />
+            ) : null}
+            {canWriteOrder && inv.canShare ? (
+              <Button testID="invoice-share-btn" label={inv.sharedToTrendyol ? "Mağazaya yeniden ilet" : "Mağazaya ilet"} variant="secondary" busy={shareBusy} onPress={handleShareInvoice} />
+            ) : null}
+            {/* Dalga 5a: siparişten irsaliye (kargo firması/takip no dolu gelir; sipariş stoğu zaten düştüğü için irsaliye stoğa dokunmaz). */}
+            {canManage(user, "inventory") ? (
               <Button
                 testID="order-dispatch-btn"
                 label="İrsaliye oluştur"
-                variant="ghost"
+                variant="secondary"
                 onPress={() => router.push({ pathname: "/dispatch/new", params: { orderId: String(order.id), title: String(order.channel_order_id || "") } } as any)}
-                style={styles.flexBtn}
               />
-            </View>
-          ) : null}
+            ) : null}
+          </ButtonGroup>
         </SafeAnimatedView>
 
         {canChangeStatus ? (
           <SafeAnimatedView entering={FadeInDown.delay(105).duration(380)}>
             <SectionTitle title="Durumu değiştir" />
-            <View style={styles.statusWrap} testID="status-chips">
+            <ButtonGroup keepOrder style={styles.statusWrap} testID="status-chips">
               {ORDER_STATUS_OPTIONS.map((opt) => {
                 const isCurrent = currentStatus === opt.value;
                 return (
-                  <Chip
+                  <Button
                     key={opt.value}
                     testID={`status-${opt.value}`}
-                    label={statusBusy === opt.value ? `${opt.label}…` : isCurrent ? `✓ ${opt.label}` : opt.label}
+                    size="sm"
+                    variant="secondary"
+                    label={isCurrent ? `✓ ${opt.label}` : opt.label}
                     selected={isCurrent}
+                    busy={statusBusy === opt.value}
                     onPress={isCurrent ? undefined : () => handleStatusChange(opt.value)}
                   />
                 );
               })}
-            </View>
+            </ButtonGroup>
             <Text style={[type.caption, styles.statusHint, { color: colors.textTertiary }]}>
               {currentStatus ? "Yeni durumu seçin; onaydan sonra kaydedilir." : `Mevcut durum: ${displayOrderStatus(order, provider)}`}
             </Text>
@@ -1569,7 +1544,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     marginTop: spacing.sm,
   },
-  flexBtn: { flex: 1, minWidth: 0, paddingHorizontal: spacing.xs },
   notice: {
     flexDirection: "row",
     alignItems: "center",
@@ -1620,12 +1594,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   fullBtn: { flexBasis: "100%" },
-  gridBtn: {
-    flexGrow: 1,
-    flexBasis: "45%",
-    minWidth: 0,
-    paddingHorizontal: spacing.xs,
-  },
   cardNotice: {
     flexDirection: "row",
     alignItems: "center",
@@ -1636,12 +1604,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
   },
-  statusWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-  },
+  statusWrap: { paddingHorizontal: spacing.lg },
   statusHint: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   breakdown: {
     paddingHorizontal: spacing.md,

@@ -11,7 +11,7 @@ import { applyReconciliation, dismissReconciliation, getReconciliation, type Rec
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
 import { useFeedback } from "../ui/Feedback";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 import { AlertIcon, ArrowRightIcon } from "./Icons";
 
 const PROGRAM_LABELS: Record<string, string> = { bizimhesap: "BizimHesap", parasut: "Paraşüt", benimpos: "BenimPOS" };
@@ -151,7 +151,7 @@ export function AccountingDifferences({ onChanged }: { onChanged?: () => void })
                       .join(" · ")}
                   </Text>
                   {canAct ? (
-                    <View style={styles.actions}>
+                    <ButtonGroup style={styles.actions}>
                       <Button
                         size="sm"
                         label="Farkı al"
@@ -169,7 +169,7 @@ export function AccountingDifferences({ onChanged }: { onChanged?: () => void })
                         disabled={Boolean(busy)}
                         onPress={() => act(r, "dismiss")}
                       />
-                    </View>
+                    </ButtonGroup>
                   ) : null}
                 </View>
               ))}

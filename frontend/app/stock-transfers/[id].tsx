@@ -18,7 +18,7 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Note } from "../../src/components/sms/SmsParts";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
@@ -201,10 +201,10 @@ export default function StockTransferDetailScreen() {
                   error={reasonError || undefined}
                   onChangeText={(v) => (setReason(v), setReasonError(""))}
                 />
-                <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                  <Button variant="secondary" label="Vazgeç" onPress={() => (setCancelOpen(false), setReasonError(""))} style={{ flex: 1 }} />
-                  <Button testID="trf-cancel" label="İptal et" busy={busy === "cancel"} onPress={cancel} style={{ flex: 1 }} />
-                </View>
+                <ButtonGroup style={{ flexDirection: "row", gap: spacing.sm }}>
+                  <Button variant="secondary" label="Vazgeç" onPress={() => (setCancelOpen(false), setReasonError(""))} />
+                  <Button testID="trf-cancel" label="İptal et" busy={busy === "cancel"} onPress={cancel} />
+                </ButtonGroup>
               </View>
             </Card>
           ) : null}

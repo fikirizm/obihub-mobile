@@ -27,7 +27,7 @@ import { CheckIcon, InboxIcon } from "../../src/components/Icons";
 import { EmptyState } from "../../src/components/EmptyState";
 import { OrderCardSkeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
@@ -255,7 +255,7 @@ export default function IncomingInvoicesScreen() {
           {selecting ? (
             <View testID="incoming-bulk" style={[styles.bulk, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
               <Text style={[type.callout, { color: colors.textPrimary, fontWeight: "700" }]}>{selected.length ? `${selected.length} belge seçildi` : "Belgeleri seçin"}</Text>
-              <View style={styles.bulkRow}>
+              <ButtonGroup style={styles.bulkRow}>
                 {canBulkImport ? <Button testID="incoming-bulk-import" size="sm" label="İçeri al" disabled={!selected.length || Boolean(bulkBusy)} onPress={() => bulkImport(selected)} /> : null}
                 {canArchive ? (
                   <Button
@@ -274,7 +274,7 @@ export default function IncomingInvoicesScreen() {
                     <Button testID="incoming-download-xml" size="sm" variant="secondary" label="XML indir" busy={bulkBusy === "xml"} disabled={!selected.length || selected.length > MAX_DOWNLOAD || Boolean(bulkBusy)} onPress={() => doDownload("xml")} />
                   </>
                 ) : null}
-              </View>
+              </ButtonGroup>
               <Text style={[type.caption, { color: selected.length > MAX_DOWNLOAD ? colors.error : colors.textTertiary }]}>
                 {selected.length > MAX_DOWNLOAD ? `İndirme için en çok ${MAX_DOWNLOAD} belge seçin.` : "Arşiv yalnız ObiHub görünümünü değiştirir; Paraşüt'e yazılmaz."}
               </Text>

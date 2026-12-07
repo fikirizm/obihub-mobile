@@ -35,7 +35,7 @@ import { spacing, tabular, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, ChartIcon } from "../../src/components/Icons";
 import { CurrencyChips, FigureHero, InfoNote, RangeBar } from "../../src/components/reports/ReportParts";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
@@ -226,12 +226,12 @@ export default function PeriodReportScreen() {
             <View style={[styles.block, { gap: spacing.sm }]}>
               {docs.status === "idle" ? <Text style={[type.caption, { color: colors.textTertiary }]}>Döküm, rapor ağırlaşmasın diye istenince açılır.</Text> : null}
               {docs.status === "error" ? <InfoNote tone="warning">{docs.message}</InfoNote> : null}
-              <View style={styles.actions}>
+              <ButtonGroup style={styles.actions}>
                 {docs.status !== "ready" ? (
                   <Button testID="report-docs" size="sm" variant="secondary" label={docs.status === "loading" ? "Yükleniyor…" : "Belge dökümünü göster"} disabled={docs.status === "loading"} onPress={() => loadDocs().catch(() => undefined)} />
                 ) : null}
                 <Button testID="report-csv" size="sm" variant="secondary" label={sharing ? "Hazırlanıyor…" : "CSV paylaş"} disabled={sharing} onPress={shareCsv} />
-              </View>
+              </ButtonGroup>
             </View>
             {docs.status === "ready" ? (
               <Card style={styles.block}>

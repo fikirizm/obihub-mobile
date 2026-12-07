@@ -38,7 +38,7 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Skeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
 import { POS_PREPAID_NOTE, posPrepaid } from "../../src/pos-invoice";
@@ -645,44 +645,35 @@ export default function LocalInvoiceDetailScreen() {
         {posPrepaid(inv) && remaining > 0.004 ? (
           <Text testID="invoice-pos-prepaid" style={[type.caption, { color: colors.textTertiary, marginHorizontal: spacing.lg }]}>{POS_PREPAID_NOTE}</Text>
         ) : null}
-        {canOfficialize || canCollect ? (
-          <SafeAnimatedView entering={FadeInDown.delay(80).duration(380)} style={[styles.actions, styles.actionsWrap]}>
-            {canCollect ? <Button testID="invoice-collect" label="Tahsilat ekle" busy={busy === "payment"} disabled={Boolean(busy)} onPress={onCollect} style={styles.wrapBtn} /> : null}
-            {canCollect && cur === "TRY" ? (
-              <Button
-                testID="invoice-cheque"
-                label="Çek al"
-                variant="secondary"
-                disabled={Boolean(busy)}
-                onPress={() => router.push({ pathname: "/cheques/receive", params: { invoiceId: inv.id, amount: String(remaining.toFixed(2)), title: [inv.invoice_number, inv.customer_name].filter(Boolean).join(" · "), drawer: inv.customer_name || "" } } as any)}
-                style={styles.wrapBtn}
-              />
-            ) : null}
-            {canOfficialize ? (
-              <Button testID="invoice-officialize" label="Resmileştir" variant="secondary" busy={busy === "official"} disabled={Boolean(busy)} onPress={onOfficialize} style={styles.wrapBtn} />
-            ) : null}
+        {canOfficialize || canCollect || canEditInvoice ? (
+          <SafeAnimatedView entering={FadeInDown.delay(80).duration(380)}>
+            <ButtonGroup style={styles.actions}>
+              {canCollect ? <Button testID="invoice-collect" label="Tahsilat ekle" busy={busy === "payment"} disabled={Boolean(busy)} onPress={onCollect} /> : null}
+              {canCollect && cur === "TRY" ? (
+                <Button
+                  testID="invoice-cheque"
+                  label="Çek al"
+                  variant="secondary"
+                  disabled={Boolean(busy)}
+                  onPress={() => router.push({ pathname: "/cheques/receive", params: { invoiceId: inv.id, amount: String(remaining.toFixed(2)), title: [inv.invoice_number, inv.customer_name].filter(Boolean).join(" · "), drawer: inv.customer_name || "" } } as any)}
+                />
+              ) : null}
+              {canOfficialize ? (
+                <Button testID="invoice-officialize" label="Resmileştir" variant="secondary" busy={busy === "official"} disabled={Boolean(busy)} onPress={onOfficialize} />
+              ) : null}
+              {canEditInvoice ? (
+                <Button testID="invoice-edit" label="Düzenle" variant="secondary" disabled={Boolean(busy)} onPress={() => router.push({ pathname: "/local-invoices/new", params: { id: inv.id } })} />
+              ) : null}
+            </ButtonGroup>
           </SafeAnimatedView>
         ) : null}
 
-
-        {canEditInvoice ? (
-          <SafeAnimatedView entering={FadeInDown.delay(95).duration(380)} style={styles.actions}>
-            <Button
-              testID="invoice-edit"
-              label="Düzenle"
-              variant="secondary"
-              disabled={Boolean(busy)}
-              onPress={() => router.push({ pathname: "/local-invoices/new", params: { id: inv.id } })}
-              style={{ flex: 1 }}
-            />
-          </SafeAnimatedView>
-        ) : null}
 
         {/* D-12 yaşam döngüsü: düğmeler sunucunun actions'ına göre (iptal, iade, kopya, arşiv, geçmiş, PDF). */}
         {mayWrite || lc.preview ? (
           <SafeAnimatedView entering={FadeInDown.delay(100).duration(380)}>
             <SectionTitle title="Belge işlemleri" action={inv.archived ? <StatusBadge label="Arşivde" kind="neutral" size="sm" /> : undefined} />
-            <View style={styles.lcGrid}>
+            <ButtonGroup style={styles.docActions}>
               {lc.preview ? <Button testID="invoice-pdf" size="sm" variant="secondary" label={lc.official_pdf ? "Resmi PDF" : "PDF / Yazdır"} busy={busy === "pdf"} disabled={Boolean(busy)} onPress={onPdf} /> : null}
               {mayWrite && lc.edit_meta && !canEditInvoice ? (
                 <Button
@@ -752,7 +743,7 @@ export default function LocalInvoiceDetailScreen() {
                 label="Geçmiş"
                 onPress={() => router.push({ pathname: "/local-invoices/events", params: { id: inv.id, title: inv.invoice_number || "" } })}
               />
-            </View>
+            </ButtonGroup>
             {inv.cancel_reason ? <Text style={[type.caption, styles.note, { color: colors.textSecondary }]}>{`İptal gerekçesi: ${inv.cancel_reason}`}</Text> : null}
           </SafeAnimatedView>
         ) : null}
@@ -858,12 +849,12 @@ export default function LocalInvoiceDetailScreen() {
                   </View>
                 ) : null}
                 {acts && (acts.edit || acts.void) ? (
-                  <View style={styles.rowActs}>
+                  <ButtonGroup compact style={styles.rowActs}>
                     {acts.edit ? (
                       <Button testID={`invoice-pay-edit-${p.id}`} size="sm" variant="secondary" label="Düzenle" disabled={Boolean(busy)} onPress={() => onEditPayment(p)} />
                     ) : null}
-                    <Button testID={`invoice-pay-void-${p.id}`} size="sm" variant="secondary" label="Sil" busy={voidingId === p.id} disabled={Boolean(busy)} onPress={() => onVoidPayment(p)} />
-                  </View>
+                    <Button testID={`invoice-pay-void-${p.id}`} size="sm" variant="destructive" label="Sil" busy={voidingId === p.id} disabled={Boolean(busy)} onPress={() => onVoidPayment(p)} />
+                  </ButtonGroup>
                 ) : null}
                 </View>
                 );
@@ -887,7 +878,7 @@ export default function LocalInvoiceDetailScreen() {
 
 const styles = StyleSheet.create({
   classRow: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
-  lcGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginHorizontal: spacing.lg },
+  docActions: { marginHorizontal: spacing.lg },
   badges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
   note: { marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
   wrap: { flex: 1 },
@@ -903,9 +894,6 @@ const styles = StyleSheet.create({
   psRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.sm, marginTop: -spacing.xs },
   rowActs: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.sm, marginTop: -spacing.xs },
   actions: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: spacing.md },
-  // Üç eylem bir satıra sığmaz ("Resmileştir" kelime ortasından bölünüyordu): ikişerli sarılır, tek kalan tam genişlik.
-  actionsWrap: { flexWrap: "wrap" },
-  wrapBtn: { flexGrow: 1, flexBasis: "40%" },
   skeleton: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.md },
   skeletonHero: { borderRadius: radius.xxl, padding: spacing.lg, gap: spacing.lg },
   skeletonHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },

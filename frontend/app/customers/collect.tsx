@@ -40,7 +40,7 @@ import { AllocationRows } from "../../src/components/AllocationRows";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, WalletIcon } from "../../src/components/Icons";
 import { Skeleton } from "../../src/components/Skeleton";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
@@ -307,10 +307,10 @@ export default function CustomerCollectScreen() {
                     <Card style={[styles.block, { marginTop: spacing.sm }]}>
                       <AllocationRows invoices={invoices} values={values} errors={alloc.errors} currency={currency} disabled={locked} onChange={(k, v) => { setAllocError(""); setValues((p) => ({ ...p, [k]: v })); }} />
                     </Card>
-                    <View style={[styles.inline, styles.form]}>
+                    <ButtonGroup style={[styles.inline, styles.form]}>
                       <Button testID="collect-autofill" size="sm" variant="secondary" label="En eski vadeden doldur" disabled={locked || !amt || amt <= 0n} onPress={() => amt && setValues(autoFill(invoices, amt))} />
                       <Button testID="collect-clear" size="sm" variant="secondary" label="Temizle" disabled={locked} onPress={() => setValues({})} />
-                    </View>
+                    </ButtonGroup>
                     <View testID="collect-alloc-summary" style={[styles.summary, styles.block]}>
                       <Text style={[type.callout, tabular, { color: colors.textPrimary }]}>{`Dağıtılan ${formatMinor(alloc.total, currency)}`}</Text>
                       {amt ? (

@@ -16,7 +16,7 @@ import { BagIcon, HomeIcon, PlusIcon, ReceiptIcon, RefreshIcon, TagIcon, WalletI
 import { CashWarnings } from "../../src/components/CashWarnings";
 import { EmptyState } from "../../src/components/EmptyState";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { StackHeader } from "../../src/ui/Header";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
@@ -187,23 +187,23 @@ export default function CashScreen() {
             <Text testID="cash-archived-note" style={[type.caption, { color: colors.textTertiary, marginHorizontal: spacing.lg, marginTop: spacing.sm }]}>{archNote}</Text>
           ) : null}
           {mayWrite && status === "active" ? (
-            <SafeAnimatedView entering={FadeInDown.delay(40).duration(380)} style={styles.actions}>
-              <Button
-                testID="cash-transfer"
-                label="Virman"
-                icon={<RefreshIcon size={16} color={ON_HERO.text} />}
-                disabled={writable.length < 2}
-                onPress={() => router.push("/cash/transfer")}
-                style={{ flex: 1 }}
-              />
-              <Button
-                testID="cash-new-account"
-                label="Yeni hesap"
-                variant="secondary"
-                icon={<PlusIcon size={16} color={colors.textPrimary} />}
-                onPress={() => router.push("/cash/new")}
-                style={{ flex: 1 }}
-              />
+            <SafeAnimatedView entering={FadeInDown.delay(40).duration(380)}>
+              <ButtonGroup style={styles.actions}>
+                <Button
+                  testID="cash-transfer"
+                  label="Virman"
+                  icon={<RefreshIcon size={16} color={ON_HERO.text} />}
+                  disabled={writable.length < 2}
+                  onPress={() => router.push("/cash/transfer")}
+                />
+                <Button
+                  testID="cash-new-account"
+                  label="Yeni hesap"
+                  variant="secondary"
+                  icon={<PlusIcon size={16} color={colors.textPrimary} />}
+                  onPress={() => router.push("/cash/new")}
+                />
+              </ButtonGroup>
             </SafeAnimatedView>
           ) : null}
 

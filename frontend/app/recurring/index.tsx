@@ -13,7 +13,7 @@ import { formatDate } from "../../src/utils";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, RefreshIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { Card } from "../../src/ui/ListRow";
@@ -120,7 +120,7 @@ export default function RecurringScreen() {
                       )}
                     </View>
                   ) : null}
-                  <View style={styles.acts}>
+                  <ButtonGroup style={styles.acts}>
                     <Button size="sm" variant="ghost" label={runs ? "Geçmişi gizle" : "Geçmiş"} onPress={() => showRuns(p)} />
                     {mayWrite && st.action ? (
                       <Button testID={`recurring-${st.action}-${p.id}`} size="sm" variant="secondary" label={st.action === "pause" ? "Durdur" : "Sürdür"} busy={busy === p.id} onPress={() => toggle(p, st.action!)} />
@@ -128,7 +128,7 @@ export default function RecurringScreen() {
                     {p.source_invoice_id ? (
                       <Button size="sm" variant="ghost" label="Şablon fatura" onPress={() => router.push({ pathname: "/local-invoices/[id]", params: { id: String(p.source_invoice_id) } })} />
                     ) : null}
-                  </View>
+                  </ButtonGroup>
                 </Card>
               </View>
             );

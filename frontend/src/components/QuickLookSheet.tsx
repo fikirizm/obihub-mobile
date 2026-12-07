@@ -10,7 +10,7 @@ import { balanceRows, channelText, dayText, ledgerRow, purchaseView, saleRows, s
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
 import { formatMoney } from "../utils";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 
 type Sec<T> = { status: "loading" } | { status: "ready"; data: T } | { status: "error"; msg: string } | { status: "hidden" };
 const enc = encodeURIComponent;
@@ -307,7 +307,7 @@ export function QuickLookSheet({
           <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ gap: spacing.md }}>
             {target.kind === "cari" ? <CariBody token={token} id={target.id} /> : <UrunBody token={token} id={target.id} />}
           </ScrollView>
-          <View style={styles.actions}>
+          <ButtonGroup style={styles.actions}>
             {target.kind === "cari" ? (
               <Button
                 testID="quicklook-open-card"
@@ -320,11 +320,10 @@ export function QuickLookSheet({
                     params: { id: target.id, name: target.name },
                   } as any);
                 }}
-                style={{ flex: 1 }}
               />
             ) : null}
-            <Button testID="quicklook-close" label="Kapat" onPress={onClose} style={{ flex: 1 }} />
-          </View>
+            <Button testID="quicklook-close" label="Kapat" onPress={onClose} />
+          </ButtonGroup>
         </View>
       </View>
     </Modal>

@@ -7,7 +7,7 @@ import { request } from "../api";
 import { isBusyState, pushLabel, webStatusLabel, webStatusTone } from "../product-text";
 import { useTheme } from "../theme/ThemeProvider";
 import { spacing, type } from "../theme/tokens";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 import { useFeedback } from "../ui/Feedback";
 import { Card, SectionTitle } from "../ui/ListRow";
 import { PlatformLogo } from "./PlatformLogo";
@@ -66,10 +66,10 @@ export function WebStoreProductCard({ token, productId, canPush }: { token: stri
         </View>
         {d.reason ? <Text style={[type.footnote, { color: colors.textSecondary, marginTop: spacing.sm }]}>{d.reason}</Text> : null}
         <Text style={[type.caption, { color: colors.textTertiary, marginTop: spacing.sm }]}>Fiyat, kategori ve stok ObiHub ürün kartınızdan alınır. Tekrar göndermek aynı ürünü günceller.</Text>
-        <View style={[styles.actions, { marginTop: spacing.md }]}>
-          {canPush ? <Button testID="web-store-push" size="sm" label={pushLabel(d)} busy={busy} disabled={busy} onPress={send} style={{ flex: 1 }} /> : null}
-          {d.url ? <Button size="sm" variant="secondary" label="Mağazada gör" onPress={() => Linking.openURL(String(d.url)).catch(() => undefined)} style={{ flex: 1 }} /> : null}
-        </View>
+        <ButtonGroup style={[styles.actions, { marginTop: spacing.md }]}>
+          {canPush ? <Button testID="web-store-push" size="sm" label={pushLabel(d)} busy={busy} disabled={busy} onPress={send} /> : null}
+          {d.url ? <Button size="sm" variant="secondary" label="Mağazada gör" onPress={() => Linking.openURL(String(d.url)).catch(() => undefined)} /> : null}
+        </ButtonGroup>
       </Card>
     </View>
   );

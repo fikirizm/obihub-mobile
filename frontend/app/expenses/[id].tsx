@@ -39,7 +39,7 @@ import {
 } from "../../src/components/SafeAnimatedView";
 import { Skeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { DeleteGuardSheet } from "../../src/components/DeleteGuardSheet";
 import { doneText, type GuardAction } from "../../src/delete-guard";
@@ -484,7 +484,7 @@ export default function ExpenseDetailScreen() {
           </Card>
         </SafeAnimatedView>
         {/* Dalga 1 P1.3: özet PDF (resmi e-Fatura görüntüsü değil), kopya ve geçmiş. */}
-        <View style={styles.extraRow}>
+        <ButtonGroup style={styles.extraRow}>
           <Button
             testID="expense-pdf-btn"
             size="sm"
@@ -508,10 +508,9 @@ export default function ExpenseDetailScreen() {
                 setPdfBusy(false);
               }
             }}
-            style={{ flex: 1 }}
           />
           {canManage(user, "billing") ? (
-            <Button testID="expense-copy-btn" size="sm" variant="secondary" label="Kopyasını oluştur" onPress={() => router.push({ pathname: "/expenses/new", params: { copy: d.id } })} style={{ flex: 1 }} />
+            <Button testID="expense-copy-btn" size="sm" variant="secondary" label="Kopyasını oluştur" onPress={() => router.push({ pathname: "/expenses/new", params: { copy: d.id } })} />
           ) : null}
           <Button
             testID="expense-history-btn"
@@ -519,9 +518,8 @@ export default function ExpenseDetailScreen() {
             variant="ghost"
             label="Geçmiş"
             onPress={() => router.push({ pathname: "/expenses/history", params: { ref: d.id, title: [d.supplier.name, d.document_number].filter(Boolean).join(" · ") } } as any)}
-            style={{ flex: 1 }}
           />
-        </View>
+        </ButtonGroup>
         {canManage(user, "billing") ? (
           <View style={styles.lifeWrap}>
             {d.archived ? (

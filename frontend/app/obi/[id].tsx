@@ -35,7 +35,7 @@ import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, type } from "../../src/theme/tokens";
 import { PressableScale } from "../../src/components/KPICard";
 import { Note } from "../../src/components/sms/SmsParts";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
@@ -286,10 +286,10 @@ export default function ObiChatScreen() {
                   onChangeText={(v) => (setDraft({ ...draft, message: v }), setDraftError(""))}
                 />
                 {draftError ? <Text style={[type.caption, { color: colors.error }]}>{draftError}</Text> : null}
-                <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                  <Button variant="secondary" label="Vazgeç" onPress={() => (setDraft(null), setDraftError(""))} style={{ flex: 1 }} />
-                  <Button testID="obi-ticket-send" label="Gönder" busy={draftBusy} onPress={submitTicket} style={{ flex: 1 }} />
-                </View>
+                <ButtonGroup style={{ flexDirection: "row", gap: spacing.sm }}>
+                  <Button variant="secondary" label="Vazgeç" onPress={() => (setDraft(null), setDraftError(""))} />
+                  <Button testID="obi-ticket-send" label="Gönder" busy={draftBusy} onPress={submitTicket} />
+                </ButtonGroup>
               </View>
             </Card>
           ) : null}

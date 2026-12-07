@@ -11,7 +11,7 @@ import { radius, spacing, tabular, type } from "../../../src/theme/tokens";
 import { CheckIcon } from "../../../src/components/Icons";
 import { PressableScale } from "../../../src/components/KPICard";
 import { EmptyState } from "../../../src/components/EmptyState";
-import { Button } from "../../../src/ui/Button";
+import { Button, ButtonGroup } from "../../../src/ui/Button";
 import { useFeedback } from "../../../src/ui/Feedback";
 import { FormField } from "../../../src/ui/FormField";
 import { StackHeader } from "../../../src/ui/Header";
@@ -128,10 +128,10 @@ export default function SmsListScreen() {
                     </View>
                   </>
                 ) : (
-                  <>
-                    <Button testID="sms-list-rename" size="sm" variant="secondary" label="Yeniden adlandır" onPress={() => (setName(d.name), setRenaming(true))} style={{ flex: 1 }} />
-                    <Button testID="sms-list-delete" size="sm" variant="ghost" label="Listeyi sil" busy={busy === "delete"} onPress={remove} style={{ flex: 1 }} />
-                  </>
+                  <ButtonGroup style={{ flex: 1 }}>
+                    <Button testID="sms-list-rename" size="sm" variant="secondary" label="Yeniden adlandır" onPress={() => (setName(d.name), setRenaming(true))} />
+                    <Button testID="sms-list-delete" size="sm" variant="destructive" label="Listeyi sil" busy={busy === "delete"} onPress={remove} />
+                  </ButtonGroup>
                 )}
               </View>
               <SearchField testID="sms-list-search" value={query} onChangeText={setQuery} placeholder="Ad ya da numara ara" />

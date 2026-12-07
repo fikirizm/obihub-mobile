@@ -13,7 +13,7 @@ import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
 import { CheckIcon } from "../../src/components/Icons";
 import { PressableScale } from "../../src/components/KPICard";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { Card } from "../../src/ui/ListRow";
@@ -140,11 +140,11 @@ export default function ChannelQueueScreen() {
                       </View>
                     ))}
                     {picking === r.id && token ? <ProductPicker token={token} onPick={(pid) => decide(r.id, "link", pid)} onCancel={() => setPicking("")} /> : null}
-                    <View style={styles.actions}>
+                    <ButtonGroup style={styles.actions}>
                       {picking !== r.id ? <Button testID={`cq-other-${r.id}`} size="sm" variant="secondary" label="Başka karta bağla" disabled={busy} onPress={() => setPicking(r.id)} /> : null}
                       <Button testID={`cq-new-${r.id}`} size="sm" variant="secondary" label="Yeni ürün aç" disabled={busy} onPress={() => decide(r.id, "new")} />
                       <Button testID={`cq-skip-${r.id}`} size="sm" variant="ghost" label="Yoksay" disabled={busy} onPress={() => decide(r.id, "skip")} />
-                    </View>
+                    </ButtonGroup>
                   </>
                 )}
               </View>

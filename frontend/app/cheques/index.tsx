@@ -16,7 +16,7 @@ import { formatDate, formatMoney } from "../../src/utils";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, WalletIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { Chip, ChipRow, SegmentedControl } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
@@ -239,20 +239,20 @@ export default function ChequesScreen() {
                 ) : null}
                 {c.detached ? <Text style={[type.caption, { color: colors.amber }]}>Faturadaki tahsilat satırı değişmiş; çek yalnız silinebilir.</Text> : null}
                 {acts.length ? (
-                  <View style={styles.acts}>
+                  <ButtonGroup style={styles.acts}>
                     {acts.map((a) => (
                       <Button
                         key={a}
                         testID={`cheque-${a}-${c.id}`}
                         size="sm"
-                        variant={a === "delete" ? "ghost" : "secondary"}
+                        variant={a === "delete" ? "destructive" : "secondary"}
                         label={ACTION_LABEL[a]}
                         busy={busy === c.id && a !== "delete"}
                         disabled={Boolean(busy) || c.busy}
                         onPress={() => run(c, a)}
                       />
                     ))}
-                  </View>
+                  </ButtonGroup>
                 ) : null}
               </Card>
               </View>

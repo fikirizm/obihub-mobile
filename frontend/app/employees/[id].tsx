@@ -16,7 +16,7 @@ import { AccountOption } from "../../src/components/AccountOption";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon } from "../../src/components/Icons";
 import { Note } from "../../src/components/sms/SmsParts";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
@@ -180,10 +180,10 @@ export default function EmployeeDetailScreen() {
                 {tried && errs.account ? <Text style={[type.caption, styles.block, { color: colors.error }]}>{errs.account}</Text> : null}
                 <View style={[styles.block, { gap: spacing.sm }]}>
                   {txnError ? <Note tone={uncertain ? "warning" : "error"} testID="employee-txn-error">{txnError}</Note> : null}
-                  <View style={styles.actions}>
+                  <ButtonGroup style={styles.actions}>
                     <Button testID="employee-txn-save" label={busy ? "Kaydediliyor…" : uncertain ? "Yeniden gönder" : "Kaydet"} busy={busy} disabled={busy} onPress={saveTxn} />
                     {!uncertain ? <Button variant="secondary" label="Vazgeç" disabled={busy} onPress={() => (setForm(null), setTried(false), setTxnError(""))} /> : null}
-                  </View>
+                  </ButtonGroup>
                 </View>
               </>
             ) : (

@@ -741,7 +741,7 @@ export default function PosScreen() {
               <Button testID="pos-checkout" label="Tahsil et" icon={<WalletIcon size={18} color={colors.onPrimary} />} onPress={() => (discount === null ? setError("İndirim tutarı geçersiz: en çok 2 ondalık, ör. 12,50.") : (setError(""), setStage("pay")))} />
             ) : (
               <View style={styles.row2}>
-                {!locked ? <Button variant="secondary" label="Geri" onPress={() => setStage("cart")} style={{ flex: 1 }} /> : null}
+                {!locked ? <Button variant="secondary" label="Geri" onPress={() => setStage("cart")} style={{ flexGrow: 1 }} /> : null}
                 <Button
                   testID="pos-charge"
                   label={uncertain ? "Aynı ödemeyi yeniden gönder" : payment === "acik_hesap" ? `Açık hesaba ${formatTry(totals.total)} yaz` : `${payment === "kart" ? "Kartla" : payment === "karma" ? "Nakit + kart" : "Nakit"} ${formatTry(totals.total)} al`}

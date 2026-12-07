@@ -683,6 +683,9 @@ http
       const hit = orders.find((o) => o.channel_order_id === no);
       return send(res, 200, { success: true, message: hit ? "Sipariş güncellendi" : "Sipariş bulunamadı", count: 0, updated_count: hit ? 1 : 0, total_fetched: hit ? 1 : 0 });
     }
+    // Uzaktan yazdırma durumu (web ile aynı uç); /__mode?autoprint=0 → kapalı, düğme gizlenir.
+    if (req.method === "GET" && path === "/settings/auto-print")
+      return send(res, 200, { allowed: true, enabled: state.autoprint !== "0", has_agent_token: state.autoprint !== "0" });
     if (req.method === "POST" && path.startsWith("/print-jobs/enqueue/"))
       return send(res, 200, state.autoprint === "0" ? { success: false, message: "Auto print kapalı veya kullanıcı yetkili değil." } : { success: true, job_id: "j1", status: "pending" });
     // İlk kullanım dalgası: 15 günü aşan çekim arka plan işi (202 + job_id); sürerken 409 + X-Job-Id.

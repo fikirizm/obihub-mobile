@@ -9,7 +9,7 @@ import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
-import { Button } from "./Button";
+import { Button, ButtonGroup } from "./Button";
 
 type ToastKind = "success" | "error" | "info";
 type ConfirmOptions = {
@@ -416,16 +416,15 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                 </Text>
               ) : null}
               {/* Düğmeler yan yana: küçük ekranlarda da sayfa sığar. */}
-              <View style={styles.numberActions}>
-                <Button testID="number-cancel" label="Vazgeç" variant="secondary" onPress={() => settleNumber(null)} style={{ flex: 1 }} />
+              <ButtonGroup style={styles.numberActions}>
+                <Button testID="number-cancel" label="Vazgeç" variant="secondary" onPress={() => settleNumber(null)} />
                 <Button
                   testID="number-accept"
                   label={numberState.confirmLabel || "Kaydet"}
                   disabled={parsedNumber === null}
                   onPress={() => settleNumber(parsedNumber)}
-                  style={{ flex: 1 }}
                 />
-              </View>
+              </ButtonGroup>
             </Animated.View>
           ) : null}
         </KeyboardAvoidingView>

@@ -16,7 +16,7 @@ import { runVoidCollection } from "../../src/collection-flow";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { formatDate, formatMoney } from "../../src/utils";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { DetailHero } from "../../src/ui/DetailHero";
@@ -421,11 +421,13 @@ export default function CustomerDetailScreen() {
           </View>
         ) : null}
         {canEditParty || canDeleteParty ? (
-          <SafeAnimatedView entering={FadeInDown.delay(90).duration(380)} style={styles.manageRow}>
-            {canEditParty ? (
-              <Button testID="customer-edit" variant="secondary" label="Düzenle" onPress={() => router.push({ pathname: "/customers/new", params: { id } })} style={{ flex: 1 }} />
-            ) : null}
-            {canDeleteParty ? <Button testID="customer-delete" variant="secondary" label="Sil" busy={deleting} onPress={onDelete} style={{ flex: 1 }} /> : null}
+          <SafeAnimatedView entering={FadeInDown.delay(90).duration(380)}>
+            <ButtonGroup style={styles.manageRow}>
+              {canEditParty ? (
+                <Button testID="customer-edit" variant="secondary" label="Düzenle" onPress={() => router.push({ pathname: "/customers/new", params: { id } })} />
+              ) : null}
+              {canDeleteParty ? <Button testID="customer-delete" variant="destructive" label="Sil" busy={deleting} onPress={onDelete} /> : null}
+            </ButtonGroup>
           </SafeAnimatedView>
         ) : null}
 
@@ -530,24 +532,24 @@ export default function CustomerDetailScreen() {
                     </Pressable>
                   ) : null}
                   {acts ? (
-                    <View style={styles.rowActs}>
+                    <ButtonGroup compact style={styles.rowActs}>
                       {acts.edit ? (
                         <Button testID={`ledger-edit-${r.id}`} size="sm" variant="secondary" label="Düzenle" disabled={Boolean(voiding)} onPress={() => onEditCollection(r, rowCur)} />
                       ) : null}
                       {acts.void ? (
-                        <Button testID={`ledger-void-${r.id}`} size="sm" variant="secondary" label="Sil" busy={voiding === (r.id || r.collection?.id)} disabled={Boolean(voiding)} onPress={() => onVoidCollection(r, rowCur)} />
+                        <Button testID={`ledger-void-${r.id}`} size="sm" variant="destructive" label="Sil" busy={voiding === (r.id || r.collection?.id)} disabled={Boolean(voiding)} onPress={() => onVoidCollection(r, rowCur)} />
                       ) : null}
-                    </View>
+                    </ButtonGroup>
                   ) : null}
                   {tActs ? (
-                    <View style={styles.rowActs}>
+                    <ButtonGroup compact style={styles.rowActs}>
                       {tActs.edit ? (
                         <Button testID={`ledger-transfer-edit-${r.id}`} size="sm" variant="secondary" label="Düzenle" disabled={Boolean(voiding)} onPress={() => openTransfer(r)} />
                       ) : null}
                       {tActs.void ? (
-                        <Button testID={`ledger-transfer-void-${r.id}`} size="sm" variant="secondary" label="Sil" busy={voiding === (r.id || r.transfer?.id)} disabled={Boolean(voiding)} onPress={() => onVoidTransfer(r, rowCur)} />
+                        <Button testID={`ledger-transfer-void-${r.id}`} size="sm" variant="destructive" label="Sil" busy={voiding === (r.id || r.transfer?.id)} disabled={Boolean(voiding)} onPress={() => onVoidTransfer(r, rowCur)} />
                       ) : null}
-                    </View>
+                    </ButtonGroup>
                   ) : null}
                   </View>
                 );

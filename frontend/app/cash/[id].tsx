@@ -20,7 +20,7 @@ import { formatDate, formatMoney } from "../../src/utils";
 import { EmptyState } from "../../src/components/EmptyState";
 import { InboxIcon, TrendDownIcon, TrendUpIcon, WalletIcon } from "../../src/components/Icons";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { DetailHero } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
@@ -304,9 +304,11 @@ export default function CashAccountScreen() {
             </View>
           ) : null}
           {canManage(user, "billing") && !isReadOnly(account) && acts?.addMovement ? (
-            <SafeAnimatedView entering={FadeInDown.delay(70).duration(380)} style={styles.actions}>
-              <Button testID="cash-add-income" label="Gelir ekle" busy={busy === "income"} disabled={Boolean(busy)} onPress={() => add("income")} style={{ flex: 1 }} />
-              <Button testID="cash-add-expense" label="Gider ekle" variant="secondary" busy={busy === "expense"} disabled={Boolean(busy)} onPress={() => add("expense")} style={{ flex: 1 }} />
+            <SafeAnimatedView entering={FadeInDown.delay(70).duration(380)}>
+              <ButtonGroup style={styles.actions}>
+                <Button testID="cash-add-income" label="Gelir ekle" busy={busy === "income"} disabled={Boolean(busy)} onPress={() => add("income")} />
+                <Button testID="cash-add-expense" label="Gider ekle" variant="secondary" busy={busy === "expense"} disabled={Boolean(busy)} onPress={() => add("expense")} />
+              </ButtonGroup>
             </SafeAnimatedView>
           ) : null}
           {canManage(user, "billing") && !isReadOnly(account) && acts?.addMovement ? (

@@ -30,3 +30,8 @@ Her adımda açık+koyu kare ve `gorev.py rapor`.
 ## Açık uyarılar
 - Cihazda denenmedi.
 - `docs/pm/handoff/obihub-mobil.md` bu depoda yok (pm/yonetim-duzeni dalında); güncellenemedi, PM bu nottan aktarabilir.
+
+## T-0093 (7 Ara, sonradan)
+- Dal `gorev/t-0093` (taban gorev/t-0092), sürüm 1.1.24. Yan yana düğmeler `ButtonGroup` (`src/ui/Button.tsx`; `keepOrder`, `compact`); kural testi `dev/test-design-rules.mjs`.
+- Kanal ekranı sipariş listesi; ayarlar `app/channel-settings.tsx`. Uzaktan yazdır koşulu `src/remote-print.ts`.
+- Kareler `docs/ekran-t0093/{once,sonra}`. Sahte API'de değişiklikten sonra `node dev/mock-api.js` yeniden başlatılır.

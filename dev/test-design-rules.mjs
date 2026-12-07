@@ -53,4 +53,19 @@ t("ortak parça dışı dolu düğme yok", () => {
   const bad = files.filter((f) => !f.startsWith("src/ui/") && [...read(f).matchAll(filled)].some((m) => !m[0].includes("swipeAction")));
   assert.deepEqual(bad, [], "Button/IconButton kullan");
 });
+// T-0093: yan yana düğmeler tek kaptan (eşit genişlik/yükseklik, birincil önde, tehlike sonda).
+t("yan yana düğmeler ButtonGroup'ta", () => {
+  for (const f of ["app/orders/[id].tsx", "app/local-invoices/[id].tsx", "app/invoices/[id].tsx", "app/cash/[id].tsx", "app/customers/[id].tsx", "src/ui/Feedback.tsx"]) assert.match(read(f), /<ButtonGroup\b/, f);
+  assert.deepEqual(files.filter((f) => /<Button\b[^\n]*style=\{\{ flex: 1 \}\}/.test(read(f))), [], "elle flex verilen düğme: ButtonGroup kullan");
+  assert.doesNotMatch(read("app/orders/[id].tsx"), /gridBtn|flexBtn/);
+  assert.doesNotMatch(read("app/local-invoices/[id].tsx"), /lcGrid|wrapBtn/);
+});
+t("boş durum eylemi ortak düğme", () => assert.match(read("src/components/EmptyState.tsx"), /<Button\b/));
+t("kanal ekranı sipariş listesi; ayarlar ayrı ekranda", () => {
+  const list = read("app/integrations/[id].tsx"), settings = read("app/channel-settings.tsx");
+  assert.doesNotMatch(list, /InvoiceSettingsCard|AmazonStockPushCard|channel-import/);
+  assert.match(list, /testID="channel-settings-btn"/);
+  for (const part of [/InvoiceSettingsCard/, /AmazonStockPushCard/, /"\/channel-import"/, /"\/channel-import\/queue"/]) assert.match(settings, part);
+});
+t("durum seçimi ortak düğmeyle", () => assert.match(read("app/orders/[id].tsx"), /testID="status-chips"[\s\S]{0,600}<Button\b/));
 console.log(`${n} test geçti`);

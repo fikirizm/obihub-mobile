@@ -1,9 +1,9 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
-import { PressableScale } from "./KPICard";
+import { Button } from "../ui/Button";
 import { FadeInDown, SafeAnimatedView } from "./SafeAnimatedView";
-import { radius, spacing, type } from "../theme/tokens";
+import { spacing, type } from "../theme/tokens";
 
 type EmptyStateProps = {
   icon: React.ReactNode;
@@ -24,16 +24,7 @@ export function EmptyState({ icon, title, description, actionLabel, onAction }: 
       </Text>
       <Text style={[styles.desc, { color: colors.textSecondary }]}>{description}</Text>
       {actionLabel && onAction ? (
-        <PressableScale
-          onPress={onAction}
-          accessibilityRole="button"
-          accessibilityLabel={actionLabel}
-          style={[styles.actionBtn, { backgroundColor: colors.primarySoft }]}
-        >
-          <Text style={[type.bodyStrong, { color: colors.primaryStrong }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-            {actionLabel}
-          </Text>
-        </PressableScale>
+        <Button variant="secondary" label={actionLabel} onPress={onAction} style={styles.actionBtn} />
       ) : null}
     </SafeAnimatedView>
   );
@@ -46,5 +37,5 @@ const styles = StyleSheet.create({
   iconWrap: { width: ICON, height: ICON, borderRadius: ICON / 2, alignItems: "center", justifyContent: "center", marginBottom: spacing.lg },
   title: { ...type.title, marginBottom: spacing.xs, textAlign: "center" },
   desc: { ...type.body, textAlign: "center", maxWidth: 300 },
-  actionBtn: { marginTop: spacing.xl, height: 44, paddingHorizontal: spacing.lg, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", maxWidth: "100%" },
+  actionBtn: { marginTop: spacing.xl, minWidth: 180 },
 });

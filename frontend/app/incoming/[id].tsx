@@ -66,7 +66,7 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { PressableScale } from "../../src/components/KPICard";
 import { FadeInDown, SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Skeleton } from "../../src/components/Skeleton";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
@@ -532,10 +532,10 @@ export default function IncomingImportScreen() {
         <AlertIcon size={16} color={colors.amber} />
         <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>Bu ticari fatura yanıtınızı bekliyor. Kabul ya da red GİB üzerinden tedarikçiye gönderilir ve geri alınamaz.</Text>
       </View>
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Button testID="import-respond-accept" size="sm" label="Kabul et" onPress={() => setRespondOpen("accept")} style={{ flex: 1 }} />
-        <Button testID="import-respond-reject" size="sm" variant="secondary" label="Reddet" onPress={() => setRespondOpen("reject")} style={{ flex: 1 }} />
-      </View>
+      <ButtonGroup style={{ flexDirection: "row", gap: spacing.sm }}>
+        <Button testID="import-respond-accept" size="sm" label="Kabul et" onPress={() => setRespondOpen("accept")} />
+        <Button testID="import-respond-reject" size="sm" variant="secondary" label="Reddet" onPress={() => setRespondOpen("reject")} />
+      </ButtonGroup>
     </View>
   ) : responded ? (
     <View testID="import-responded" style={[styles.notice, { backgroundColor: colors.infoBg }]}>
@@ -658,10 +658,10 @@ export default function IncomingImportScreen() {
             <Text style={[type.title, { color: colors.textPrimary }]}>{REMEMBER_TEXT.question}</Text>
             <Text style={[type.callout, { color: colors.textSecondary }]}>{REMEMBER_TEXT.yes}</Text>
             <Text style={[type.footnote, { color: colors.textTertiary }]}>{REMEMBER_TEXT.no}</Text>
-            <View style={styles.stepButtons}>
-              <Button testID="import-answer-no" variant="secondary" label="Hayır" disabled={loading || !confirmOn} onPress={() => chooseAnswer("no")} style={{ flex: 1 }} />
-              <Button testID="import-answer-yes" label="Evet" disabled={loading || !confirmOn} onPress={() => chooseAnswer("yes")} style={{ flex: 1 }} />
-            </View>
+            <ButtonGroup style={styles.stepButtons}>
+              <Button testID="import-answer-no" variant="secondary" label="Hayır" disabled={loading || !confirmOn} onPress={() => chooseAnswer("no")} />
+              <Button testID="import-answer-yes" label="Evet" disabled={loading || !confirmOn} onPress={() => chooseAnswer("yes")} />
+            </ButtonGroup>
             <Text style={[type.caption, { color: colors.textTertiary }]}>{REMEMBER_TEXT.fromInvoice}</Text>
           </Card>
         </View>
@@ -695,23 +695,22 @@ export default function IncomingImportScreen() {
                 {rememberError}
               </Text>
             ) : null}
-            <View style={styles.stepButtons}>
+            <ButtonGroup style={styles.stepButtons}>
               {whPhase === "unavailable" ? (
-                <Button testID="import-expense-only" label="Gider olarak devam et" onPress={() => expenseOnly(stockUnavailableText(stockAction))} style={{ flex: 1 }} />
+                <Button testID="import-expense-only" label="Gider olarak devam et" onPress={() => expenseOnly(stockUnavailableText(stockAction))} />
               ) : (
                 <>
-                  <Button variant="secondary" label="Vazgeç" disabled={rememberBusy} onPress={() => setAnswer(null)} style={{ flex: 1 }} />
+                  <Button variant="secondary" label="Vazgeç" disabled={rememberBusy} onPress={() => setAnswer(null)} />
                   <Button
                     testID="import-warehouse-continue"
                     label={rememberBusy ? "Ürünler hazırlanıyor…" : "Devam"}
                     busy={rememberBusy}
                     disabled={rememberBusy || whPhase !== "ready" || (whOptions.length > 0 && !whPicked)}
                     onPress={continueWarehouse}
-                    style={{ flex: 1 }}
                   />
                 </>
               )}
-            </View>
+            </ButtonGroup>
           </Card>
         </View>
       </SafeAnimatedView>

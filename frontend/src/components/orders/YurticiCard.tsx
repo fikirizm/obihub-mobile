@@ -10,7 +10,7 @@ import { request } from "../../api";
 import { actions, cancelRequested, labelBody, labelFile, orderBody, resultText } from "../../yurtici";
 import { useTheme } from "../../theme/ThemeProvider";
 import { radius, spacing, type } from "../../theme/tokens";
-import { Button } from "../../ui/Button";
+import { Button, ButtonGroup } from "../../ui/Button";
 import { useFeedback } from "../../ui/Feedback";
 import { Card, SectionTitle } from "../../ui/ListRow";
 import { PrinterIcon, TruckIcon } from "../Icons";
@@ -106,7 +106,7 @@ export function YurticiCard({ order, onChanged }: { order: any; onChanged: () =>
           ) : (
             <Text style={[type.footnote, { color: colors.textSecondary }]}>Bu sipariş için Yurtiçi Kargo gönderisi oluşturabilirsiniz.</Text>
           )}
-          <View style={styles.actions}>
+          <ButtonGroup style={styles.actions}>
             {a.create ? (
               <Button testID="yurtici-create" size="sm" label="Gönderi oluştur" icon={<TruckIcon size={14} color={colors.onPrimary} />} busy={busy === "create"} disabled={Boolean(busy)} onPress={() => run("create")} />
             ) : null}
@@ -114,9 +114,9 @@ export function YurticiCard({ order, onChanged }: { order: any; onChanged: () =>
               <Button testID="yurtici-label" size="sm" variant="secondary" label="Etiket (PDF)" icon={<PrinterIcon size={14} color={colors.textPrimary} />} busy={busy === "label"} disabled={Boolean(busy)} onPress={label} />
             ) : null}
             {a.cancel ? (
-              <Button testID="yurtici-cancel" size="sm" variant="ghost" label={cancelRequested(order) ? "İptali yeniden dene" : "Gönderiyi iptal et"} busy={busy === "cancel"} disabled={Boolean(busy)} onPress={() => run("cancel")} />
+              <Button testID="yurtici-cancel" size="sm" variant="destructive" label={cancelRequested(order) ? "İptali yeniden dene" : "Gönderiyi iptal et"} busy={busy === "cancel"} disabled={Boolean(busy)} onPress={() => run("cancel")} />
             ) : null}
-          </View>
+          </ButtonGroup>
           {note ? (
             <View testID="yurtici-note" style={[styles.note, { backgroundColor: noteBg }]} accessibilityRole={note.kind === "error" ? "alert" : undefined}>
               <Text style={[type.footnote, { color: note.kind === "error" ? colors.error : colors.textPrimary }]}>{note.text}</Text>

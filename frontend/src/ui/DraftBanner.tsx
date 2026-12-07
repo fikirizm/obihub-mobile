@@ -5,7 +5,7 @@ import { formatDraftTime } from "../form-draft";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
 import { ClockIcon } from "../components/Icons";
-import { Button } from "./Button";
+import { Button, ButtonGroup } from "./Button";
 
 export function DraftBanner({ at, onRestore, onDiscard, style }: { at: number; onRestore: () => void; onDiscard: () => void; style?: any }) {
   const { colors } = useTheme();
@@ -18,10 +18,10 @@ export function DraftBanner({ at, onRestore, onDiscard, style }: { at: number; o
           <Text style={[type.caption, { color: colors.textSecondary }]}>{`Son düzenleme ${formatDraftTime(at)}`}</Text>
         </View>
       </View>
-      <View style={styles.actions}>
-        <Button testID="draft-restore" size="sm" label="Devam et" onPress={onRestore} style={{ flex: 1 }} />
-        <Button testID="draft-discard" size="sm" variant="secondary" label="At" onPress={onDiscard} style={{ flex: 1 }} />
-      </View>
+      <ButtonGroup style={styles.actions}>
+        <Button testID="draft-restore" size="sm" label="Devam et" onPress={onRestore} />
+        <Button testID="draft-discard" size="sm" variant="secondary" label="At" onPress={onDiscard} />
+      </ButtonGroup>
     </View>
   );
 }

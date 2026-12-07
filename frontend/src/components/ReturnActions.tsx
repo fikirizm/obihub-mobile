@@ -19,7 +19,7 @@ import {
 } from "../marketplace-returns";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 import { useFeedback } from "../ui/Feedback";
 import { FormField } from "../ui/FormField";
 import { OptionPicker } from "./OptionPicker";
@@ -142,7 +142,7 @@ export function ReturnActions({ row, token, canAct, onUpdated }: { row: any; tok
       {v.blocked ? <Text style={[type.footnote, { color: colors.textTertiary }]}>{v.blocked}</Text> : null}
       {v.hint ? <Text style={[type.footnote, { color: colors.textTertiary }]}>{v.hint}</Text> : null}
       {canAct && v.buttons.length && !rejecting ? (
-        <View style={styles.actions}>
+        <ButtonGroup style={styles.actions}>
           {v.buttons.map((b) => (
             <Button
               key={b.mode}
@@ -155,7 +155,7 @@ export function ReturnActions({ row, token, canAct, onUpdated }: { row: any; tok
               onPress={() => (b.mode === "reject" ? openReject() : run(b.mode))}
             />
           ))}
-        </View>
+        </ButtonGroup>
       ) : null}
       {rejecting ? (
         <View style={[styles.panel, { borderColor: colors.border, backgroundColor: colors.surfaceMuted }]} testID={`return-reject-panel-${id}`}>
@@ -201,7 +201,7 @@ export function ReturnActions({ row, token, canAct, onUpdated }: { row: any; tok
               {problem}
             </Text>
           ) : null}
-          <View style={styles.actions}>
+          <ButtonGroup style={styles.actions}>
             <Button size="sm" variant="ghost" label="Vazgeç" disabled={busy} onPress={() => setRejecting(false)} />
             <Button
               testID={`return-reject-submit-${id}`}
@@ -212,7 +212,7 @@ export function ReturnActions({ row, token, canAct, onUpdated }: { row: any; tok
               disabled={busy || reasons === null}
               onPress={() => run("reject")}
             />
-          </View>
+          </ButtonGroup>
         </View>
       ) : null}
     </View>

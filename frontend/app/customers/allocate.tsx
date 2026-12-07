@@ -15,7 +15,7 @@ import { AllocationRows } from "../../src/components/AllocationRows";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, WalletIcon } from "../../src/components/Icons";
 import { Skeleton } from "../../src/components/Skeleton";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { SummaryHero } from "../../src/ui/SummaryHero";
@@ -115,10 +115,10 @@ export default function AllocateAdvanceScreen() {
               <Card style={[styles.block, { marginTop: spacing.md }]}>
                 <AllocationRows invoices={invoices} values={values} errors={alloc.errors} currency={cur} disabled={locked} onChange={(k, v) => { setFormError(""); setValues((p) => ({ ...p, [k]: v })); }} />
               </Card>
-              <View style={[styles.inline, styles.form]}>
+              <ButtonGroup style={[styles.inline, styles.form]}>
                 <Button testID="alloc-autofill" size="sm" variant="secondary" label="En eski vadeden doldur" disabled={locked} onPress={() => setValues(autoFill(invoices, advance))} />
                 <Button testID="alloc-clear" size="sm" variant="secondary" label="Temizle" disabled={locked} onPress={() => setValues({})} />
-              </View>
+              </ButtonGroup>
               <Text style={[type.caption, styles.hint, { color: colors.textTertiary }]}>
                 Bu işlem kasaya ve cari bakiyesine yeni kayıt yazmaz; yalnız eşleşmemiş tahsilatı faturalara bağlar.
               </Text>

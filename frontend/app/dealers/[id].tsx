@@ -25,7 +25,7 @@ import { OptionPicker } from "../../src/components/OptionPicker";
 import { FormSkeleton } from "../../src/components/Skeleton";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, type } from "../../src/theme/tokens";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
@@ -211,19 +211,19 @@ export default function DealerApplicationScreen() {
               </Text>
             ) : null}
             {mayManage ? (
-              <View style={[styles.actions, styles.block]}>
+              <ButtonGroup style={[styles.actions, styles.block]}>
                 {rejecting ? (
                   <>
-                    <Button variant="secondary" label="Vazgeç" disabled={Boolean(busy)} onPress={() => setRejecting(false)} style={{ flex: 1 }} />
-                    <Button testID="dealer-reject-confirm" variant="destructive" label="Reddet" busy={busy === "reject"} disabled={Boolean(busy)} onPress={() => act("reject")} style={{ flex: 1 }} />
+                    <Button variant="secondary" label="Vazgeç" disabled={Boolean(busy)} onPress={() => setRejecting(false)} />
+                    <Button testID="dealer-reject-confirm" variant="destructive" label="Reddet" busy={busy === "reject"} disabled={Boolean(busy)} onPress={() => act("reject")} />
                   </>
                 ) : (
                   <>
-                    <Button testID="dealer-reject" variant="secondary" label="Reddet" disabled={Boolean(busy)} onPress={() => setRejecting(true)} style={{ flex: 1 }} />
-                    <Button testID="dealer-approve" label="Onayla" busy={busy === "approve"} disabled={Boolean(busy)} onPress={() => act("approve")} style={{ flex: 1 }} />
+                    <Button testID="dealer-reject" variant="secondary" label="Reddet" disabled={Boolean(busy)} onPress={() => setRejecting(true)} />
+                    <Button testID="dealer-approve" label="Onayla" busy={busy === "approve"} disabled={Boolean(busy)} onPress={() => act("approve")} />
                   </>
                 )}
-              </View>
+              </ButtonGroup>
             ) : (
               <Text style={[type.footnote, styles.block, { color: colors.textSecondary, marginTop: spacing.md }]}>Bayi onaylama yetkiniz yok.</Text>
             )}

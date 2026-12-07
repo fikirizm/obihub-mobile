@@ -15,7 +15,7 @@ import { BagIcon, CheckIcon, DownloadIcon, FileTextIcon, HomeIcon, PackageIcon, 
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { NetworkErrorBanner } from "../../src/components/NetworkErrorBanner";
 import { saveCache, loadCache } from "../../src/offlineCache";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { DetailHero } from "../../src/ui/DetailHero";
@@ -177,25 +177,26 @@ export default function InvoiceDetail() {
           ]}
         />
 
-        <SafeAnimatedView entering={FadeInDown.delay(70).duration(380)} style={styles.actions}>
-          <Button
-            testID="download-pdf"
-            label="PDF"
-            icon={<DownloadIcon size={18} color={colors.onPrimary} />}
-            busy={pdfBusy}
-            onPress={handleDownload}
-            style={{ flex: 1 }}
-          />
-          <Button
-            testID="officialize"
-            label={isOfficial ? "Resmileşti" : "Resmileştir"}
-            variant="secondary"
-            icon={<CheckIcon size={18} color={isOfficial ? colors.success : colors.textPrimary} />}
-            busy={officialBusy}
-            disabled={isOfficial}
-            onPress={handleOfficialize}
-            style={[{ flex: 1 }, isOfficial && { opacity: 0.55 }]}
-          />
+        <SafeAnimatedView entering={FadeInDown.delay(70).duration(380)}>
+          <ButtonGroup style={styles.actions}>
+            <Button
+              testID="download-pdf"
+              label="PDF"
+              icon={<DownloadIcon size={18} color={colors.onPrimary} />}
+              busy={pdfBusy}
+              onPress={handleDownload}
+            />
+            <Button
+              testID="officialize"
+              label={isOfficial ? "Resmileşti" : "Resmileştir"}
+              variant="secondary"
+              icon={<CheckIcon size={18} color={isOfficial ? colors.success : colors.textPrimary} />}
+              busy={officialBusy}
+              disabled={isOfficial}
+              onPress={handleOfficialize}
+              style={[{ flex: 1 }, isOfficial && { opacity: 0.55 }]}
+            />
+          </ButtonGroup>
         </SafeAnimatedView>
 
         <SafeAnimatedView entering={FadeInDown.delay(140).duration(380)}>

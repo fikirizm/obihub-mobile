@@ -5,9 +5,6 @@ import { useAuth } from "../../src/auth/AuthProvider";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { getIntegrations, getOrders, getOrdersPage, getOrderStats } from "../../src/api";
-import { InvoiceSettingsCard } from "../../src/components/integrations/InvoiceSettingsCard";
-import { AmazonStockPushCard } from "../../src/components/integrations/AmazonStockPushCard";
-import { PROVIDERS as IMPORT_PROVIDERS } from "../../src/channel-import";
 import { groupCount, ORDER_GROUPS, orderQuery, type OrderGroupKey } from "../../src/order-filters";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { syncErrorView } from "../../src/sync-error";
@@ -30,12 +27,11 @@ import { PressableScale } from "../../src/components/KPICard";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { PlatformLogo } from "../../src/components/PlatformLogo";
 import { EmptyState } from "../../src/components/EmptyState";
-import { CheckIcon, ClockIcon, CloseIcon, InboxIcon, PackageIcon, RefreshIcon, TruckIcon } from "../../src/components/Icons";
+import { CheckIcon, ClockIcon, CloseIcon, InboxIcon, PackageIcon, RefreshIcon, SearchIcon, SettingsIcon, TruckIcon } from "../../src/components/Icons";
 import { NetworkErrorBanner } from "../../src/components/NetworkErrorBanner";
 import { FadeInDown, SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Skeleton } from "../../src/components/Skeleton";
-import { Button } from "../../src/ui/Button";
-import { canManage } from "../../src/auth/permissions";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { DetailHero } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
@@ -91,7 +87,7 @@ export default function IntegrationOrders() {
   const params = useLocalSearchParams<{ id: string; provider?: string }>();
   const integrationId = String(params.id || "");
   const providerHint = String(params.provider || "");
-  const { token, user } = useAuth();
+  const { token } = useAuth();
   const { colors } = useTheme();
   const { toast } = useFeedback();
 
@@ -159,8 +155,6 @@ export default function IntegrationOrders() {
 
   const cacheKey = `integration_detail_${integrationId}`;
 
-  // Faz C5: ürünleri kanaldan çekme yalnız desteklenen kanallarda ve Katalog düzenleme yetkisinde.
-  const canImportProducts = canManage(user, "catalog") && IMPORT_PROVIDERS.includes(String((integration as any)?.provider || "").toLowerCase());
   const load = async (silent = false) => {
     if (!token || !integrationId) return;
     if (!silent) {
@@ -354,6 +348,8 @@ export default function IntegrationOrders() {
     neutral: { fg: colors.textTertiary, tile: "muted" },
   };
 
+  const openSettings = () => router.push({ pathname: "/channel-settings", params: { id: integrationId } } as any);
+
   const listHeader = (
     <View>
       <DetailHero
@@ -373,15 +369,17 @@ export default function IntegrationOrders() {
       />
 
       <SafeAnimatedView entering={FadeInDown.delay(70).duration(380)} style={styles.syncBlock}>
-        <Button
-          testID="sync-btn"
-          label="Senkronize et"
-          onPress={handleSync}
-          busy={syncBusy}
-          disabled={remainingMs > 0}
-          icon={<RefreshIcon size={18} color={colors.onPrimary} />}
-          style={remainingMs > 0 ? styles.syncDisabled : undefined}
-        />
+        <ButtonGroup style={styles.syncActions}>
+          <Button
+            testID="sync-btn"
+            label="Senkronize et"
+            onPress={handleSync}
+            busy={syncBusy}
+            disabled={remainingMs > 0}
+            icon={<RefreshIcon size={18} color={colors.onPrimary} />}
+          />
+          <Button testID="lookup-open" variant="secondary" label="Sipariş no ile" accessibilityLabel="Sipariş numarasıyla getir" icon={<SearchIcon size={16} color={colors.primary} />} onPress={() => setLookupOpen((o) => !o)} />
+        </ButtonGroup>
         {job ? (
           <View testID="sync-job" style={[styles.jobBox, { backgroundColor: job.view.tone === "error" ? colors.errorBg : job.view.tone === "success" ? colors.successBg : colors.infoBg }]}>
             <Text style={[type.footnote, { color: colors.textPrimary }]}>{job.view.text}</Text>
@@ -418,19 +416,13 @@ export default function IntegrationOrders() {
             />
             <Button testID="lookup-btn" size="sm" label="Getir" busy={lookupBusy} disabled={!lookupNo.trim()} onPress={handleLookup} style={styles.lookupBtn} />
           </View>
-        ) : (
-          <Button testID="lookup-open" size="sm" variant="ghost" label="Sipariş no ile getir" onPress={() => setLookupOpen(true)} />
-        )}
+        ) : null}
       </SafeAnimatedView>
 
-      {integration && canImportProducts ? (
-        <View style={{ marginHorizontal: spacing.lg, marginTop: spacing.sm, flexDirection: "row", gap: spacing.sm }}>
-          <Button testID="integration-channel-import" size="sm" variant="secondary" label="Ürünleri çek" onPress={() => router.push({ pathname: "/channel-import", params: { integrationId } } as any)} />
-          <Button testID="integration-channel-queue" size="sm" variant="ghost" label="Onay bekleyenler" onPress={() => router.push({ pathname: "/channel-import/queue", params: { integrationId } } as any)} />
-        </View>
+      {/* Ayarlar ayrı ekranda; durmuş stok gönderimi gözden kaçmasın. */}
+      {(integration as any)?.stock_push_block ? (
+        <Button testID="channel-stock-block" variant="destructive" size="sm" label="Stok gönderimi durdu · Ayarları aç" onPress={openSettings} style={styles.blockNotice} />
       ) : null}
-      {integration ? <InvoiceSettingsCard integration={integration} onSaved={() => load(true)} /> : null}
-      {integration ? <AmazonStockPushCard integration={integration} /> : null}
 
       <SafeAnimatedView entering={FadeInDown.delay(140).duration(380)}>
         <SectionTitle title="Siparişler" />
@@ -451,6 +443,11 @@ export default function IntegrationOrders() {
     <View style={[styles.wrap, { backgroundColor: colors.background }]}>
       <StackHeader
         title={storeName}
+        right={
+          <PressableScale testID="channel-settings-btn" onPress={openSettings} accessibilityRole="button" accessibilityLabel="Kanal ayarları" style={styles.headerBtn}>
+            <SettingsIcon size={22} color={colors.primary} />
+          </PressableScale>
+        }
         subtitle={`${grouped ? groupCount(stats, group) ?? groupItems.length : searching || !stats ? filtered.length : stats.total || 0} sipariş`}
       />
       <NetworkErrorBanner visible={isOffline} offline />
@@ -567,7 +564,9 @@ const styles = StyleSheet.create({
   syncNote: { paddingTop: spacing.xs, textAlign: "center" },
   lookupRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, paddingTop: spacing.sm },
   lookupBtn: { minWidth: 76 },
-  syncDisabled: { opacity: 0.6 },
+  syncActions: { marginBottom: spacing.xs },
+  headerBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  blockNotice: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
   searchGap: { height: spacing.sm },
   olderNote: { textAlign: "center", paddingHorizontal: spacing.xl, paddingTop: spacing.md },
   list: { paddingTop: spacing.xs, paddingBottom: spacing.huge },

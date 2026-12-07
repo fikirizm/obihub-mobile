@@ -8,7 +8,7 @@ import { followupView } from "../followup";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
 import { formatDate, formatMoney } from "../utils";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 import { Card, SectionTitle } from "../ui/ListRow";
 
 export function CollectionFollowupCard({ token, invoiceId, title, mayWrite, reloadKey }: { token: string; invoiceId: string; title: string; mayWrite: boolean; reloadKey?: unknown }) {
@@ -50,9 +50,9 @@ export function CollectionFollowupCard({ token, invoiceId, title, mayWrite, relo
         ) : null}
         {f.notice ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{f.notice}</Text> : null}
         {mayWrite && (f.canDue || f.canRemind) ? (
-          <View style={styles.acts}>
+          <ButtonGroup style={styles.acts}>
             {f.canDue ? (
-              <Button testID="followup-due-change" size="sm" variant="secondary" label="Vadeyi değiştir" onPress={() => router.push({ pathname: "/local-invoices/meta", params: { id: invoiceId, title } })} style={{ flex: 1 }} />
+              <Button testID="followup-due-change" size="sm" variant="secondary" label="Vadeyi değiştir" onPress={() => router.push({ pathname: "/local-invoices/meta", params: { id: invoiceId, title } })} />
             ) : null}
             {f.canRemind ? (
               <Button
@@ -61,10 +61,9 @@ export function CollectionFollowupCard({ token, invoiceId, title, mayWrite, relo
                 variant="secondary"
                 label="Hatırlatma gönder"
                 onPress={() => router.push({ pathname: "/local-invoices/reminder", params: { id: invoiceId, title, to: f.recipient } } as any)}
-                style={{ flex: 1 }}
               />
             ) : null}
-          </View>
+          </ButtonGroup>
         ) : null}
       </Card>
     </View>

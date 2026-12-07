@@ -7,7 +7,7 @@ import { request } from "../../api";
 import { addResultView, listErrorText, listNameProblem, MAX_LISTS, type SmsList, type SmsMember } from "../../sms-lists";
 import { useTheme } from "../../theme/ThemeProvider";
 import { radius, spacing, type } from "../../theme/tokens";
-import { Button } from "../../ui/Button";
+import { Button, ButtonGroup } from "../../ui/Button";
 import { Chip } from "../../ui/Chip";
 import { FormField } from "../../ui/FormField";
 
@@ -96,10 +96,10 @@ export function ListAddSheet({
               </Text>
             ) : null}
           </ScrollView>
-          <View style={styles.actions}>
-            <Button variant="secondary" label="Vazgeç" disabled={busy} onPress={onClose} style={{ flex: 1 }} />
-            <Button testID="sms-list-add-save" label={isNew ? "Oluştur ve ekle" : "Ekle"} busy={busy} disabled={!members.length || (isNew && full)} onPress={save} style={{ flex: 1 }} />
-          </View>
+          <ButtonGroup style={styles.actions}>
+            <Button variant="secondary" label="Vazgeç" disabled={busy} onPress={onClose} />
+            <Button testID="sms-list-add-save" label={isNew ? "Oluştur ve ekle" : "Ekle"} busy={busy} disabled={!members.length || (isNew && full)} onPress={save} />
+          </ButtonGroup>
         </View>
       </View>
     </Modal>

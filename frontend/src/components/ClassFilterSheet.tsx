@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EMPTY_FILTER, type ClassFilter, type ClassItem } from "../classification";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { ArrowRightIcon, TagIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
@@ -88,10 +88,10 @@ export function ClassFilterSheet({
             ) : null}
             {!categories.length && !tags.length ? <Text style={[type.footnote, { color: colors.textTertiary }]}>Henüz kategori ya da etiket tanımlanmamış.</Text> : null}
           </ScrollView>
-          <View style={styles.actions}>
-            <Button testID="class-f-clear" variant="secondary" label="Temizle" onPress={() => setDraft(EMPTY_FILTER)} style={{ flex: 1 }} />
-            <Button testID="class-f-apply" label="Uygula" onPress={() => (onApply(draft), onClose())} style={{ flex: 1 }} />
-          </View>
+          <ButtonGroup style={styles.actions}>
+            <Button testID="class-f-clear" variant="secondary" label="Temizle" onPress={() => setDraft(EMPTY_FILTER)} />
+            <Button testID="class-f-apply" label="Uygula" onPress={() => (onApply(draft), onClose())} />
+          </ButtonGroup>
         </View>
       </View>
     </Modal>

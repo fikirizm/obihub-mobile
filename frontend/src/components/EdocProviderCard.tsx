@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { EdocProviderView, Tone } from "../edoc-provider";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 import { Card, SectionTitle } from "../ui/ListRow";
 import { PressableScale } from "./KPICard";
 
@@ -69,12 +69,12 @@ export function EdocProviderCard({ view, busy, onRefresh, onResend }: { view: Ed
               <Text style={[type.footnote, { color: colors.textPrimary }]}>{n.text}</Text>
             </View>
           ))}
-          <View style={styles.actions}>
-            <Button testID="edoc-provider-refresh" size="sm" variant="secondary" label="Durumu yenile" busy={busy === "edoc"} disabled={Boolean(busy)} onPress={onRefresh} style={{ flex: 1 }} />
+          <ButtonGroup style={styles.actions}>
+            <Button testID="edoc-provider-refresh" size="sm" variant="secondary" label="Durumu yenile" busy={busy === "edoc"} disabled={Boolean(busy)} onPress={onRefresh} />
             {view.canResend && onResend ? (
-              <Button testID="edoc-provider-resend" size="sm" label="Yeniden gönder" busy={busy === "resend"} disabled={Boolean(busy)} onPress={onResend} style={{ flex: 1 }} />
+              <Button testID="edoc-provider-resend" size="sm" label="Yeniden gönder" busy={busy === "resend"} disabled={Boolean(busy)} onPress={onResend} />
             ) : null}
-          </View>
+          </ButtonGroup>
         </View>
       </Card>
     </View>

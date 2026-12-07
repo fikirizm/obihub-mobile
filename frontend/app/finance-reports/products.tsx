@@ -15,7 +15,7 @@ import { spacing, tabular, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, ChartIcon } from "../../src/components/Icons";
 import { CurrencyChips, FigureHero, InfoNote, RangeBar } from "../../src/components/reports/ReportParts";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
@@ -160,10 +160,10 @@ export default function ProductSalesReportScreen() {
                 <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Eşleşen satır yok.</Text>
               )}
             </Card>
-            <View style={[styles.block, styles.actions]}>
+            <ButtonGroup style={[styles.block, styles.actions]}>
               {rows.length > limit ? <Button size="sm" variant="ghost" label={`Daha fazla göster (${rows.length - limit})`} onPress={() => setLimit((n) => n + LIMIT)} /> : null}
               <Button testID="ps-csv" size="sm" variant="secondary" label="CSV paylaş" onPress={shareCsv} />
-            </View>
+            </ButtonGroup>
             <Text style={[type.caption, styles.block, { color: colors.textTertiary, marginTop: spacing.sm }]}>{FOOTNOTE}</Text>
           </>
         ) : null}

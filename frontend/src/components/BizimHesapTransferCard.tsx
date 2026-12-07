@@ -9,7 +9,7 @@ import { request } from "../api";
 import { guidProblem, NOT_CREATED_WARNING, RESOLVE_COPY, resolveBody, resolveErrorText, type Outcome, type TransferView } from "../bizimhesap-transfer";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 import { FormField } from "../ui/FormField";
 import { Card, SectionTitle } from "../ui/ListRow";
 
@@ -97,8 +97,8 @@ function ResolveSheet({
               {error}
             </Text>
           ) : null}
-          <View style={styles.actions}>
-            <Button variant="secondary" label="Vazgeç" disabled={busy} onPress={onClose} style={{ flex: 1 }} />
+          <ButtonGroup style={styles.actions}>
+            <Button variant="secondary" label="Vazgeç" disabled={busy} onPress={onClose} />
             <Button
               testID="bh-resolve-confirm"
               label={busy ? "İşaretleniyor…" : copy.confirm}
@@ -106,9 +106,8 @@ function ResolveSheet({
               busy={busy}
               disabled={Boolean(guidErr)}
               onPress={send}
-              style={{ flex: 1 }}
             />
-          </View>
+          </ButtonGroup>
         </View>
       </View>
     </Modal>

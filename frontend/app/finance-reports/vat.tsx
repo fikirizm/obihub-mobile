@@ -34,7 +34,7 @@ import { PressableScale } from "../../src/components/KPICard";
 import { pendingIncoming } from "../../src/finance-dashboard";
 import { router } from "expo-router";
 import { CurrencyChips, FigureHero, InfoNote } from "../../src/components/reports/ReportParts";
-import { Button } from "../../src/ui/Button";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
@@ -310,11 +310,11 @@ function CarryPanel({ token, carry, month, canEdit, onSaved }: { token: string |
             <FormField testID="vat-carry-amount" label="Devreden KDV" suffix="₺" value={form.amount} onChangeText={(x) => setForm((f) => f && { ...f, amount: x })} keyboardType="decimal-pad" placeholder="0,00" />
             <Text style={[type.caption, { color: colors.textTertiary }]}>Muhasebecinizin verdiği, seçtiğiniz aydan önceki son beyannamedeki "sonraki döneme devreden KDV" tutarını girin.</Text>
             {error ? <InfoNote tone="warning">{error}</InfoNote> : null}
-            <View style={styles.actions}>
+            <ButtonGroup style={styles.actions}>
               <Button testID="vat-carry-save" size="sm" label={busy ? "Kaydediliyor…" : "Kaydet"} disabled={busy} onPress={save} />
               <Button size="sm" variant="secondary" label="Vazgeç" disabled={busy} onPress={() => (setForm(null), setError(""))} />
               {opening ? <Button testID="vat-carry-remove" size="sm" variant="ghost" label="Açılış devrini kaldır" disabled={busy} onPress={remove} /> : null}
-            </View>
+            </ButtonGroup>
           </View>
         ) : (
           <>

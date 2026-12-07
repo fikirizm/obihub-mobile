@@ -8,7 +8,7 @@ import { checkExpenseLifecycle, runExpenseLifecycle } from "../api-gider";
 import { after409, checkErrorText, dialogModel, runErrorText, STILL_PROCESSING, type GuardAction, type ReasonTarget, type Verdict } from "../delete-guard";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 import { AlertIcon } from "./Icons";
 
 export function DeleteGuardSheet({
@@ -133,15 +133,15 @@ export function DeleteGuardSheet({
             ) : null}
           </ScrollView>
           {model?.mode === "confirm" ? (
-            <View style={styles.row}>
-              <Button variant="ghost" label="Vazgeç" disabled={busy} onPress={close} style={{ flex: 1 }} />
-              <Button testID="delete-guard-confirm" variant={model.destructive ? "destructive" : "primary"} label={model.button} busy={busy} onPress={run} style={{ flex: 1 }} />
-            </View>
+            <ButtonGroup style={styles.row}>
+              <Button variant="ghost" label="Vazgeç" disabled={busy} onPress={close} />
+              <Button testID="delete-guard-confirm" variant={model.destructive ? "destructive" : "primary"} label={model.button} busy={busy} onPress={run} />
+            </ButtonGroup>
           ) : status === "error" ? (
-            <View style={styles.row}>
-              <Button variant="ghost" label="Kapat" onPress={close} style={{ flex: 1 }} />
-              <Button label="Tekrar dene" onPress={() => { setStatus("loading"); check(); }} style={{ flex: 1 }} />
-            </View>
+            <ButtonGroup style={styles.row}>
+              <Button variant="ghost" label="Kapat" onPress={close} />
+              <Button label="Tekrar dene" onPress={() => { setStatus("loading"); check(); }} />
+            </ButtonGroup>
           ) : (
             <Button testID="delete-guard-close" label={model ? "Tamam" : "Kapat"} variant={model ? "primary" : "ghost"} onPress={close} />
           )}

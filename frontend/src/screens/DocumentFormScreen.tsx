@@ -51,7 +51,7 @@ import { formatDate, formatTry } from "../utils";
 import { EmptyState } from "../components/EmptyState";
 import { PackageIcon, PlusIcon, ReceiptIcon, TrashIcon, UserIcon } from "../components/Icons";
 import { PressableScale } from "../components/KPICard";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
 import { useFeedback } from "../ui/Feedback";
 import { FormField, OptionChips, SummaryLine } from "../ui/FormField";
@@ -1090,10 +1090,10 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                 <>
                   {acts.convert ? <Button testID="quote-convert" variant="secondary" label="Faturaya çevir" busy={actBusy === "convert"} disabled={busy || Boolean(actBusy)} onPress={convertQuote} /> : null}
                   {acts.mark ? (
-                    <View style={styles.pair}>
-                      <Button testID="quote-accept" variant="secondary" size="sm" label="Kabul edildi" disabled={busy || Boolean(actBusy)} onPress={() => markQuote("accepted")} style={{ flex: 1 }} />
-                      <Button testID="quote-reject" variant="secondary" size="sm" label="Reddedildi" disabled={busy || Boolean(actBusy)} onPress={() => markQuote("rejected")} style={{ flex: 1 }} />
-                    </View>
+                    <ButtonGroup style={styles.pair}>
+                      <Button testID="quote-accept" variant="secondary" size="sm" label="Kabul edildi" disabled={busy || Boolean(actBusy)} onPress={() => markQuote("accepted")} />
+                      <Button testID="quote-reject" variant="secondary" size="sm" label="Reddedildi" disabled={busy || Boolean(actBusy)} onPress={() => markQuote("rejected")} />
+                    </ButtonGroup>
                   ) : null}
                   {lifecycleActions(record).share ? (
                     <Button

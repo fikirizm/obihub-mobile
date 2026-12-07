@@ -13,7 +13,7 @@ import { haptic } from "../haptics";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type, palette } from "../theme/tokens";
 import { useFeedback } from "../ui/Feedback";
-import { Button } from "../ui/Button";
+import { Button, ButtonGroup } from "../ui/Button";
 import { Card, SectionTitle } from "../ui/ListRow";
 import { AlertIcon, PlusIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
@@ -245,12 +245,12 @@ export function ProductSalesStatus({
           </View>
         ) : null}
         {canEdit ? (
-          <View style={styles.salesActions}>
-            {state !== "open" ? <Button testID="sales-open" size="sm" label="Satışa aç" busy={busy === "open"} onPress={() => run("open")} style={{ flex: 1 }} /> : null}
+          <ButtonGroup style={styles.salesActions}>
+            {state !== "open" ? <Button testID="sales-open" size="sm" label="Satışa aç" busy={busy === "open"} onPress={() => run("open")} /> : null}
             {state !== "closed" ? (
-              <Button testID="sales-close" size="sm" variant="secondary" label="Satışa kapat" busy={busy === "close"} onPress={() => run("close")} style={{ flex: 1 }} />
+              <Button testID="sales-close" size="sm" variant="secondary" label="Satışa kapat" busy={busy === "close"} onPress={() => run("close")} />
             ) : null}
-          </View>
+          </ButtonGroup>
         ) : null}
       </Card>
     </View>
