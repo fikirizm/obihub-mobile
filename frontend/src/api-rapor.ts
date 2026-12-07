@@ -9,7 +9,7 @@ export type SummarySide = { net: string; vat: string | null; gross: string; vat_
 export type SummaryCategory = { kind: "income" | "expense"; category_id: string; name: string; source: string; net: string };
 // P6.3: tags yalnız tahakkukta; etiketsiz kova tag_id null, en sonda.
 export type SummaryTag = { tag_id: string | null; name: string; income: string; expense: string; result: string };
-export type CurrencySummary = { currency: string; income: SummarySide; expense: SummarySide; result: string; categories: SummaryCategory[]; tags?: SummaryTag[] };
+export type CurrencySummary = { currency: string; income: SummarySide; expense: SummarySide; result: string; stock_purchases?: string; categories: SummaryCategory[]; tags?: SummaryTag[] };
 export type IncomeExpenseSummary = {
   period: { from: string; to: string };
   basis: SummaryBasis;

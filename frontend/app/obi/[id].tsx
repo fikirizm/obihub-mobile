@@ -21,6 +21,7 @@ import {
   loadedView,
   mobileLabel,
   mobileRoute,
+  recordLinks,
   segments,
   statusPath,
   statusView,
@@ -223,6 +224,7 @@ export default function ObiChatScreen() {
           {messages.map((m) => {
             const mine = m.role === "user";
             const arts = mine ? [] : articleTitles(m);
+            const links = mine ? [] : recordLinks(m);
             return (
               <View key={m.id} style={[styles.row, mine ? styles.rowMine : null]} testID={mine ? "obi-msg-user" : "obi-msg-obi"}>
                 {!mine ? <View style={[styles.avatarTile, { backgroundColor: colors.primarySoft }]}><Image source={AVATAR} style={styles.avatar} accessibilityLabel="Obi" /></View> : null}
@@ -236,6 +238,9 @@ export default function ObiChatScreen() {
                 >
                   <Body text={m.content} mine={mine} />
                   {arts.length ? <Text style={[type.caption, { color: colors.textTertiary, marginTop: 6 }]}>{`İlgili yardım: ${arts.join(" · ")}`}</Text> : null}
+                  {links.map((l) => (
+                    <Button key={l.title} testID="obi-record-link" size="sm" variant="secondary" label={l.title} onPress={() => router.push(l.to as any)} style={{ marginTop: spacing.xs }} />
+                  ))}
                 </View>
               </View>
             );

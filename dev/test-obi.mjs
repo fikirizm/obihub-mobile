@@ -117,4 +117,14 @@ t("geçmiş satırı ve talep taslağı", () => {
   });
 });
 
+t("T-0072/T-0086: Obi kayıt bağlantıları mobil ekrana çevrilir, yardım makalesi sayılmaz", () => {
+  const msg = { articles: [{ id: "cari-ekstre", kind: "record", title: "78 Event ekstresi", route: "/panel/musteriler/c-9" }, { kind: "record", title: "Finans Merkezi", route: "/panel/finans" }, { title: "Yardım", route: "/panel/siparisler" }] };
+  assert.deepEqual(m.articleTitles(msg), ["Yardım"]);
+  assert.deepEqual(m.recordLinks(msg), [
+    { title: "78 Event ekstresi", to: { pathname: "/customers/[id]", params: { id: "c-9", name: "78 Event", ledger: "1", origin: "customers" } } },
+    { title: "Finans Merkezi", to: { pathname: "/(tabs)/finance" } },
+  ]);
+  assert.deepEqual(m.recordLinks({ articles: [{ kind: "record", title: "x", route: "/panel/ayarlar" }] }), []);
+  assert.equal(m.mobileRoute("/panel/finans"), "/(tabs)/finance");
+});
 console.log(`\n${n} test geçti`);

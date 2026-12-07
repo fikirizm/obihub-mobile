@@ -24,4 +24,9 @@ t("faturalı satır ve bilinmeyen tür: kaynak etiketi yok", () => {
   assert.equal(m.upcomingSubtitle({ kind: "receivable" }, "5 Ara", false), "Alacak · 5 Ara");
   assert.equal(m.upcomingSubtitle({ kind: "payable", source_type: "xyz" }, "5 Ara", false), "Borç · 5 Ara");
 });
+t("T-0075: faturasız kalem cari kartına yalnız customer_id ile gider", () => {
+  assert.deepEqual(m.upcomingTarget({ source_type: "opening", customer_id: "c1", party_id: "p1", title: "Ali" }), { pathname: "/customers/[id]", params: { id: "c1", name: "Ali", ledger: "1", origin: "customers" } });
+  assert.equal(m.upcomingTarget({ source_type: "opening", party_id: "p1" }), null);
+  assert.equal(m.upcomingTarget({ customer_id: "c1" }), null);
+});
 console.log(`${n} test geçti`);

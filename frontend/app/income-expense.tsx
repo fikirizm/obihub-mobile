@@ -182,7 +182,7 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
     <SafeAnimatedView entering={FadeInDown.delay(60 * index).duration(380)}>
       <HeroCard style={{ marginTop: spacing.xs }}>
         <Text style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>
-          {`${basis === "cash" ? "Nakit sonuç" : "Dönem sonucu"}${c.currency !== "TRY" ? ` · ${c.currency}` : ""}`}
+          {`${basis === "cash" ? "Nakit sonuç" : "Sonuç (fatura esaslı)"}${c.currency !== "TRY" ? ` · ${c.currency}` : ""}`}
         </Text>
         <Text
           testID={`ie-result-${c.currency}`}
@@ -211,6 +211,11 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
             </Text>
           </View>
         </View>
+        {basis === "accrual" && num(c.stock_purchases) > 0 ? (
+          <Text testID={`ie-stock-purchases-${c.currency}`} style={{ color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm }}>
+            {`Stok alışları ${formatMoney(num(c.stock_purchases), c.currency)}: gider içinde sayılır; satılan mal maliyeti hesaplanmadığı için sonuçtan düşülmez.`}
+          </Text>
+        ) : null}
         {basis === "accrual" ? (
           <Text style={{ color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm }}>
             {`KDV dahil: gelir ${formatMoney(num(c.income.gross), c.currency)} · gider ${formatMoney(num(c.expense.gross), c.currency)}`}

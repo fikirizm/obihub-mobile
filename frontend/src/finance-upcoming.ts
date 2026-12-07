@@ -11,3 +11,9 @@ export function upcomingSubtitle(u: { kind?: string; source_type?: string | null
   const src = u.source_type ? SOURCE_LABEL[u.source_type] : undefined;
   return [u.kind === "receivable" ? "Alacak" : "Borç", src, dateText || "Vadesiz"].filter(Boolean).join(" · ") + (overdue ? " · vadesi geçti" : "");
 }
+
+// T-0075: faturasız kalem (belge yok, source_type var) cari kartını açar. Kart kimliği customer_id'dir; defter party_id'si değil.
+export function upcomingTarget(u: { source_type?: string | null; customer_id?: string | null; title?: string }) {
+  if (!u.source_type || !u.customer_id) return null;
+  return { pathname: "/customers/[id]", params: { id: String(u.customer_id), name: String(u.title || "Cari"), ledger: "1", origin: "customers" } };
+}

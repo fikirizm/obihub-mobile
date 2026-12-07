@@ -58,7 +58,7 @@ export function statusView(st: any) {
   };
 }
 
-export type ObiMessage = { id: string; role: "user" | "assistant"; content: string; articles?: { id?: string; title?: string; route?: string }[]; degraded?: boolean; pending?: boolean };
+export type ObiMessage = { id: string; role: "user" | "assistant"; content: string; articles?: { id?: string; title?: string; route?: string; kind?: string }[]; degraded?: boolean; pending?: boolean };
 
 export function applyReply(prev: ObiMessage[], r: any) {
   const base = (Array.isArray(prev) ? prev : []).filter((x) => !x.pending);
@@ -125,6 +125,7 @@ const ROUTES: [RegExp, string, string][] = [
   [/^\/panel\/gelen-faturalar/, "/incoming", "Gelen faturalar"],
   [/^\/panel\/(cariler|musteriler)/, "/customers", "Cariler"],
   [/^\/panel\/irsaliyeler/, "/dispatch", "İrsaliyeler"],
+  [/^\/panel\/finans(\/|$|\?)/, "/(tabs)/finance", "Finans"],
   [/^\/panel\/?$/, "/(tabs)/dashboard", "Panel"],
 ];
 export function mobileRoute(path: string): string | null {
@@ -136,7 +137,19 @@ export function mobileLabel(path: string): string {
   for (const [re, , label] of ROUTES) if (re.test(path)) return label;
   return path;
 }
-export const articleTitles = (msg: any) => (Array.isArray(msg?.articles) ? msg.articles : []).map((a: any) => String(a?.title || "").trim()).filter(Boolean);
+const articlesOf = (msg: any): any[] => (Array.isArray(msg?.articles) ? msg.articles : []);
+export const articleTitles = (msg: any) => articlesOf(msg).filter((a: any) => a?.kind !== "record").map((a: any) => String(a?.title || "").trim()).filter(Boolean);
+// T-0072: Obi'nin cevapla verdiği kayıt bağlantıları (cari ekstresi, Finans Merkezi) web yoluyla gelir; mobil ekrana çevrilir.
+export function recordLinks(msg: any): { title: string; to: { pathname: string; params?: Record<string, string> } }[] {
+  return articlesOf(msg).flatMap((a: any) => {
+    if (a?.kind !== "record") return [];
+    const route = String(a.route || "");
+    const title = String(a.title || "").trim();
+    const card = /^\/panel\/musteriler\/([^/?]+)$/.exec(route);
+    if (card) return [{ title, to: { pathname: "/customers/[id]", params: { id: decodeURIComponent(card[1]), name: title.replace(/ ekstresi$/, ""), ledger: "1", origin: "customers" } } }];
+    return /^\/panel\/finans\/?$/.test(route) ? [{ title, to: { pathname: "/(tabs)/finance" } }] : [];
+  });
+}
 
 export const historyRow = (c: any) => ({ title: String(c?.title || "Yeni sohbet"), preview: String(c?.last_preview || ""), escalated: c?.status === "escalated" });
 

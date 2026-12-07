@@ -31,6 +31,8 @@ import { spacing, tabular, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, ArrowLeftIcon, ArrowRightIcon, ReceiptIcon } from "../../src/components/Icons";
 import { PressableScale } from "../../src/components/KPICard";
+import { pendingIncoming } from "../../src/finance-dashboard";
+import { router } from "expo-router";
 import { CurrencyChips, FigureHero, InfoNote } from "../../src/components/reports/ReportParts";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
@@ -69,6 +71,8 @@ export default function VatReportScreen() {
   const cur = pickCurrency<any>(data?.currencies, currency);
   const code = cur?.currency || "TRY";
   const carryOn = state.status === "ready" && data?.carry && typeof data.carry === "object";
+  // T-0075: içeri alınmamış gelen fatura varsa indirilecek KDV eksik olabilir (belgesiz ayda da gösterilir).
+  const pend = state.status === "ready" ? pendingIncoming(data?.pending_incoming) : null;
   const atNow = month >= currentMonth();
   const nav = (
     <View style={[styles.block, styles.monthNav]}>
@@ -145,6 +149,12 @@ export default function VatReportScreen() {
           </>
         ) : null}
 
+        {pend ? (
+          <View testID="vat-pending" style={{ marginHorizontal: spacing.lg, marginTop: spacing.sm, gap: spacing.xs }}>
+            <InfoNote tone="warning">{`${pend.title}: indirilecek KDV eksik olabilir. ${pend.vatText}.`}</InfoNote>
+            <Button size="sm" variant="secondary" label="Gelen Faturalar'ı aç" onPress={() => router.push("/incoming")} />
+          </View>
+        ) : null}
         {carryOn ? <CarryPanel token={token} carry={data.carry} month={month} canEdit={canManage(user, "settings")} onSaved={load} /> : null}
 
         {state.status === "ready" && cur && hasAnyDocument(data?.currencies) ? (

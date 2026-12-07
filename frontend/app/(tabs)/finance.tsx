@@ -1,4 +1,4 @@
-import { upcomingSubtitle } from "../../src/finance-upcoming";
+import { upcomingSubtitle, upcomingTarget } from "../../src/finance-upcoming";
 import { CashWarnings } from "../../src/components/CashWarnings";
 import React, { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -166,9 +166,12 @@ export default function FinanceScreen() {
                 <Card style={styles.block}>
                   {upcoming.map((u, i) => {
                     const overdue = Boolean(u.date && u.date.slice(0, 10) < today);
+                    const target = canAccess(user, "customers") ? upcomingTarget(u) : null;
                     return (
                       <ListRow
                         key={`${u.reference || u.title}-${i}`}
+                        onPress={target ? () => router.push(target as any) : undefined}
+                        chevron={Boolean(target)}
                         divider={i > 0}
                         title={u.title || (u.kind === "receivable" ? "Alacak" : "Borç")}
                         subtitle={upcomingSubtitle(u, u.date ? formatDate(u.date) : "", overdue)}

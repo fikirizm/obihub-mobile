@@ -18,6 +18,25 @@ const tl = (v: unknown) => {
 
 export type CounterTile = { key: "recurring" | "unsent" | "incoming"; label: string; value: string; hint: string; warn: boolean; route: any };
 
+// T-0075: "İçeri alınmamış N gelen fatura" (dashboard-counters.incoming_pending ve KDV raporu pending_incoming). Web: durumVerisi.js.
+// count/vat_unknown_count tüm para birimlerinin toplamıdır; `vat` yalnız TL, döviz KDV'si `currencies`ten ayrı yazılır. Tahmin yok.
+export function pendingIncoming(p: any): { count: number; title: string; vatText: string } | null {
+  if (!p || typeof p !== "object") return null;
+  const count = Math.trunc(num(p.count));
+  if (count <= 0) return null;
+  const unknown = Math.min(count, Math.trunc(num(p.vat_unknown_count)));
+  const money = (v: unknown, cur: string) => (cur === "TRY" ? tl(v) : `${tl(v).slice(1)} ${cur}`);
+  const rows: any[] = Array.isArray(p.currencies) && p.currencies.length ? p.currencies : [{ currency: "TRY", vat: p.vat }];
+  const parts = rows.filter((r) => num(r?.vat) > 0).map((r) => money(r.vat, String(r.currency || "TRY")));
+  const vatText =
+    unknown >= count || (unknown > 0 && !parts.length)
+      ? "KDV tutarı belge açılınca belli olur"
+      : unknown > 0
+        ? `En az ${parts.join(" + ")} KDV · ${unknown} faturanın KDV tutarı belge açılınca`
+        : `${parts.join(" + ") || tl(0)} KDV`;
+  return { count, title: `İçeri alınmamış ${count} gelen fatura`, vatText };
+}
+
 export function counterTiles(data: any): CounterTile[] {
   if (!data || typeof data !== "object") return [];
   const rec = data.recurring || {};
@@ -48,18 +67,8 @@ export function counterTiles(data: any): CounterTile[] {
       route: { pathname: "/local-invoices", params: { unsent: "1" } },
     });
   // T-0068: içeri alınmamış gelen e-fatura (Gelen Faturalar "İşlenmemiş" kümesi). null = Giderleri görme yetkisi yok ya da okunamadı.
-  const inc = data.incoming_pending && typeof data.incoming_pending === "object" ? data.incoming_pending : null;
-  if (inc && num(inc.count) > 0) {
-    const foreign = (Array.isArray(inc.currencies) ? inc.currencies : []).some((c: any) => c && c.currency && String(c.currency).toUpperCase() !== "TRY");
-    tiles.push({
-      key: "incoming",
-      label: "İçeri alınmamış gelen fatura",
-      value: String(num(inc.count)),
-      warn: true,
-      hint: [`${tl(inc.amount)} toplam`, `${tl(inc.vat)} KDV`, num(inc.vat_unknown_count) > 0 ? `${num(inc.vat_unknown_count)} faturanın KDV'si bilinmiyor` : "", foreign ? "dövizli belge var" : ""].filter(Boolean).join(" · "),
-      route: "/incoming",
-    });
-  }
+  const inc = pendingIncoming(data.incoming_pending);
+  if (inc) tiles.push({ key: "incoming", label: inc.title, value: String(inc.count), warn: true, hint: `${inc.vatText} · içeri alınana kadar gider ve indirilecek KDV eksik görünür`, route: "/incoming" });
   return tiles;
 }
 

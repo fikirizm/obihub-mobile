@@ -62,20 +62,19 @@ t("etiket notu: sunucu notu, yoksa varsayılan", () => {
   assert.match(m.tagNote({ scope: {} }), /^Etiketli belge her etiketinde sayılır/);
 });
 // T-0066 / T-0068: içeri alınmamış gelen fatura uyarısı (dashboard-counters.incoming_pending)
-t("T-0068: içeri alınmamış gelen fatura sayacı, tutar ve KDV", () => {
-  const tiles = m.counterTiles({ recurring: {}, unsent: null, incoming_pending: { count: 3, amount: "1200.50", vat: "200.08", vat_unknown_count: 0, currencies: [{ currency: "TRY", count: 3 }] } });
-  const x = tiles.find((t) => t.key === "incoming");
-  assert.equal(x.label, "İçeri alınmamış gelen fatura");
-  assert.equal(x.value, "3");
-  assert.equal(x.warn, true);
-  assert.equal(x.hint, "₺1.200,50 toplam · ₺200,08 KDV");
-  assert.equal(x.route, "/incoming");
-});
-t("T-0068: KDV'si bilinmeyen ve dövizli belge notu", () => {
-  const x = m.counterTiles({ recurring: {}, incoming_pending: { count: 4, amount: "100.00", vat: "0.00", vat_unknown_count: 2, currencies: [{ currency: "TRY", count: 3 }, { currency: "EUR", count: 1 }] } }).find((t) => t.key === "incoming");
-  assert.equal(x.hint, "₺100,00 toplam · ₺0,00 KDV · 2 faturanın KDV'si bilinmiyor · dövizli belge var");
+t("T-0068: içeri alınmamış gelen fatura sayacı ve KDV", () => {
+  const x = m.counterTiles({ recurring: {}, unsent: null, incoming_pending: { count: 3, vat: "200.08", vat_unknown_count: 0 } }).find((t) => t.key === "incoming");
+  assert.deepEqual([x.label, x.value, x.warn, x.route], ["İçeri alınmamış 3 gelen fatura", "3", true, "/incoming"]);
+  assert.equal(x.hint, "₺200,08 KDV · içeri alınana kadar gider ve indirilecek KDV eksik görünür");
 });
 t("T-0068: yok, 0 ya da yetkisiz (null) → sayaç görünmez", () => {
   for (const v of [undefined, null, { count: 0 }, "x"]) assert.equal(m.counterTiles({ recurring: {}, incoming_pending: v }).some((t) => t.key === "incoming"), false);
+});
+t("T-0075: bekleyen gelen faturada KDV metni; döviz KDV'si ayrı, bilinmeyen tahmin edilmez", () => {
+  assert.equal(m.pendingIncoming({ count: 0 }), null);
+  assert.deepEqual(m.pendingIncoming({ count: 5, vat: "540.00", vat_unknown_count: 0, currencies: [{ currency: "TRY", vat: "540.00" }, { currency: "EUR", vat: "20.00" }] }),
+    { count: 5, title: "İçeri alınmamış 5 gelen fatura", vatText: "₺540,00 + 20,00 EUR KDV" });
+  assert.equal(m.pendingIncoming({ count: 3, vat: "100.00", vat_unknown_count: 1 }).vatText, "En az ₺100,00 KDV · 1 faturanın KDV tutarı belge açılınca");
+  assert.equal(m.pendingIncoming({ count: 2, vat: "0.00", vat_unknown_count: 2 }).vatText, "KDV tutarı belge açılınca belli olur");
 });
 console.log(`${n} test geçti`);
