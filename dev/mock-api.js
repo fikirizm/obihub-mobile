@@ -99,7 +99,7 @@ for (const o of orders) if (!["hepsiburada", "trendyol", "n11", "idefix", "pazar
 let obiUsed = 12;
 const obiConvs = [
   { id: "oc0", title: "Trendyol stok neden gitmiyor?", status: "escalated", user_turns: 2, ticket_id: "t1", ticket_code: "DST-40011", updated_at: "2026-11-27T10:00:00Z",
-    messages: [{ id: "x1", role: "user", content: "Trendyol stok neden gitmiyor?" }, { id: "x2", role: "assistant", content: "Ürün eşleşmesine bakalım: /panel/urunler ekranında ürünün Trendyol bağlantısını kontrol edin." }] },
+    messages: [{ id: "x1", role: "user", content: "Trendyol stok neden gitmiyor?" }, { id: "x2", articles: [{ kind: "record", title: "78 Event ekstresi", route: "/panel/musteriler/c1" }, { kind: "record", title: "Finans Merkezi", route: "/panel/finans" }], role: "assistant", content: "Ürün eşleşmesine bakalım: /panel/urunler ekranında ürünün Trendyol bağlantısını kontrol edin." }] },
 ];
 const stockTransfers = [
   { id: "trf2", number: "TRF-2026-0002", name: "Mağazaya sevk", date: "2026-11-28", from_warehouse_id: "w1", to_warehouse_id: "w2", from_warehouse_name: "Ana depo", to_warehouse_name: "Mağaza deposu",
@@ -421,6 +421,20 @@ http
     const path = url.pathname.replace(/^\/api/, "");
     if (req.method === "OPTIONS") return send(res, 204, {});
     // Canlıyla aynı: HepsiJet entegrasyon kaydı değil, ayar (user_settings.hepsijet). /__mode?hj=0 → kurulu değil; hj=err → 500.
+    // T-0086 kare mock'ları (yayın 31)
+    const pendingInc = { count: 5, vat: "2385.07", vat_unknown_count: 1, currencies: [{ currency: "TRY", vat: "2385.07" }] };
+    if (path === "/finance/dashboard-counters") return send(res, 200, { recurring: { active: 2, due_today: 0, due_week: 1, failing: 0 }, unsent: { count: 1, window_days: 90 }, incoming_pending: pendingInc });
+    if (path === "/reports/vat") return send(res, 200, { currencies: [], pending_incoming: pendingInc });
+    if (path === "/reports/products") {
+      const row = (key, name, cat, q, net, vat, cost, profit, extra = {}) => ({ key, product_id: key, name, category_name: cat, quantity: q, net, vat, gross: net, cost, profit, margin_pct: profit ? "25.0" : null, line_count: 4, missing_cost_lines: 0, estimated_cost_lines: 0, ...extra });
+      return send(res, 200, { group: url.searchParams.get("group") || "product", channels: ["invoice", "pos", "trendyol"], truncated: false, scope: { excluded_external: [{ currency: "TRY", count: 2, gross: "1840.00" }] },
+        currencies: [{ currency: "TRY", totals: { quantity: "42", net: "36750.00", vat: "7350.00", gross: "44100.00", cost: "21400.00", profit: "9800.00", margin_pct: "31.4", missing_cost_lines: 4, estimated_cost_lines: 2 },
+          rows: [row("p1", "Şehir bisikleti 28 jant", "Bisiklet", "6", "24000.00", "4800.00", "16000.00", "8000.00"), row("p2", "Kask M beden", "Aksesuar", "22", "9900.00", "1980.00", "5400.00", "1800.00", { estimated_cost_lines: 2 }), row("p3", "Montaj hizmeti", "Kategorisiz", "14", "2850.00", "570.00", null, null, { missing_cost_lines: 4 })] }] });
+    }
+    if (path === "/incoming-invoices/bulk-import/preview") return send(res, 200, { provider: "parasut", count: 5, document_keys: ["a", "b", "c", "d", "e"], preview_digest: "0".repeat(64),
+      suppliers: [{ supplier_tax_no: "1111111111", supplier_name: "Örnek Toptan A.Ş.", count: 3, amounts: { TRY: "12450.00" }, decision: { mode: "stock", warehouse_id: "w1" }, decision_source: "remembered" }, { supplier_tax_no: "2222222222", supplier_name: "Örnek Enerji", count: 2, amounts: { TRY: "1860.40" }, decision: { mode: "expense" }, decision_source: "default" }] });
+    if (path === "/incoming-invoices/bulk-import/apply") return send(res, 200, { job_id: "j1", state: "done", total: 5, processed: 5, remaining: 0, counts: { imported: 4, needs_review: 1 }, items: [{ document_key: "e", status: "needs_review" }] });
+    if (path === "/warehouses" && req.method === "GET") return send(res, 200, { items: [{ id: "w1", name: "Ana depo" }, { id: "w2", name: "Mağaza" }], split: true });
     if (path === "/hepsijet/config") {
       if (state.hj === "err") return send(res, 500, { detail: "Sunucu hatası" });
       return send(res, 200, state.hj === "0" ? { configured: false } : { configured: true, username: "demo", company_name: "Örnek Butik", integration_id: "i1", integration_name: "WooCommerce" });

@@ -248,7 +248,7 @@ export default function ObiChatScreen() {
           {sending ? (
             <View style={styles.row}>
               <View style={[styles.avatarTile, { backgroundColor: colors.primarySoft }]}><Image source={AVATAR} style={styles.avatar} accessibilityLabel="Obi" /></View>
-              <View style={[styles.bubble, { backgroundColor: colors.surface, borderWidth: 1 }]}>
+              <View style={[styles.bubble, { backgroundColor: colors.surface }]}>
                 <Text style={[type.callout, { color: colors.textTertiary }]}>Obi yazıyor…</Text>
               </View>
             </View>

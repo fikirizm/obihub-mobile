@@ -56,11 +56,16 @@ export default function IncomingInvoicesScreen() {
   const [unsupported, setUnsupported] = useState<Unsupported | null>(null);
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null);
   const [importOn, setImportOn] = useState(false);
+  const [bulkImportOn, setBulkImportOn] = useState(false);
   const mayWrite = canManage(user, "billing");
   useEffect(() => {
     if (!token || !source) return;
     let live = true;
-    getQuickImportCapability(token, source).then((c) => live && setImportOn(Boolean(c) && mayWrite));
+    getQuickImportCapability(token, source).then((c) => {
+      if (!live) return;
+      setImportOn(Boolean(c) && mayWrite);
+      setBulkImportOn(c?.confirm === true && mayWrite);
+    });
     return () => {
       live = false;
     };
@@ -124,6 +129,11 @@ export default function IncomingInvoicesScreen() {
   const caps = meta?.capabilities || {};
   const canArchive = inboxServed && mayWrite && caps.archive !== false;
   const canDownload = inboxServed && caps.download !== false && source === "parasut";
+
+  // T-0086: toplu içeri alma yalnız kalıcı gelen kutusunda ve onay yetkisi açıkken (web ile aynı koşul).
+  const canBulkImport = inboxServed && bulkImportOn;
+  const bulkImport = (keys: string[]) =>
+    router.push({ pathname: "/incoming/bulk", params: { provider: source as string, ...(keys.length ? { keys: JSON.stringify(keys) } : q ? { q } : {}) } } as any);
 
   const openPdf = async (inv: IncomingInvoice) => {
     if (!token || !source || pdfBusyId) return;
@@ -208,7 +218,7 @@ export default function IncomingInvoicesScreen() {
         title="Gelen e-faturalar"
         subtitle={source ? SOURCE_LABELS[source] : undefined}
         right={
-          inboxServed && (canArchive || canDownload) ? (
+          inboxServed && (canArchive || canDownload || canBulkImport) ? (
             <Button testID="incoming-select" size="sm" variant={selecting ? "secondary" : "ghost"} label={selecting ? "Bitti" : "Seç"} onPress={() => (selecting ? endSelect() : setSelecting(true))} />
           ) : undefined
         }
@@ -246,6 +256,7 @@ export default function IncomingInvoicesScreen() {
             <View testID="incoming-bulk" style={[styles.bulk, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
               <Text style={[type.callout, { color: colors.textPrimary, fontWeight: "700" }]}>{selected.length ? `${selected.length} belge seçildi` : "Belgeleri seçin"}</Text>
               <View style={styles.bulkRow}>
+                {canBulkImport ? <Button testID="incoming-bulk-import" size="sm" label="İçeri al" disabled={!selected.length || Boolean(bulkBusy)} onPress={() => bulkImport(selected)} /> : null}
                 {canArchive ? (
                   <Button
                     testID="incoming-archive"
@@ -268,6 +279,9 @@ export default function IncomingInvoicesScreen() {
                 {selected.length > MAX_DOWNLOAD ? `İndirme için en çok ${MAX_DOWNLOAD} belge seçin.` : "Arşiv yalnız ObiHub görünümünü değiştirir; Paraşüt'e yazılmaz."}
               </Text>
             </View>
+          ) : null}
+          {canBulkImport && !selecting && view === "unprocessed" ? (
+            <Button testID="incoming-bulk-all" size="sm" variant="secondary" label="Toplu içeri al" onPress={() => bulkImport([])} style={{ alignSelf: "flex-start", marginHorizontal: spacing.lg, marginBottom: spacing.xs }} />
           ) : null}
           <ListBody
             state={list}

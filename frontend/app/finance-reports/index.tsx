@@ -12,6 +12,7 @@ export default function FinanceReportsHub() {
   const { colors } = useTheme();
   const rows: { id: string; title: string; subtitle: string; href: Href; icon: React.ReactNode }[] = [
     { id: "sales", title: "Satışlar", subtitle: "Fatura, POS ve Paraşüt satışları; müşteri ve kategori", href: { pathname: "/finance-reports/period", params: { kind: "sales" } } as any, icon: <TrendUpIcon size={18} color={colors.success} /> },
+    { id: "products", title: "Ürün satışları", subtitle: "Ürün ve kategori bazında adet, ciro ve kâr", href: "/finance-reports/products" as Href, icon: <PackageIcon size={18} color={colors.primary} /> },
     { id: "expenses", title: "Giderler", subtitle: "Gider faturaları ve kayıtları; kategori, tedarikçi, etiket", href: { pathname: "/finance-reports/period", params: { kind: "expenses" } } as any, icon: <TrendDownIcon size={18} color={colors.error} /> },
     { id: "cash-bank", title: "Kasa/Banka", subtitle: "Hesap başına açılış, giriş, çıkış ve kapanış", href: "/finance-reports/cash-bank" as Href, icon: <WalletIcon size={18} color={colors.primary} /> },
     { id: "vat", title: "KDV", subtitle: "Hesaplanan, indirilecek, ödenecek KDV ve devir", href: "/finance-reports/vat" as Href, icon: <ReceiptIcon size={18} color={colors.warning} /> },

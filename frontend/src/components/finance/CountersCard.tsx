@@ -54,7 +54,8 @@ export function CountersCard({ token, refreshKey, style }: { token: string | nul
                 leading={<IconTile tone={t.warn ? "warning" : undefined}>{t.key === "unsent" || t.key === "incoming" ? <MailIcon size={18} color={fg} /> : <RefreshIcon size={18} color={fg} />}</IconTile>}
                 title={t.label}
                 subtitle={t.hint}
-                accessibilityLabel={`${t.label}: ${t.value}. ${t.hint}`}
+                accessibilityLabel={`${t.label}: ${t.value}. ${t.hint}${t.note ? `. ${t.note}` : ""}`}
+                footer={t.note ? <Text style={[type.caption, { color: colors.textTertiary }]}>{t.note}</Text> : undefined}
                 trailing={<Text style={[type.headline, tabular, { color: t.warn ? colors.amber : colors.textPrimary, fontWeight: "800" }]}>{t.value}</Text>}
                 chevron
                 onPress={() => router.push(t.route)}

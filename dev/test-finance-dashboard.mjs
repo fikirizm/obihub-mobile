@@ -65,7 +65,7 @@ t("etiket notu: sunucu notu, yoksa varsayılan", () => {
 t("T-0068: içeri alınmamış gelen fatura sayacı ve KDV", () => {
   const x = m.counterTiles({ recurring: {}, unsent: null, incoming_pending: { count: 3, vat: "200.08", vat_unknown_count: 0 } }).find((t) => t.key === "incoming");
   assert.deepEqual([x.label, x.value, x.warn, x.route], ["İçeri alınmamış 3 gelen fatura", "3", true, "/incoming"]);
-  assert.equal(x.hint, "₺200,08 KDV · içeri alınana kadar gider ve indirilecek KDV eksik görünür");
+  assert.deepEqual([x.hint, x.note], ["₺200,08 KDV", "İçeri alınana kadar gider ve indirilecek KDV eksik görünür."]);
 });
 t("T-0068: yok, 0 ya da yetkisiz (null) → sayaç görünmez", () => {
   for (const v of [undefined, null, { count: 0 }, "x"]) assert.equal(m.counterTiles({ recurring: {}, incoming_pending: v }).some((t) => t.key === "incoming"), false);

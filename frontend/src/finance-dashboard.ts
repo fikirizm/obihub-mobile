@@ -16,7 +16,7 @@ const tl = (v: unknown) => {
   return `₺${Math.floor(minor / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${String(minor % 100).padStart(2, "0")}`;
 };
 
-export type CounterTile = { key: "recurring" | "unsent" | "incoming"; label: string; value: string; hint: string; warn: boolean; route: any };
+export type CounterTile = { key: "recurring" | "unsent" | "incoming"; label: string; value: string; hint: string; warn: boolean; route: any; note?: string };
 
 // T-0075: "İçeri alınmamış N gelen fatura" (dashboard-counters.incoming_pending ve KDV raporu pending_incoming). Web: durumVerisi.js.
 // count/vat_unknown_count tüm para birimlerinin toplamıdır; `vat` yalnız TL, döviz KDV'si `currencies`ten ayrı yazılır. Tahmin yok.
@@ -68,7 +68,7 @@ export function counterTiles(data: any): CounterTile[] {
     });
   // T-0068: içeri alınmamış gelen e-fatura (Gelen Faturalar "İşlenmemiş" kümesi). null = Giderleri görme yetkisi yok ya da okunamadı.
   const inc = pendingIncoming(data.incoming_pending);
-  if (inc) tiles.push({ key: "incoming", label: inc.title, value: String(inc.count), warn: true, hint: `${inc.vatText} · içeri alınana kadar gider ve indirilecek KDV eksik görünür`, route: "/incoming" });
+  if (inc) tiles.push({ key: "incoming", label: inc.title, value: String(inc.count), warn: true, hint: inc.vatText, note: "İçeri alınana kadar gider ve indirilecek KDV eksik görünür.", route: "/incoming" });
   return tiles;
 }
 
