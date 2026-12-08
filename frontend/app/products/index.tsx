@@ -611,9 +611,9 @@ const styles = StyleSheet.create({
   scanWrap: {
     marginHorizontal: spacing.lg,
     marginTop: spacing.sm,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
   },
-  scanBtn: { minHeight: 48, borderRadius: radius.pill },
+  scanBtn: { minHeight: 48, borderRadius: radius.md },
   resultHead: {
     flexDirection: "row",
     alignItems: "center",

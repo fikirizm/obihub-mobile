@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
   key: { height: 52, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   keyText: { fontSize: 24, fontWeight: "600", fontVariant: ["tabular-nums"] },
   methodRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
-  methodChip: { height: 40, paddingHorizontal: 14, borderRadius: 9999, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  methodChip: { height: 40, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   noteInput: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, height: 48, fontSize: 15, marginTop: spacing.sm },
   grabber: { width: 36, height: 4, borderRadius: 2, alignSelf: "center", marginBottom: spacing.md },
 });

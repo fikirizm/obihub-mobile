@@ -139,7 +139,7 @@ export default function NotificationSettingsScreen() {
             <>
               <SectionTitle title="Kanallar" />
               <Text style={[type.caption, styles.note, { color: colors.textTertiary, marginBottom: spacing.xs }]}>Kapattığınız kanalın siparişleri bildirim üretmez.</Text>
-              <ChipRow>
+              <ChipRow multi>
                 {prefs.available_channels.map((c) => (
                   <Chip
                     key={c.key}

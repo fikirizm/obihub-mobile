@@ -783,7 +783,7 @@ const styles = StyleSheet.create({
   emptyIcon: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
   line: { padding: spacing.md, gap: spacing.xs },
   lineTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  stepper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: radius.pill },
+  stepper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: radius.sm },
   stepBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   stepTxt: { fontSize: 20, fontWeight: "700" },
   lineTotal: { fontWeight: "700", minWidth: 76, textAlign: "right" },

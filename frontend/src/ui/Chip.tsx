@@ -5,6 +5,9 @@ import { spacing, type } from "../theme/tokens";
 import { PressableScale } from "../components/KPICard";
 import { haptic } from "../haptics";
 
+// Filtre şeridi içindeki seçenek sekme gibi görünür (web Siparişler ile aynı); şerit dışında çerçeveli seçenek.
+const InRow = React.createContext(false);
+
 export function Chip({
   label,
   selected,
@@ -18,7 +21,12 @@ export function Chip({
   count?: number;
   testID?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
+  const inRow = React.useContext(InRow);
+  const look = inRow
+    ? [styles.tab, selected && [{ backgroundColor: colors.surface, borderColor: colors.border }, shadows.sm]]
+    : [{ backgroundColor: selected ? colors.primarySoft : colors.surface, borderColor: selected ? colors.primary : colors.border }];
+  const ink = selected ? (inRow ? colors.textPrimary : colors.primary) : colors.textSecondary;
   return (
     <PressableScale
       testID={testID}
@@ -34,27 +42,32 @@ export function Chip({
       accessibilityLabel={label}
       accessibilityState={{ selected: Boolean(selected) }}
       hitSlop={4}
-      style={[
-        styles.chip,
-        {
-          backgroundColor: selected ? colors.textPrimary : colors.surface,
-          borderColor: selected ? colors.textPrimary : "transparent",
-        },
-      ]}
+      style={[styles.chip, ...look]}
     >
-      <Text style={[type.callout, { color: selected ? colors.background : colors.textSecondary, fontWeight: "600" }]}>{label}</Text>
+      <Text style={[type.callout, { color: ink, fontWeight: "600" }]}>{label}</Text>
       {typeof count === "number" ? (
-        <Text style={[type.caption, { color: selected ? colors.background : colors.textTertiary, fontVariant: ["tabular-nums"] }]}>{count}</Text>
+        <Text style={[type.caption, styles.count, { color: selected ? colors.primary : colors.textTertiary, backgroundColor: selected ? colors.primarySoft : "transparent" }]}>{count}</Text>
       ) : null}
     </PressableScale>
   );
 }
 
-export function ChipRow({ children }: { children: React.ReactNode }) {
+// multi: birden çok seçilebilen satır. Tek seçenek (açma/kapama) da sekme değildir: şeritsiz, turkuaz seçili görünür.
+export function ChipRow({ children, multi }: { children: React.ReactNode; multi?: boolean }) {
+  const { colors } = useTheme();
+  const plain = multi || React.Children.toArray(children).length < 2;
+  if (plain)
+    return (
+      <View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.plainRow}>
+          {children}
+        </ScrollView>
+      </View>
+    );
   return (
-    <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-        {children}
+    <View style={styles.rowWrap}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.tray, { backgroundColor: colors.backgroundElevated }]} contentContainerStyle={styles.row}>
+        <InRow.Provider value>{children}</InRow.Provider>
       </ScrollView>
     </View>
   );
@@ -104,10 +117,15 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingVertical: 6,
     paddingHorizontal: 14,
-    borderRadius: 9999,
+    borderRadius: 8,
     borderWidth: 1,
   },
-  row: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  tab: { borderColor: "transparent", justifyContent: "center", flexGrow: 1 },
+  count: { fontVariant: ["tabular-nums"], paddingHorizontal: 5, borderRadius: 4, overflow: "hidden" },
+  plainRow: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  rowWrap: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  tray: { flexGrow: 0, borderRadius: 10 },
+  row: { flexGrow: 1, gap: 2, padding: 3 },
   segWrap: { flexDirection: "row", borderRadius: 12, padding: 3, marginHorizontal: spacing.lg },
   seg: { flex: 1, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 });

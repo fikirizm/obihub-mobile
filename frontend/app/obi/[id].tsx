@@ -41,8 +41,8 @@ import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { Card } from "../../src/ui/ListRow";
 
-const AVATAR = require("../../assets/obihub/obi-avatar.png");
-const HERO = require("../../assets/obihub/obi-gosteren.png");
+const AVATAR = require("../../assets/obihub/obi-3b-yuz.png");
+const HERO = require("../../assets/obihub/obi-3b-selam.png");
 const VERSION = String(Constants.expoConfig?.version || "");
 
 export default function ObiChatScreen() {
@@ -321,13 +321,13 @@ export default function ObiChatScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   hero: { alignItems: "center", gap: spacing.sm, paddingTop: spacing.md },
-  heroImg: { width: 120, height: 196 },
+  heroImg: { width: 140, height: 210 },
   starters: { alignSelf: "stretch", gap: spacing.xs, marginTop: spacing.sm },
   starter: { borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 44, justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, maxWidth: "100%" },
   rowMine: { justifyContent: "flex-end" },
   avatarTile: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", marginBottom: 2 },
-  avatar: { width: 28, height: 25 },
+  avatar: { width: 30, height: 21 },
   bubble: { maxWidth: "82%", borderRadius: 18, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   composer: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingTop: 11, paddingBottom: 11 },

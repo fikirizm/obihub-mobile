@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
   avatarText: { color: ON_HERO.text, fontSize: 17, fontWeight: "700" },
   valueBlock: { marginTop: spacing.md },
   valueLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  matchLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: spacing.sm, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: ON_HERO.faint },
+  matchLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: spacing.sm, paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: ON_HERO.faint },
   matchText: { color: ON_HERO.text, fontSize: 13, fontWeight: "600", flexShrink: 1 },
   matchNote: { color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm },
   otherBalance: { color: ON_HERO.soft, fontSize: 13, fontWeight: "600", marginTop: 2 },

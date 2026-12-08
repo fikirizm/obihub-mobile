@@ -517,7 +517,7 @@ export default function OrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  reportBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radius.pill },
+  reportBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radius.md },
   reportText: { fontWeight: "700" },
   bulkToggle: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.xs },
   bulkBar: { padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },

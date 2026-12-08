@@ -15,7 +15,7 @@ import { TabHeader } from "../../src/ui/Header";
 import { useFeedback } from "../../src/ui/Feedback";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
-const OBI_FACE = require("../../assets/obihub/obi-avatar.png");
+const OBI_FACE = require("../../assets/obihub/obi-3b-yuz.png");
 
 export default function MenuScreen() {
   const { user, logout, token } = useAuth();
@@ -309,7 +309,7 @@ export default function MenuScreen() {
             <ListRow
               testID="menu-obi"
               divider
-              leading={<IconTile><Image source={OBI_FACE} style={{ width: 24, height: 21 }} accessibilityIgnoresInvertColors /></IconTile>}
+              leading={<IconTile><Image source={OBI_FACE} style={{ width: 32, height: 22 }} accessibilityIgnoresInvertColors /></IconTile>}
               title="Obi'ye Sor"
               subtitle="Takıldığınız yerde adım adım yardım"
               chevron

@@ -123,6 +123,6 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 15, paddingVertical: spacing.sm },
   multiline: { minHeight: 84, textAlignVertical: "top" },
   options: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xs },
-  option: { minHeight: 40, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  option: { minHeight: 40, paddingHorizontal: 14, borderRadius: radius.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   summaryLine: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 28 },
 });

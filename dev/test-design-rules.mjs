@@ -68,4 +68,22 @@ t("kanal ekranı sipariş listesi; ayarlar ayrı ekranda", () => {
   for (const part of [/InvoiceSettingsCard/, /AmazonStockPushCard/, /"\/channel-import"/, /"\/channel-import\/queue"/]) assert.match(settings, part);
 });
 t("durum seçimi ortak düğmeyle", () => assert.match(read("app/orders/[id].tsx"), /testID="status-chips"[\s\S]{0,600}<Button\b/));
+t("filtre sekmeleri: gri şerit, az yuvarlak; siyah oval yok", () => {
+  const chip = read("src/ui/Chip.tsx");
+  assert.doesNotMatch(chip, /borderRadius: 9999|selected \? colors\.textPrimary : colors\.surface/);
+  assert.match(chip, /InRow\.Provider/);
+});
+t("ayar simgesi dişli (güneş değil)", () => assert.doesNotMatch(read("src/components/Icons.tsx"), /M12 3v2\.5M12 18\.5V21/));
+t("Obi görselleri 3B", () => {
+  for (const f of ["app/obi/[id].tsx", "app/(tabs)/menu.tsx"]) assert.doesNotMatch(read(f), /obi-(avatar|gosteren)\.png/, f);
+});
+t("form seçenekleri oval değil", () => assert.doesNotMatch(read("src/ui/FormField.tsx"), /option: \{[^}]*radius\.pill/));
+t("dokunulan öğeler tam oval değil (rozetler oval kalır)", () => {
+  const list = { "app/pos.tsx": ["stepper"], "app/customers/[id].tsx": ["matchLink"], "app/products/index.tsx": ["scanWrap", "scanBtn"], "app/(tabs)/dashboard.tsx": ["rangeToggle", "rangeBtn"], "app/(tabs)/orders.tsx": ["reportBtn"], "src/ui/Feedback.tsx": ["methodChip"], "src/components/ClassFilterSheet.tsx": ["barBtn"], "src/components/sms/SmsParts.tsx": ["var"] };
+  for (const [f, names] of Object.entries(list)) for (const k of names) assert.doesNotMatch(read(f), new RegExp(`\\b${k}: \\{[^}]*borderRadius: (radius\\.pill|9999|999)\\b`), `${f} ${k}`);
+});
+t("tek seçenek ve çoklu seçim sekme şeridi değil", () => {
+  assert.match(read("src/ui/Chip.tsx"), /multi \|\| React\.Children\.toArray\(children\)\.length < 2/);
+  assert.match(read("app/notification-settings.tsx"), /<ChipRow multi>/);
+});
 console.log(`${n} test geçti`);

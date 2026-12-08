@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 56 },
   text: { minHeight: 96, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm, fontSize: 15, textAlignVertical: "top" },
   vars: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
-  var: { borderWidth: 1, borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 6, minHeight: 32, justifyContent: "center" },
+  var: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, minHeight: 32, justifyContent: "center" },
   meta: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   sample: { borderRadius: radius.md, padding: spacing.sm, gap: 2 },
 });

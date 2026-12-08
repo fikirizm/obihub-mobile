@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   actions: { flexDirection: "row", gap: spacing.sm },
   bar: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginHorizontal: spacing.lg, marginTop: 2, marginBottom: spacing.xs },
-  barBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, maxWidth: "75%" },
+  barBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: radius.sm, borderWidth: 1, maxWidth: "75%" },
 });
 
 // Liste üstündeki tek satır: "Kategori / etiket: Tümü ›"; etkinken seçimin özeti ve "Temizle". Dokununca pencere açılır.
