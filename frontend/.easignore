@@ -10,3 +10,8 @@ coverage
 
 # EAS prebuilds iOS from app.json so icons, notifications and version stay in sync.
 ios
+
+# Mağaza paketleri derlemeye yüklenmez
+*.aab
+*.apk
+*.ipa

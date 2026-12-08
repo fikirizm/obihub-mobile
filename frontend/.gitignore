@@ -46,3 +46,8 @@ app-example
 
 # Yedek görseller
 *.bak.png
+
+# Mağaza paketleri depoya girmez
+*.aab
+*.apk
+*.ipa
