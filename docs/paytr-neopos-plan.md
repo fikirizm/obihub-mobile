@@ -22,3 +22,12 @@ Kaynak: `ObiHubWorkSpace/PayTR NeoPOS Bridge 1.pdf` ve PayTR destek yanıtı (8 
 
 ## Dokümanda eksik (PayTR'ye sorulacak)
 Domain ve test koşulları; ödeme isteğindeki paytr_token formülü; callback gövdesi ve hash doğrulaması; `data` şifresinin sunucuda çözümü; durum sorgulama ucu; telefona kurulacak uygulama; `amount`/`payment_amount` çelişkisi; üyelik, ÖKC, ücret, Google Play koşulları.
+
+## Kullanıcı yanıtı ve doğrulama (8 Ara)
+- Her firma kendi PayTR bilgisiyle bağlanır; mağazada NeoPOS yetkisi açık olmalı (panel: SDK API Kullanıcıları → NeoPOS).
+- Telefonda PayTR ve NeoPOS uygulamaları kurulu olmalı. Google Play için ek beyan/onay yok (kullanıcı bilgisi).
+- Firma ayarı: merchant_id, merchant_key, merchant_salt, public_key, private_key.
+- PDF'e göre `callback`, ödeme uygulamasının bizi açtığı app link'tir (`?data=` şifreli). Test: `test_mode: 1`.
+- dev.paytr.com/neopos'ta API ayrıntısı yok; genel durum sorgu (dev.paytr.com/durum-sorgu) NeoPOS'tan söz etmiyor, testte doğrulanacak.
+
+Açık kalan: API domain; ödeme isteğinin paytr_token formülü ve tutar alanı; sunucu bildirimi var mı (hash); `data`yı sunucuda çözme yöntemi; durum sorgu ve iadede hangi merchant_oid.
