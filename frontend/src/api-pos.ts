@@ -97,7 +97,10 @@ export type PosSale = {
 };
 
 export async function createPosSale(token: string, body: ReturnType<typeof posPayload>, idempotencyKey: string): Promise<PosSale> {
-  const d = await request<any>("/pos/sales", { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": idempotencyKey } }, token);
+  return posSaleFrom(await request<any>("/pos/sales", { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": idempotencyKey } }, token));
+}
+
+export function posSaleFrom(d: any): PosSale {
   const cs = String(d?.cash_status || "none");
   return {
     id: String(d?.id || ""),

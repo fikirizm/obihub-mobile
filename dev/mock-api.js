@@ -991,6 +991,15 @@ http
       });
       return send(res, 200, { items, truncated: hit.length > limit });
     }
+    // --- NeoPOS (T-0098; sözleşme docs/paytr-neopos-plan.md). Sunucu henüz yazılmadı, bu yalnız ekran denemesi.
+    if (path === "/pos/neopos") {
+      if (req.method === "PUT") return send(res, 200, { ready: true, configured: true });
+      return send(res, 200, { ready: true, configured: true, merchant_id: "123456" });
+    }
+    if (path.startsWith("/pos/neopos/payments")) {
+      if (path.endsWith("/cancel")) return send(res, 200, { id: "np1", status: "cancelled" });
+      return send(res, 200, { id: "np1", status: "pending", payment_url: "https://www.paytr.com/payment?paymentSessionToken=DENEME" });
+    }
     if (req.method === "GET" && path === "/pos/receipts") {
       const q = (url.searchParams.get("q") || "").trim().toLowerCase();
       const page = Number(url.searchParams.get("page") || 1), per = Number(url.searchParams.get("per_page") || 25);

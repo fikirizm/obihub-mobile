@@ -1,7 +1,7 @@
 // D1 — Hızlı satış (POS). Web: pages/POSPage.js. Tam ekran, alttan açılır (sekme değil; PM kararı 12 Kas 2026).
 // Akış: barkod okut / ara → sepet (adet, genel indirim) → Tahsil et (Nakit / Kart) → POST /pos/sales (işlem anahtarlı) → özet.
 // Belirsiz sonuçta (ağ hatası / 5xx) sepet kilitlenir ve AYNI anahtarla AYNI sepet yeniden gönderilir; stok yalnız bir kez düşer.
-// Sunucu POS satışını henüz kasaya/cariye yazmıyor: özet yalnız satış ve stok sonucunu söyler; "Açık hesap" gizli.
+// Kart + Android + NeoPOS bağlı firma: "Temassız kartla al" (PayTR); satışı ödeme doğrulanınca sunucu yazar (../src/useNeopos).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
@@ -23,6 +23,8 @@ import type { Party } from "../src/types";
 import { markCatalogDirty } from "../src/catalogCache";
 import { useDebounce } from "../src/hooks/useDebounce";
 import { haptic } from "../src/haptics";
+import { NEOPOS_APPS_TEXT, NEOPOS_NOTE } from "../src/pos-neopos";
+import { useNeopos } from "../src/useNeopos";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type, cameraBg, onSolidSoft, palette } from "../src/theme/tokens";
 import { formatTry } from "../src/utils";
@@ -247,7 +249,22 @@ export default function PosScreen() {
       live = false;
     };
   }, [token]);
-  const locked = uncertain || busy;
+  const neopos = useNeopos(token, {
+    paid: (s) => {
+      setSale(s);
+      setStage("done");
+      setError("");
+      markCatalogDirty();
+      haptic.success();
+    },
+    closed: (message) => {
+      keyRef.current = newIdempotencyKey("pos");
+      setError(message);
+      toast(message, "error");
+      haptic.error();
+    },
+  });
+  const locked = uncertain || busy || !!neopos.pending;
 
   const addProduct = useCallback(
     (p: PosProduct) => {
@@ -335,7 +352,7 @@ export default function PosScreen() {
                       </PressableScale>
   );
 
-  const charge = async () => {
+  const charge = async (viaNeopos = false) => {
     if (!token || sending.current || !cart.length) return;
     if (discount === null) return setError("İndirim tutarı geçersiz: en çok 2 ondalık, ör. 12,50.");
     if (paidText.trim() && paid === null) return setError("Alınan tutar geçersiz: en çok 2 ondalık, ör. 1.234,56.");
@@ -359,6 +376,10 @@ export default function PosScreen() {
         cardAccountId: usesCard ? cardAccountId : undefined,
         customer: payment === "acik_hesap" ? customer : null,
       });
+      if (viaNeopos) {
+        await neopos.start(body, keyRef.current, totals.total);
+        return;
+      }
       const s = await createPosSale(token, body, keyRef.current);
       setSale(s);
       setStage("done");
@@ -369,6 +390,11 @@ export default function PosScreen() {
       const remember = usesCard ? rememberBody(cardConfigured, rememberCard, cardAccountId) : null;
       if (remember) rememberPosCardAccount(token, remember).then(loadCardAccounts).catch(() => toast(REMEMBER_FAILED, "info"));
     } catch (e: any) {
+      // NeoPOS başlatma: satış yazılmadı; aynı anahtarla yeniden denenebilir.
+      if (viaNeopos) {
+        setError(e?.message || "Ödeme başlatılamadı.");
+        return;
+      }
       const code = String(e?.code || "");
       if (reloadsSettings(code)) loadCardAccounts();
       // Kural ../src/pos-money (birim testli): belirsizde aynı anahtar + aynı sepet, kesin retten sonra yeni anahtar.
@@ -502,6 +528,14 @@ export default function PosScreen() {
       <StackHeader title="Hızlı satış" subtitle={cart.length ? `${totals.itemCount} ürün sepette` : "Barkod okutun ya da ürün arayın"} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={{ paddingBottom: 160 + insets.bottom }} keyboardShouldPersistTaps="handled">
+          {neopos.pending ? (
+            <View style={[styles.notice, styles.neopos, { backgroundColor: colors.infoBg }]} testID="pos-neopos-pending">
+              <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{`${formatTry(neopos.pending.total)} için ödeme bekleniyor`}</Text>
+              <Text style={[type.footnote, { color: colors.textSecondary }]}>Satış, ödeme doğrulanınca kaydedilir.</Text>
+              <Button size="sm" testID="pos-neopos-check" label="Durumu kontrol et" busy={neopos.checking} onPress={neopos.check} />
+              <Button size="sm" variant="ghost" testID="pos-neopos-cancel" label="Ödemeden vazgeç" disabled={neopos.checking} onPress={() => neopos.cancel().catch((e: any) => setError(e?.message || "İptal edilemedi."))} />
+            </View>
+          ) : null}
           {stage === "cart" ? (
             <>
               <Scanner onCode={onCode} />
@@ -710,6 +744,13 @@ export default function PosScreen() {
                   ) : null}
                 </>
               ) : null}
+              {neopos.visible && stage === "pay" && payment === "kart" && !neopos.pending && !uncertain ? (
+                <>
+                  <Button testID="pos-neopos-start" label={`Temassız kartla ${formatTry(totals.total)} al`} busy={busy} onPress={() => charge(true)} />
+                  <Text style={[type.caption, { color: colors.textTertiary }]}>{`PayTR NeoPOS açılır. ${NEOPOS_APPS_TEXT} ${NEOPOS_NOTE}`}</Text>
+                  <Text style={[type.caption, { color: colors.textTertiary }]}>Para PayTR bakiyenize geçer; hesap olarak PayTR hesabınızı seçin. Başka bir POS cihazıyla aldıysanız aşağıdaki düğmeyle kaydedin.</Text>
+                </>
+              ) : null}
               {uncertain ? (
                 <View style={[styles.notice, { backgroundColor: colors.warningBg, marginHorizontal: 0 }]} testID="pos-uncertain">
                   <AlertIcon size={16} color={colors.amber} />
@@ -746,7 +787,8 @@ export default function PosScreen() {
                   testID="pos-charge"
                   label={uncertain ? "Aynı ödemeyi yeniden gönder" : payment === "acik_hesap" ? `Açık hesaba ${formatTry(totals.total)} yaz` : `${payment === "kart" ? "Kartla" : payment === "karma" ? "Nakit + kart" : "Nakit"} ${formatTry(totals.total)} al`}
                   busy={busy}
-                  onPress={charge}
+                  disabled={!!neopos.pending}
+                  onPress={() => charge()}
                   style={{ flex: 2 }}
                 />
               </View>
@@ -764,6 +806,7 @@ export default function PosScreen() {
 }
 
 const styles = StyleSheet.create({
+  neopos: { flexDirection: "column", alignItems: "stretch", marginBottom: spacing.sm },
   rememberRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },

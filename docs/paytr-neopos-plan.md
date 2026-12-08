@@ -31,3 +31,23 @@ Domain ve test koşulları; ödeme isteğindeki paytr_token formülü; callback 
 - dev.paytr.com/neopos'ta API ayrıntısı yok; genel durum sorgu (dev.paytr.com/durum-sorgu) NeoPOS'tan söz etmiyor, testte doğrulanacak.
 
 Açık kalan: API domain; ödeme isteğinin paytr_token formülü ve tutar alanı; sunucu bildirimi var mı (hash); `data`yı sunucuda çözme yöntemi; durum sorgu ve iadede hangi merchant_oid.
+
+## Sunucu sözleşmesi (T-0098; mobil buna göre yazıldı, sunucu henüz YOK)
+Kullanıcı onayı 8 Ara. PayTR koşulu ekranda yazılı: "POS ihtiyacı olan ve yazarkasa mükellefi olmayan işletmeler".
+Uç yoksa (404) mobilde hiçbir NeoPOS öğesi görünmez.
+
+| Uç | İstek | Yanıt |
+|---|---|---|
+| `GET /pos/neopos` | | `{ready, configured, merchant_id}`; anahtarlar asla dönmez. `ready` = anahtarlar kayıtlı ve PayTR girişi doğrulandı |
+| `PUT /pos/neopos` (ayar yetkisi) | `merchant_id, merchant_key, merchant_salt, public_key, private_key` (yalnız dolu alanlar) | aynı görünüm |
+| `POST /pos/neopos/payments` + `Idempotency-Key` | `{sale: <POST /pos/sales gövdesi, payment_type kart>, return_url}` | `{id, status:"pending", payment_url}`; tutar sunucuda hesaplanır, stok/rezerv denetimi burada |
+| `GET /pos/neopos/payments/{id}` | | `{id, status: pending/paid/failed/cancelled, message, sale}` |
+| `POST /pos/neopos/payments/{id}/return` | `{data}` (şifreli yanıt) | aynı |
+| `POST /pos/neopos/payments/{id}/cancel` | | aynı; ödeme alınmışsa `paid` döner |
+
+- `paid` yalnız `sale` (POSSaleResponse) ile döner; satışı sunucu, doğrulamadan sonra, bir kez yazar. Doğrulanamayan ödeme `pending` kalır.
+- `payment_url` yalnız `https://www.paytr.com/` ile başlar (mobil başkasını açmaz).
+- Dönüş: `https://api.obihub.app/neopos/donus`. Aynı alanda `/.well-known/assetlinks.json` gerekir (paket `com.obihub.mobile`, Play uygulama imzası SHA-256). Android'de test için EAS imzasının parmak izi de eklenmeli.
+- Açık: NeoPOS satışının iptali/iadesi (kart tekrar okutulur) 2. aşama. O zamana kadar sunucu, NeoPOS satışını silerken karttan iade yapılmadığını bildirmeli.
+- Web: NeoPOS anahtar ayarı (eşdeğerlik).
+- NeoPOS parası PayTR bakiyesine geçer: bu satışta `card_account_id` PayTR hesabı olabilir; "web ödeme hesabı" uyarısı NeoPOS için geçerli değil, bu seçim tezgâh POS varsayılanı yapılmamalı.

@@ -1,8 +1,9 @@
 import { router } from "expo-router";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { useAuth } from "../src/auth/AuthProvider";
+import { getNeoposSettings } from "../src/api-neopos";
 import { useAppLock } from "../src/security/AppLock";
 import { canAccess } from "../src/auth/permissions";
 import { useTheme } from "../src/theme/ThemeProvider";
@@ -33,7 +34,16 @@ function Value({ children }: { children: React.ReactNode }) {
 }
 
 export default function SettingsScreen() {
-  const { user, logout } = useAuth();
+  const { user, logout, token } = useAuth();
+  // Sunucu ucu yoksa ya da yetki yoksa satır görünmez.
+  const [neoposAvailable, setNeoposAvailable] = useState(false);
+  const maySettings = canAccess(user, "settings");
+  useEffect(() => {
+    if (!token || !maySettings) return;
+    getNeoposSettings(token)
+      .then(() => setNeoposAvailable(true))
+      .catch(() => setNeoposAvailable(false));
+  }, [token, maySettings]);
   const { colors, mode, setMode } = useTheme();
   const { confirm, toast } = useFeedback();
   const appLock = useAppLock();
@@ -69,6 +79,18 @@ export default function SettingsScreen() {
               subtitle="Ünvan, vergi bilgileri, adres ve iletişim"
               chevron
               onPress={() => router.push("/company-profile" as any)}
+            />
+          </Card>
+        ) : null}
+
+        {neoposAvailable ? (
+          <Card style={[styles.block, { marginTop: spacing.sm }]}>
+            <ListRow
+              testID="settings-neopos"
+              title="PayTR NeoPOS"
+              subtitle="Telefonla temassız kart tahsilatı"
+              chevron
+              onPress={() => router.push("/neopos-settings" as any)}
             />
           </Card>
         ) : null}
