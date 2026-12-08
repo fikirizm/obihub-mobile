@@ -20,6 +20,19 @@ export const channelLabel = (p: unknown) => {
 };
 const nf = (v: unknown) => (Number(v) || 0).toLocaleString("tr-TR");
 
+// Kanal ayarları ekranında hangi kart görünür (ürün aktarımı, sipariş faturası, Amazon stok gönderimi).
+// Hiçbiri yoksa dişli simgesi gizlenir. İzin kuralları kartların kendi kurallarıdır.
+export const INVOICE_PROVIDERS = ["trendyol", "hepsiburada", "woocommerce", "amazon", "idefix", "pazarama"];
+export function channelCards(provider: unknown, can: { manageCatalog: boolean; integrations: boolean; inventory: boolean; settings: boolean }) {
+  const p = String(provider || "").toLowerCase();
+  const cards = {
+    import: can.manageCatalog && PROVIDERS.includes(p),
+    invoice: can.integrations && INVOICE_PROVIDERS.includes(p),
+    amazon: p === "amazon" && (can.inventory || can.settings),
+  };
+  return { ...cards, any: cards.import || cards.invoice || cards.amazon };
+}
+
 export function importableIntegrations(list: any[]) {
   return (Array.isArray(list) ? list : [])
     .filter((i) => PROVIDERS.includes(String(i?.provider || "").toLowerCase()) && String(i?.status || "") !== "deleted")

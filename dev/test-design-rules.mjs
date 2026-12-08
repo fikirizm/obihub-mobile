@@ -86,4 +86,11 @@ t("tek seçenek ve çoklu seçim sekme şeridi değil", () => {
   assert.match(read("src/ui/Chip.tsx"), /multi \|\| React\.Children\.toArray\(children\)\.length < 2/);
   assert.match(read("app/notification-settings.tsx"), /<ChipRow multi>/);
 });
+t("tehlike düğmesinin simgesi varyant rengini alır; boş kanal ayarı açılmaz", () => {
+  assert.match(read("src/ui/Button.tsx"), /cloneElement\(icon[^)]*color: fg/);
+  assert.doesNotMatch(read("app/(tabs)/orders.tsx"), /TrashIcon size=\{14\} color=\{colors\.onSolid\}/);
+  assert.doesNotMatch(read("app/products/new.tsx"), /uncertain \? colors\.onSolid/);
+  assert.match(read("app/integrations/[id].tsx"), /hasChannelSettings\(/);
+  assert.match(read("app/channel-settings.tsx"), /Bu kanal için ayar yok/);
+});
 console.log(`${n} test geçti`);

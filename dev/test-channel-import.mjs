@@ -93,4 +93,14 @@ t("ürün kartında kanal ayrıntıları", () => {
     [{ channel: "Trendyol", text: "Barkod 869 · Kanal SKU TY-1 · Model M · Kırmızı" }]);
   assert.deepEqual(m.channelDetails(null), []);
 });
+t("kanal ayarı kartları: hiçbiri uymuyorsa ayar yok", () => {
+  const all = { manageCatalog: true, integrations: true, inventory: true, settings: true };
+  const none = { manageCatalog: false, integrations: false, inventory: false, settings: false };
+  assert.deepEqual(m.channelCards("Amazon", all), { import: true, invoice: true, amazon: true, any: true });
+  assert.deepEqual(m.channelCards("n11", all), { import: true, invoice: false, amazon: false, any: true });
+  assert.equal(m.channelCards("website", all).any, false);
+  assert.equal(m.channelCards("trendyol", none).any, false);
+  assert.equal(m.channelCards("amazon", { ...none, inventory: true }).any, true);
+  assert.equal(m.channelCards("", all).any, false);
+});
 console.log(`${n} test geçti`);

@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
 import { useAuth } from "../../auth/AuthProvider";
 import { canAccess, canManage } from "../../auth/permissions";
+import { INVOICE_PROVIDERS } from "../../channel-import";
 import { getPickableAccounts, request } from "../../api";
 import { effectiveAutoOfficialize, invoiceSettingsPayload, kasaAccounts, kasaErrorText, kasaWarning, readInvoiceSettings, type InvoiceSettingsState } from "../../order-invoice";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -13,8 +14,6 @@ import { Button } from "../../ui/Button";
 import { Chip, ChipRow } from "../../ui/Chip";
 import { useFeedback } from "../../ui/Feedback";
 import { Card, SectionTitle } from "../../ui/ListRow";
-
-const CHANNELS = ["trendyol", "hepsiburada", "woocommerce", "amazon", "idefix", "pazarama"];
 
 export function InvoiceSettingsCard({ integration, onSaved }: { integration: any; onSaved?: () => void }) {
   const { token, user } = useAuth();
@@ -30,7 +29,7 @@ export function InvoiceSettingsCard({ integration, onSaved }: { integration: any
   const [dirty, setDirty] = useState(false);
   const channel = String(integration?.provider || "").toLowerCase();
   // Görüntüleme entegrasyon görme izniyle; kayıt yalnız integrations.manage (yetkisizde salt okuma).
-  const visible = CHANNELS.includes(channel) && canAccess(user, "integrations");
+  const visible = INVOICE_PROVIDERS.includes(channel) && canAccess(user, "integrations");
   const canEdit = canManage(user, "integrations");
 
   useEffect(() => {

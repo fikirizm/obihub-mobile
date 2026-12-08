@@ -183,7 +183,7 @@ export default function NewProductScreen() {
                 </Text>
               </View>
             ) : null}
-            <Button testID="np-save" label={uncertain ? "Yine de oluştur" : "Ürünü oluştur"} icon={<PlusIcon size={18} color={uncertain ? colors.onSolid : colors.onPrimary} />} busy={busy} onPress={submit} variant={uncertain ? "destructive" : "primary"} />
+            <Button testID="np-save" label={uncertain ? "Yine de oluştur" : "Ürünü oluştur"} icon={<PlusIcon size={18} color={uncertain ? colors.error : colors.onPrimary} />} busy={busy} onPress={submit} variant={uncertain ? "destructive" : "primary"} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

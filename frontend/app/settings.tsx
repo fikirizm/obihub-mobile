@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { useAuth } from "../src/auth/AuthProvider";
 import { getNeoposSettings } from "../src/api-neopos";
@@ -39,7 +39,7 @@ export default function SettingsScreen() {
   const [neoposAvailable, setNeoposAvailable] = useState(false);
   const maySettings = canAccess(user, "settings");
   useEffect(() => {
-    if (!token || !maySettings) return;
+    if (!token || !maySettings || Platform.OS !== "android") return;
     getNeoposSettings(token)
       .then(() => setNeoposAvailable(true))
       .catch(() => setNeoposAvailable(false));
@@ -83,7 +83,7 @@ export default function SettingsScreen() {
           </Card>
         ) : null}
 
-        {neoposAvailable ? (
+        {neoposAvailable && Platform.OS === "android" ? (
           <Card style={[styles.block, { marginTop: spacing.sm }]}>
             <ListRow
               testID="settings-neopos"

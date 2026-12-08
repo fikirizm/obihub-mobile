@@ -4,9 +4,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../src/auth/AuthProvider";
-import { canAccess, canManage } from "../src/auth/permissions";
+import { channelPerms } from "../src/auth/channel-perms";
 import { getIntegrations } from "../src/api";
-import { PROVIDERS as IMPORT_PROVIDERS } from "../src/channel-import";
+import { channelCards } from "../src/channel-import";
 import { InvoiceSettingsCard } from "../src/components/integrations/InvoiceSettingsCard";
 import { AmazonStockPushCard } from "../src/components/integrations/AmazonStockPushCard";
 import { EmptyState } from "../src/components/EmptyState";
@@ -42,8 +42,9 @@ export default function ChannelSettings() {
   }, [load]);
 
   const provider = String((integration as any)?.provider || "").toLowerCase();
-  const canImport = canManage(user, "catalog") && IMPORT_PROVIDERS.includes(provider);
-  const canSee = canImport || canAccess(user, "integrations");
+  const cards = channelCards(provider, channelPerms(user));
+  // Her izinle bile kart yoksa kanalın ayarı yoktur; aksi halde eksik olan izindir.
+  const hasSettings = channelCards(provider, { manageCatalog: true, integrations: true, inventory: true, settings: true }).any;
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="channel-settings">
@@ -53,15 +54,15 @@ export default function ChannelSettings() {
           <View style={styles.block}>
             <Skeleton width="100%" height={120} borderRadius={16} />
           </View>
-        ) : !integration || !canSee ? (
+        ) : !integration || !cards.any ? (
           <EmptyState
             icon={<SettingsIcon size={30} color={colors.textTertiary} />}
-            title={integration ? "Ayar görme izniniz yok" : "Kanal okunamadı"}
-            description={integration ? "Kanal ayarları için entegrasyon görme izni gerekir." : "Mağaza listesine dönüp yeniden açın."}
+            title={!integration ? "Kanal okunamadı" : hasSettings ? "Ayar görme izniniz yok" : "Bu kanal için ayar yok"}
+            description={!integration ? "Mağaza listesine dönüp yeniden açın." : hasSettings ? "Kanal ayarları için entegrasyon görme izni gerekir." : "Siparişleri mağaza ekranından izleyebilirsiniz."}
           />
         ) : (
           <>
-            {canImport ? (
+            {cards.import ? (
               <>
                 <SectionTitle title="Ürünler" />
                 <Card style={styles.block}>

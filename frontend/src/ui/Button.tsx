@@ -68,7 +68,8 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <View style={styles.row}>
-          {icon ? <View style={styles.icon}>{icon}</View> : null}
+          {/* Tehlike düğmesinde simge yazıyla aynı renk: açık kırmızı zeminde beyaz simge kaybolmaz. */}
+          {icon ? <View style={styles.icon}>{variant === "destructive" && React.isValidElement<{ color?: string }>(icon) ? React.cloneElement(icon, { color: fg }) : icon}</View> : null}
           {/* Dar düğmede uzun etiket taşmaz: daralır ve en çok iki satıra ortalı sarılır (düğme uzar). */}
           <Text style={[size === "sm" ? type.callout : type.headline, { color: fg, fontWeight: "600", flexShrink: 1, textAlign: "center" }]} numberOfLines={2}>
             {label}

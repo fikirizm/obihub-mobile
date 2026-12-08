@@ -390,8 +390,9 @@ export default function PosScreen() {
       const remember = usesCard ? rememberBody(cardConfigured, rememberCard, cardAccountId) : null;
       if (remember) rememberPosCardAccount(token, remember).then(loadCardAccounts).catch(() => toast(REMEMBER_FAILED, "info"));
     } catch (e: any) {
-      // NeoPOS başlatma: satış yazılmadı; aynı anahtarla yeniden denenebilir.
+      // NeoPOS başlatma: satış yazılmadı. Belirsizde (ağ, 5xx) aynı anahtar, kesin retten sonra yeni anahtar.
       if (viaNeopos) {
+        keyRef.current = nextPosKey(keyRef.current, e, () => newIdempotencyKey("pos"));
         setError(e?.message || "Ödeme başlatılamadı.");
         return;
       }

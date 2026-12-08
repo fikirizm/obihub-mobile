@@ -424,7 +424,7 @@ export default function OrdersScreen() {
                   size="sm"
                   variant="destructive"
                   label={`${deletedIds.length} siparişi sil`}
-                  icon={<TrashIcon size={14} color={colors.onSolid} />}
+                  icon={<TrashIcon size={14} color={colors.error} />}
                   busy={purging}
                   onPress={purgeDeleted}
                 />

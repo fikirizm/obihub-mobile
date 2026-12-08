@@ -57,4 +57,9 @@ t("dönüş bağlantısı app.json ile aynı; anahtarlar cihazda saklanmaz", () 
   assert.deepEqual(f.data, [{ scheme: "https", host: u.host, pathPrefix: u.pathname }]);
   assert.doesNotMatch(read("app/neopos-settings.tsx"), /setItemAsync|AsyncStorage|storage/);
 });
+t("ayar satırı yalnız Android'de; kesin retten sonra işlem anahtarı yenilenir", () => {
+  assert.match(read("app/settings.tsx"), /neoposAvailable && Platform\.OS === "android"/);
+  const catchBlock = read("app/pos.tsx").split("if (viaNeopos) {")[2].split("return;")[0];
+  assert.match(catchBlock, /nextPosKey\(keyRef\.current, e,/);
+});
 console.log(`${n} test geçti`);

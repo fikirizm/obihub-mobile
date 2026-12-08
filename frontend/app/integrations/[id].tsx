@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
+import { hasChannelSettings } from "../../src/auth/channel-perms";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { getIntegrations, getOrders, getOrdersPage, getOrderStats } from "../../src/api";
@@ -87,7 +88,7 @@ export default function IntegrationOrders() {
   const params = useLocalSearchParams<{ id: string; provider?: string }>();
   const integrationId = String(params.id || "");
   const providerHint = String(params.provider || "");
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { colors } = useTheme();
   const { toast } = useFeedback();
 
@@ -348,6 +349,7 @@ export default function IntegrationOrders() {
     neutral: { fg: colors.textTertiary, tile: "muted" },
   };
 
+  const hasSettings = hasChannelSettings(integration?.provider || providerHint, user);
   const openSettings = () => router.push({ pathname: "/channel-settings", params: { id: integrationId } } as any);
 
   const listHeader = (
@@ -444,9 +446,11 @@ export default function IntegrationOrders() {
       <StackHeader
         title={storeName}
         right={
-          <PressableScale testID="channel-settings-btn" onPress={openSettings} accessibilityRole="button" accessibilityLabel="Kanal ayarları" style={styles.headerBtn}>
-            <SettingsIcon size={22} color={colors.primary} />
-          </PressableScale>
+          hasSettings ? (
+            <PressableScale testID="channel-settings-btn" onPress={openSettings} accessibilityRole="button" accessibilityLabel="Kanal ayarları" style={styles.headerBtn}>
+              <SettingsIcon size={22} color={colors.primary} />
+            </PressableScale>
+          ) : undefined
         }
         subtitle={`${grouped ? groupCount(stats, group) ?? groupItems.length : searching || !stats ? filtered.length : stats.total || 0} sipariş`}
       />
