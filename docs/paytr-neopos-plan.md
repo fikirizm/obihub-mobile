@@ -22,7 +22,7 @@ API adresi: beta `https://sirius-beta.paytr.com` (test_mode 1), canlı `https://
 - Web: ayar alanı. Gerçek cihaz testi 2 gün.
 
 ## Dokümanda eksik (PayTR'ye sorulacak)
-Kapandı: domain (beta/canlı), callback'in sunucuya POST ile geldiği. PDF'te yok, PayTR'ye sorulacak: callback POST gövdesi, hash doğrulaması, durum sorgulama ucu, callback yanıt beklentisi ve yeniden gönderim, aynı adresin hem POST hem app link olması; ödeme isteğindeki paytr_token formülü; `amount`/`payment_amount` çelişkisi. PDF'te olan: `data` çözülünce `Status` (3 ödeme yapıldı, 5 iptal, 1/2/4/6 hata) ve `Transaction.Receipt.Approved`, `Amount`, `Rrn` alanları (PDF sonu, "Servisten Dönen Cevaplar").
+Kapandı: domain (beta/canlı), callback'in sunucuya POST ile geldiği. PDF'te yok; kullanıcı kararı (9 Ara): PayTR'ye sorulmaz, beta ortamında denenerek bulunur: callback POST gövdesi, hash doğrulaması, durum sorgulama ucu, callback yanıtı, aynı adresin hem POST hem app link olması, ödeme isteğindeki paytr_token formülü, `amount`/`payment_amount` çelişkisi. PDF'te olan: `data` çözülünce `Status` (3 ödeme yapıldı, 5 iptal, 1/2/4/6 hata) ve `Transaction.Receipt.Approved`, `Amount`, `Rrn` alanları (PDF sonu, "Servisten Dönen Cevaplar").
 
 ## Kullanıcı yanıtı ve doğrulama (8 Ara)
 - Her firma kendi PayTR bilgisiyle bağlanır; mağazada NeoPOS yetkisi açık olmalı (panel: SDK API Kullanıcıları → NeoPOS).
@@ -31,7 +31,7 @@ Kapandı: domain (beta/canlı), callback'in sunucuya POST ile geldiği. PDF'te y
 - `callback` hem PayTR'nin sunucuya POST ettiği adres hem de ödeme uygulamasının bizi açtığı app link'tir (PDF örneği iade için `https://provisionpay.com/receipt`, manifest `/receipt`). Test: `test_mode: 1`.
 - dev.paytr.com/neopos'ta API ayrıntısı yok; genel durum sorgu (dev.paytr.com/durum-sorgu) NeoPOS'tan söz etmiyor, testte doğrulanacak.
 
-Açık kalan (PayTR'ye sorulacak): callback gövdesi, hash doğrulaması, durum sorgu ucu; ödeme isteğinin paytr_token formülü ve tutar alanı; iade ve sorguda hangi merchant_oid (örnekte `NPOS…`).
+Açık kalan (beta denemesiyle bulunacak, bkz. "Callback doğrulaması"): callback gövdesi, hash formülü, durum sorgu ucu; ödeme isteğinin paytr_token formülü ve tutar alanı; iade ve sorguda hangi merchant_oid (örnekte `NPOS…`).
 
 ## Sunucu sözleşmesi (T-0098; mobil buna göre yazıldı, sunucu henüz YOK)
 Kullanıcı onayı 8 Ara. PayTR koşulu ekranda yazılı: "POS ihtiyacı olan ve yazarkasa mükellefi olmayan işletmeler".
@@ -48,7 +48,14 @@ Uç yoksa (404) mobilde hiçbir NeoPOS öğesi görünmez.
 | `POST /pos/neopos/payments/{id}/cancel` | | aynı; ödeme alınmışsa `paid` döner |
 
 - `paid` yalnız `sale` (POSSaleResponse) ile döner; satışı sunucu, doğrulamadan sonra, bir kez yazar. Doğrulanamayan ödeme `pending` kalır.
-- Callback kimliksiz bir uçtur: gövdeye tek başına güvenilmez. Hash/durum sorgusu netleşene kadar ödeme, callback'e ek olarak PayTR sorgusu ya da çözülmüş `data` (Status 3, `Receipt.Approved`, tutar ve `merchant_oid` eşleşmesi) ile doğrulanır; tutar uyuşmazlığı `paid` yapmaz. Aynı callback tekrar gelirse ikinci satış yazılmaz.
+- Callback kimliksiz bir uçtur: gövdeye tek başına güvenilmez; satışı yalnız aşağıdaki doğrulama kesinleştirir.
+
+### Callback doğrulaması (beta ile sabitlenir; kullanıcı kararı 9 Ara)
+1. Kayıt: callback gelince sunucu ham gövdeyi ve başlıkları beta kaydına yazar (anahtar, salt ve kart verisi maskeli; canlıda ham gövde saklanmaz). Hash, PayTR'nin bilinen kalıbıyla denenir: `base64(HMAC-SHA256(merchant_oid + merchant_salt + status + total_amount, merchant_key))`. Tutmazsa dokümandaki NeoPOS `paytr_token` formülü ve gövdedeki alanların sırası denenir. Hangi formülün tuttuğu beta denemesiyle sabitlenir ve bu belgeye yazılır.
+2. Kesinleştirme: hash doğrulansa bile satış yalnız durum sorgusuyla (sirius uçları) teyit edildikten sonra kesinleşir; tutar ve `merchant_oid` ödeme kaydıyla eşleşmelidir. Hash tutmazsa ya da durum sorgusu yoksa satış kesinleşmez: ödeme "doğrulanamadı" olarak beklemeye alınır (mobilde `pending`). Betada durum sorgusunun hiç olmadığı görülürse NeoPOS hiç tamamlanamaz; bu durumda karar kullanıcıya döner (çözülmüş `data` ile doğrulama gibi alternatifler ayrıca onaylanır).
+3. İdempotans: aynı `merchant_oid` için birden çok POST gelirse tek kayıt oluşur, ikinci satış yazılmaz; PayTR'ye her durumda `OK` dönülür (yanıt biçimi betada doğrulanır).
+4. Adresler: beta `https://sirius-beta.paytr.com` (test_mode 1), canlı `https://sirius-4x.paytr.com`; ortam ayarla seçilir.
+
 - Uygulama sonucu yalnız sunucudan okur (`GET .../payments/{id}`); app link'teki `data` uygulamada çözülmez, sunucuya iletilir (`/return`).
 - `payment_url` yalnız `https://www.paytr.com/` ile başlar (mobil başkasını açmaz).
 - Callback adresi (ödeme isteğinde `callback`) = istekteki `return_url` = `https://api.obihub.app/neopos/donus`. Aynı yola iki istek gelir: Payneos'tan sunucuya POST (asıl kanıt) ve ödeme uygulamasının açtığı GET (app link; Android'de uygulama açılır, açılmazsa sade bir bilgi sayfası). Aynı alanda `/.well-known/assetlinks.json` gerekir (paket `com.obihub.mobile`, Play uygulama imzası SHA-256). Android'de test için EAS imzasının parmak izi de eklenmeli.
