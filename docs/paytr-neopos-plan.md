@@ -1,13 +1,14 @@
 # PayTR NeoPOS Bridge — iş planı (T-0097)
 
-Kaynak: `ObiHubWorkSpace/PayTR NeoPOS Bridge 1.pdf` ve PayTR destek yanıtı (8 Ara 2026).
+Kaynak: `ObiHubWorkSpace/PayTR NeoPOS Bridge 1.pdf` ve PayTR destek yanıtları (8 ve 9 Ara 2026).
+API adresi: beta `https://sirius-beta.paytr.com` (test_mode 1), canlı `https://sirius-4x.paytr.com`; sunucuda ortama göre ayarlanır.
 
 ## Akış
 1. Sunucu: `POST /sdk/auth/login` (merchant_id, public_key, paytr_token) → access token.
 2. Sunucu: `POST /sdk/neopos/payment` → ödeme oturum token'ı.
 3. Android: `https://www.paytr.com/payment?paymentSessionToken=…` açılır; kart okutulur.
-4. Sonuç uygulamaya `?data=` (şifreli) ile ve/veya callback adresine döner (netleşmeli).
-5. Sunucu doğrular, satışı tamamlar; fatura mevcut fişten faturaya akışıyla.
+4. Sonuç iki yoldan gelir: (a) asıl kanıt: Payneos, ödeme isteğinde verdiğimiz `callback` adresine doğrudan POST eder (PayTR 9 Ara); (b) yalnız arayüz dönüşü: ödeme uygulaması aynı adresi app link olarak açar, `?data=` (şifreli).
+5. Sunucu callback'i doğrular, satışı tamamlar; uygulama yalnız sunucudan durumu sorar. Fatura mevcut fişten faturaya akışıyla.
 İade: `DELETE /sdk/neopos/refund` → token → kart tekrar okutulur (kısmi tutar verilebiliyor).
 
 ## Kurallar
@@ -21,16 +22,16 @@ Kaynak: `ObiHubWorkSpace/PayTR NeoPOS Bridge 1.pdf` ve PayTR destek yanıtı (8 
 - Web: ayar alanı. Gerçek cihaz testi 2 gün.
 
 ## Dokümanda eksik (PayTR'ye sorulacak)
-Domain ve test koşulları; ödeme isteğindeki paytr_token formülü; callback gövdesi ve hash doğrulaması; `data` şifresinin sunucuda çözümü; durum sorgulama ucu; telefona kurulacak uygulama; `amount`/`payment_amount` çelişkisi; üyelik, ÖKC, ücret, Google Play koşulları.
+Kapandı: domain (beta/canlı), callback'in sunucuya POST ile geldiği. PDF'te yok, PayTR'ye sorulacak: callback POST gövdesi, hash doğrulaması, durum sorgulama ucu, callback yanıt beklentisi ve yeniden gönderim, aynı adresin hem POST hem app link olması; ödeme isteğindeki paytr_token formülü; `amount`/`payment_amount` çelişkisi. PDF'te olan: `data` çözülünce `Status` (3 ödeme yapıldı, 5 iptal, 1/2/4/6 hata) ve `Transaction.Receipt.Approved`, `Amount`, `Rrn` alanları (PDF sonu, "Servisten Dönen Cevaplar").
 
 ## Kullanıcı yanıtı ve doğrulama (8 Ara)
 - Her firma kendi PayTR bilgisiyle bağlanır; mağazada NeoPOS yetkisi açık olmalı (panel: SDK API Kullanıcıları → NeoPOS).
 - Telefonda PayTR ve NeoPOS uygulamaları kurulu olmalı. Google Play için ek beyan/onay yok (kullanıcı bilgisi).
 - Firma ayarı: merchant_id, merchant_key, merchant_salt, public_key, private_key.
-- PDF'e göre `callback`, ödeme uygulamasının bizi açtığı app link'tir (`?data=` şifreli). Test: `test_mode: 1`.
+- `callback` hem PayTR'nin sunucuya POST ettiği adres hem de ödeme uygulamasının bizi açtığı app link'tir (PDF örneği iade için `https://provisionpay.com/receipt`, manifest `/receipt`). Test: `test_mode: 1`.
 - dev.paytr.com/neopos'ta API ayrıntısı yok; genel durum sorgu (dev.paytr.com/durum-sorgu) NeoPOS'tan söz etmiyor, testte doğrulanacak.
 
-Açık kalan: API domain; ödeme isteğinin paytr_token formülü ve tutar alanı; sunucu bildirimi var mı (hash); `data`yı sunucuda çözme yöntemi; durum sorgu ve iadede hangi merchant_oid.
+Açık kalan (PayTR'ye sorulacak): callback gövdesi, hash doğrulaması, durum sorgu ucu; ödeme isteğinin paytr_token formülü ve tutar alanı; iade ve sorguda hangi merchant_oid (örnekte `NPOS…`).
 
 ## Sunucu sözleşmesi (T-0098; mobil buna göre yazıldı, sunucu henüz YOK)
 Kullanıcı onayı 8 Ara. PayTR koşulu ekranda yazılı: "POS ihtiyacı olan ve yazarkasa mükellefi olmayan işletmeler".
@@ -42,12 +43,15 @@ Uç yoksa (404) mobilde hiçbir NeoPOS öğesi görünmez.
 | `PUT /pos/neopos` (ayar yetkisi) | `merchant_id, merchant_key, merchant_salt, public_key, private_key` (yalnız dolu alanlar) | aynı görünüm |
 | `POST /pos/neopos/payments` + `Idempotency-Key` | `{sale: <POST /pos/sales gövdesi, payment_type kart>, return_url}` | `{id, status:"pending", payment_url}`; tutar sunucuda hesaplanır, stok/rezerv denetimi burada |
 | `GET /pos/neopos/payments/{id}` | | `{id, status: pending/paid/failed/cancelled, message, sale}` |
-| `POST /pos/neopos/payments/{id}/return` | `{data}` (şifreli yanıt) | aynı |
+| `POST https://api.obihub.app/neopos/donus` (herkese açık, kimliksiz; `/api` önekinin dışında) | PayTR/Payneos callback gövdesi | PayTR'nin beklediği yanıt (sorulacak). Ödemeyi bizim `merchant_oid`'imizle bulur |
+| `POST /pos/neopos/payments/{id}/return` | `{data}` (şifreli yanıt) | aynı; yedek/doğrulama yolu |
 | `POST /pos/neopos/payments/{id}/cancel` | | aynı; ödeme alınmışsa `paid` döner |
 
 - `paid` yalnız `sale` (POSSaleResponse) ile döner; satışı sunucu, doğrulamadan sonra, bir kez yazar. Doğrulanamayan ödeme `pending` kalır.
+- Callback kimliksiz bir uçtur: gövdeye tek başına güvenilmez. Hash/durum sorgusu netleşene kadar ödeme, callback'e ek olarak PayTR sorgusu ya da çözülmüş `data` (Status 3, `Receipt.Approved`, tutar ve `merchant_oid` eşleşmesi) ile doğrulanır; tutar uyuşmazlığı `paid` yapmaz. Aynı callback tekrar gelirse ikinci satış yazılmaz.
+- Uygulama sonucu yalnız sunucudan okur (`GET .../payments/{id}`); app link'teki `data` uygulamada çözülmez, sunucuya iletilir (`/return`).
 - `payment_url` yalnız `https://www.paytr.com/` ile başlar (mobil başkasını açmaz).
-- Dönüş: `https://api.obihub.app/neopos/donus`. Aynı alanda `/.well-known/assetlinks.json` gerekir (paket `com.obihub.mobile`, Play uygulama imzası SHA-256). Android'de test için EAS imzasının parmak izi de eklenmeli.
+- Callback adresi (ödeme isteğinde `callback`) = istekteki `return_url` = `https://api.obihub.app/neopos/donus`. Aynı yola iki istek gelir: Payneos'tan sunucuya POST (asıl kanıt) ve ödeme uygulamasının açtığı GET (app link; Android'de uygulama açılır, açılmazsa sade bir bilgi sayfası). Aynı alanda `/.well-known/assetlinks.json` gerekir (paket `com.obihub.mobile`, Play uygulama imzası SHA-256). Android'de test için EAS imzasının parmak izi de eklenmeli.
 - Açık: NeoPOS satışının iptali/iadesi (kart tekrar okutulur) 2. aşama. O zamana kadar sunucu, NeoPOS satışını silerken karttan iade yapılmadığını bildirmeli.
 - Web: NeoPOS anahtar ayarı (eşdeğerlik).
 - NeoPOS parası PayTR bakiyesine geçer: bu satışta `card_account_id` PayTR hesabı olabilir; "web ödeme hesabı" uyarısı NeoPOS için geçerli değil, bu seçim tezgâh POS varsayılanı yapılmamalı.
