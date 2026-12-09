@@ -51,3 +51,35 @@ export function settingsBody(values: Record<string, string>): Record<string, str
   }
   return out;
 }
+
+export const NEOPOS_OWNER_ONLY = "Yalnız firma sahibi değiştirebilir.";
+
+export type NeoposAccount = { id: string; name: string; suggested: boolean };
+
+// Seçenekler POS ödeme ayarlarının uygun hesapları (web ile aynı: card_candidates). PayTR hesabı önerilir ve başa gelir.
+export function neoposAccounts(d: any): NeoposAccount[] {
+  const list = Array.isArray(d?.card_candidates) ? d.card_candidates : [];
+  const rows = list
+    .filter((a: any) => a?.id)
+    .map((a: any) => ({ id: String(a.id), name: String(a.name || "Hesap"), suggested: /paytr/i.test(`${a.provider || ""} ${a.name || ""}`) }));
+  return [...rows.filter((a: NeoposAccount) => a.suggested), ...rows.filter((a: NeoposAccount) => !a.suggested)];
+}
+
+// Yalnız değişen alanlar gider (sunucu yalnız gönderilenleri değiştirir). Ortam ilk kayıtta açıkça gönderilir.
+export function settingsPatch(
+  saved: { configured: boolean; testMode: boolean; accountId: string },
+  form: { values: Record<string, string>; testMode: boolean; accountId: string }
+): Record<string, string | boolean | null> {
+  const body: Record<string, string | boolean | null> = settingsBody(form.values);
+  if (form.testMode !== saved.testMode || !saved.configured) body.test_mode = form.testMode;
+  if (form.accountId !== saved.accountId) body.collection_account_id = form.accountId || null;
+  return body;
+}
+
+export function neoposStatusText(s: { ready: boolean; configured: boolean; missing: string[]; verifyError?: string }): string {
+  if (s.ready) return "Bağlantı hazır";
+  if (!s.configured) return "Henüz bağlanmadı";
+  if (s.missing.includes("verification")) return `PayTR girişi doğrulanamadı${s.verifyError ? `: ${s.verifyError}` : ""}`;
+  if (s.missing.includes("collection_account")) return "Tahsilat hesabı seçilmedi";
+  return "Bilgiler kayıtlı, bağlantı henüz doğrulanmadı";
+}

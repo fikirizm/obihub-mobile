@@ -47,18 +47,43 @@ export function buildPatch(base: Draft, draft: Draft): Record<string, unknown> {
 
 const TEXT: Record<string, string> = {
   TAX_NUMBER_INVALID: "10 haneli vergi numarası ya da 11 haneli T.C. kimlik numarası girin.",
+  TAX_OFFICE_REQUIRED: "Şirketler için vergi dairesi zorunludur.",
   MERSIS_INVALID: "Mersis numarası 16 haneli olmalıdır.",
   EMAIL_INVALID: "Geçerli bir e-posta adresi girin.",
   FIELD_TOO_LONG: "Metin çok uzun; kısaltın.",
   FIELD_INVALID: "Bu alanın değeri geçersiz.",
 };
-const FIELD_OF_CODE: Record<string, string> = { TAX_NUMBER_INVALID: "tax_number", MERSIS_INVALID: "mersis_no", EMAIL_INVALID: "email" };
+const FIELD_OF_CODE: Record<string, string> = { TAX_NUMBER_INVALID: "tax_number", TAX_OFFICE_REQUIRED: "tax_office", MERSIS_INVALID: "mersis_no", EMAIL_INVALID: "email" };
 
 export function profileError(err: any): { field: string | null; text: string } {
   const code = String(err?.code || "");
   const raw = String(err?.data?.field || "") || FIELD_OF_CODE[code] || "";
   const field = raw.startsWith("accountant_office.") ? `acc_${raw.split(".")[1]}` : raw;
-  return { field: FIELD_KEYS.includes(field) ? field : null, text: TEXT[code] || clean(err?.message) || "Kaydedilemedi. Lütfen tekrar deneyin." };
+  // Vergi hatalarında sunucunun açıklaması (şahıs/şirket kuralı) olduğu gibi gösterilir; yoksa sabit metin.
+  const taxCode = code === "TAX_NUMBER_INVALID" || code === "TAX_OFFICE_REQUIRED";
+  const text = taxCode ? clean(err?.message) || TEXT[code] : TEXT[code] || clean(err?.message);
+  return { field: FIELD_KEYS.includes(field) ? field : null, text: text || "Kaydedilemedi. Lütfen tekrar deneyin." };
+}
+
+// Anlık vergi no kontrolü (web profileTaxProblem ile aynı resmî sağlama): 11 hane T.C. kimlik, 10 hane vergi kimlik no. Boş serbest.
+// Şahıs/şirket ve vergi dairesi zorunluluğunu sunucu denetler (422 TAX_NUMBER_INVALID / TAX_OFFICE_REQUIRED).
+export function taxNumberProblem(raw: unknown): string {
+  const v = String(raw ?? "").trim();
+  if (!v) return "";
+  if (!/^\d{10}$|^\d{11}$/.test(v)) return TEXT.TAX_NUMBER_INVALID;
+  const d = v.split("").map(Number);
+  if (v.length === 11) {
+    const ok = d[0] !== 0 && d[9] === (((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10 + 10) % 10 && d[10] === d.slice(0, 10).reduce((a, b) => a + b, 0) % 10;
+    return ok ? "" : "T.C. kimlik numarası geçersiz; rakamları kontrol edin.";
+  }
+  let sum = 0;
+  for (let i = 0; i < 9; i++) {
+    const t = (d[i] + (9 - i)) % 10;
+    let x = (t * 2 ** (9 - i)) % 9;
+    if (t !== 0 && x === 0) x = 9;
+    sum += x;
+  }
+  return (10 - (sum % 10)) % 10 === d[9] ? "" : "Vergi numarası geçersiz; rakamları kontrol edin.";
 }
 
 // Paraşüt/Hesap değeri olan alan boşaltılırsa sunucu o değere döner; sessizce geri dolmasın.

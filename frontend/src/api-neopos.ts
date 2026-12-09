@@ -1,16 +1,39 @@
 // NeoPOS sunucu çağrıları (sözleşme: docs/paytr-neopos-plan.md). Uç yoksa (404) özellik hiç görünmez.
 import { request } from "./api";
 import { posSaleFrom, posPayload } from "./api-pos";
-import { NEOPOS_RETURN_URL, paymentState } from "./pos-neopos";
+import { NEOPOS_RETURN_URL, neoposAccounts, paymentState, type NeoposAccount } from "./pos-neopos";
 
-export type NeoposSettings = { ready: boolean; configured: boolean; merchantId: string };
+export type NeoposSettings = {
+  ready: boolean;
+  configured: boolean;
+  merchantId: string;
+  testMode: boolean;
+  accountId: string;
+  accountName: string;
+  missing: string[];
+  verifyError: string;
+};
 
 export async function getNeoposSettings(token: string): Promise<NeoposSettings> {
   const d = await request<any>("/pos/neopos", { method: "GET" }, token);
-  return { ready: !!d?.ready, configured: !!d?.configured, merchantId: String(d?.merchant_id || "") };
+  return {
+    ready: !!d?.ready,
+    configured: !!d?.configured,
+    merchantId: String(d?.merchant_id || ""),
+    testMode: d?.test_mode !== false,
+    accountId: String(d?.collection_account_id || ""),
+    accountName: String(d?.collection_account?.name || ""),
+    missing: Array.isArray(d?.missing) ? d.missing.map(String) : [],
+    verifyError: String(d?.verify_error || ""),
+  };
 }
 
-export async function saveNeoposSettings(token: string, body: Record<string, string>) {
+// Tahsilat hesabı seçenekleri: POS ödeme ayarlarının uygun hesapları (satış izni ister; sahipte vardır).
+export async function getNeoposAccounts(token: string): Promise<NeoposAccount[]> {
+  return neoposAccounts(await request<any>("/pos/payment-settings", { method: "GET" }, token));
+}
+
+export async function saveNeoposSettings(token: string, body: Record<string, string | boolean | null>) {
   return request<any>("/pos/neopos", { method: "PUT", body: JSON.stringify(body) }, token);
 }
 

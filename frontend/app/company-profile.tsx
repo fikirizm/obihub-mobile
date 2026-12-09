@@ -5,7 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../src/auth/AuthProvider";
 import { canAccess, canManage } from "../src/auth/permissions";
 import { request } from "../src/api";
-import { buildPatch, LEGAL_FORMS, LOGO_PATH, logoUpload, PROFILE_PATH, profileError, returnedLabels, SECTIONS, SOURCE_LABEL, toDraft, type Draft } from "../src/company-profile";
+import { buildPatch, LEGAL_FORMS, LOGO_PATH, logoUpload, PROFILE_PATH, profileError, returnedLabels, SECTIONS, SOURCE_LABEL, taxNumberProblem, toDraft, type Draft } from "../src/company-profile";
 import { OptionPicker } from "../src/components/OptionPicker";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { spacing, type } from "../src/theme/tokens";
@@ -55,6 +55,9 @@ export default function CompanyProfileScreen() {
 
   const save = async () => {
     if (!token || !dirty || busy) return;
+    // Yalnız değiştirilen vergi no denetlenir (eski kayıt başka alanın kaydını engellemez).
+    const taxText = "tax_number" in patch ? taxNumberProblem(draft.tax_number) : "";
+    if (taxText) return setErrors({ tax_number: taxText });
     setBusy(true);
     try {
       const res = await request<any>(PROFILE_PATH, { method: "PUT", body: JSON.stringify(patch) }, token);

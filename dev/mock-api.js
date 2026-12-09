@@ -993,8 +993,12 @@ http
     }
     // --- NeoPOS (T-0098; sözleşme docs/paytr-neopos-plan.md). Sunucu henüz yazılmadı, bu yalnız ekran denemesi.
     if (path === "/pos/neopos") {
-      if (req.method === "PUT") return send(res, 200, { ready: true, configured: true });
-      return send(res, 200, { ready: true, configured: true, merchant_id: "123456" });
+      const names = { a9: "PayTR", a5: "Yapı Kredi POS" };
+      const view = () => { const id = state.neoAcc || null; const acc = id ? { id, name: names[id] || "Hesap" } : null;
+        return { ready: !!acc, configured: true, merchant_id: "123456", test_mode: true, collection_account_id: id, collection_account: acc, missing: acc ? [] : ["collection_account"], verify_error: null }; };
+      if (req.method === "GET") return send(res, 200, view());
+      let rawN = ""; req.on("data", (c) => (rawN += c));
+      return req.on("end", () => { console.log("WRITE", path, rawN); if (state.member === "1") return send(res, 403, { detail: "Yalnız firma sahibi değiştirebilir." }); const b = JSON.parse(rawN || "{}"); if ("collection_account_id" in b) state.neoAcc = b.collection_account_id; send(res, 200, view()); });
     }
     if (path.startsWith("/pos/neopos/payments")) {
       if (path.endsWith("/cancel")) return send(res, 200, { id: "np1", status: "cancelled" });

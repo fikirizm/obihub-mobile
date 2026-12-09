@@ -36,6 +36,20 @@ t("alan hataları: sunucu field'ı ya da kod; müşavir alt alanı", () => {
   assert.equal(m.profileError({ code: "EMAIL_INVALID", data: { field: "accountant_office.email" } }).field, "acc_email");
   assert.deepEqual(m.profileError({ message: "Sunucuya bağlanılamıyor." }), { field: null, text: "Sunucuya bağlanılamıyor." });
 });
+t("vergi hatası: sunucu metni alanın altına; vergi dairesi alanı", () => {
+  assert.deepEqual(m.profileError({ code: "TAX_NUMBER_INVALID", message: "T.C. kimlik numarası geçersiz.", data: { field: "tax_number" } }), { field: "tax_number", text: "T.C. kimlik numarası geçersiz." });
+  assert.deepEqual(m.profileError({ code: "TAX_OFFICE_REQUIRED", message: "Şirketler için vergi dairesi zorunludur.", data: { field: "tax_office" } }), { field: "tax_office", text: "Şirketler için vergi dairesi zorunludur." });
+  assert.equal(m.profileError({ code: "TAX_OFFICE_REQUIRED" }).field, "tax_office");
+});
+t("anlık vergi no kontrolü: 11 hane TCKN, 10 hane VKN sağlaması", () => {
+  assert.equal(m.taxNumberProblem("10000000146"), "");
+  assert.equal(m.taxNumberProblem("1234567890"), "");
+  assert.equal(m.taxNumberProblem(""), "");
+  assert.match(m.taxNumberProblem("10000000147"), /T\.C\. kimlik numarası geçersiz/);
+  assert.match(m.taxNumberProblem("1234567891"), /Vergi numarası geçersiz/);
+  assert.match(m.taxNumberProblem("12345"), /10 haneli vergi numarası ya da 11 haneli/);
+  assert.match(m.taxNumberProblem("00000000000"), /geçersiz/);
+});
 t("kaydedince kaynağa dönen alanlar bildirilir", () => {
   assert.deepEqual(m.returnedLabels({ title: null, city: "İzmir" }, { title: "Paraşüt Ünvanı", city: "İzmir" }), ["Ünvan"]);
 });

@@ -62,4 +62,30 @@ t("ayar satırı yalnız Android'de; kesin retten sonra işlem anahtarı yenilen
   const catchBlock = read("app/pos.tsx").split("if (viaNeopos) {")[2].split("return;")[0];
   assert.match(catchBlock, /nextPosKey\(keyRef\.current, e,/);
 });
+t("tahsilat hesabı: PayTR hesabı önde, uygun hesap yoksa boş", () => {
+  const list = m.neoposAccounts({ card_candidates: [{ id: "a", name: "Akbank POS", provider: "" }, { id: "b", name: "PayTR bakiye", provider: "paytr" }, { id: "", name: "x" }] });
+  assert.deepEqual(list.map((a) => a.id), ["b", "a"]);
+  assert.equal(list[0].suggested, true);
+  assert.deepEqual(m.neoposAccounts({}), []);
+});
+t("ayar gövdesi: yalnız değişen alanlar gider", () => {
+  const saved = { configured: true, testMode: true, accountId: "a" };
+  assert.deepEqual(m.settingsPatch(saved, { values: {}, testMode: true, accountId: "a" }), {});
+  assert.deepEqual(m.settingsPatch(saved, { values: { merchant_key: " k " }, testMode: false, accountId: "b" }), { merchant_key: "k", test_mode: false, collection_account_id: "b" });
+  assert.deepEqual(m.settingsPatch({ configured: false, testMode: true, accountId: "" }, { values: {}, testMode: true, accountId: "" }), { test_mode: true });
+  assert.deepEqual(m.settingsPatch(saved, { values: {}, testMode: true, accountId: "" }), { collection_account_id: null });
+});
+t("durum metni: eksik olan söylenir", () => {
+  assert.match(m.neoposStatusText({ ready: true, configured: true, missing: [] }), /hazır/);
+  assert.match(m.neoposStatusText({ ready: false, configured: false, missing: ["keys", "collection_account"] }), /bağlanmadı/);
+  assert.match(m.neoposStatusText({ ready: false, configured: true, missing: ["collection_account"] }), /Tahsilat hesabı seçilmedi/);
+  assert.match(m.neoposStatusText({ ready: false, configured: true, missing: ["verification"], verifyError: "Geçersiz" }), /doğrulanamadı.*Geçersiz/);
+  assert.equal(m.NEOPOS_OWNER_ONLY, "Yalnız firma sahibi değiştirebilir.");
+});
+t("ayar ekranı: sahip değilse salt okunur", () => {
+  const src = read("app/neopos-settings.tsx");
+  assert.match(src, /isOwner\(user\)/);
+  assert.match(src, /NEOPOS_OWNER_ONLY/);
+  assert.match(src, /testID=\{`neopos-account-/);
+});
 console.log(`${n} test geçti`);
