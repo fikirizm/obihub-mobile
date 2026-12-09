@@ -249,6 +249,7 @@ export default function PosScreen() {
       live = false;
     };
   }, [token]);
+  const [testOk, setTestOk] = useState("");
   const neopos = useNeopos(token, {
     paid: (s) => {
       setSale(s);
@@ -257,8 +258,17 @@ export default function PosScreen() {
       markCatalogDirty();
       haptic.success();
     },
-    closed: (message) => {
+    closed: (message, ok) => {
       keyRef.current = newIdempotencyKey("pos");
+      if (ok) {
+        // Test ödemesi onaylandı: satış yazılmadı, sepet korunur; başarı tonunda bildirilir.
+        setError("");
+        setTestOk(message);
+        toast(message, "success");
+        haptic.success();
+        return;
+      }
+      setTestOk("");
       setError(message);
       toast(message, "error");
       haptic.error();
@@ -368,6 +378,7 @@ export default function PosScreen() {
     const free = zeroPriceNames(cart);
     if (free.length && !(await confirm({ title: "Fiyatsız ürün var", message: zeroPriceConfirmText(free), confirmLabel: "Yine de sat" }))) return;
     setError("");
+    setTestOk("");
     sending.current = true;
     setBusy(true);
     try {
@@ -526,7 +537,17 @@ export default function PosScreen() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="pos-screen">
-      <StackHeader title="Hızlı satış" subtitle={cart.length ? `${totals.itemCount} ürün sepette` : "Barkod okutun ya da ürün arayın"} />
+      <StackHeader
+        title="Hızlı satış"
+        subtitle={cart.length ? `${totals.itemCount} ürün sepette` : "Barkod okutun ya da ürün arayın"}
+        right={
+          neopos.test ? (
+            <View testID="pos-neopos-test-badge" accessibilityLabel="NeoPOS test modu" style={[styles.testBadge, { backgroundColor: colors.warningBg }]}>
+              <Text style={[type.caption, { color: colors.amber, fontWeight: "700" }]}>TEST</Text>
+            </View>
+          ) : undefined
+        }
+      />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={{ paddingBottom: 160 + insets.bottom }} keyboardShouldPersistTaps="handled">
           {neopos.pending ? (
@@ -747,7 +768,7 @@ export default function PosScreen() {
               ) : null}
               {neopos.visible && stage === "pay" && payment === "kart" && !neopos.pending && !uncertain ? (
                 <>
-                  <Button testID="pos-neopos-start" label={`Temassız kartla ${formatTry(totals.total)} al`} busy={busy} onPress={() => charge(true)} />
+                  <Button testID="pos-neopos-start" label={`${neopos.test ? "TEST · " : ""}Temassız kartla ${formatTry(totals.total)} al`} busy={busy} onPress={() => charge(true)} />
                   <Text style={[type.caption, { color: colors.textTertiary }]}>{`PayTR NeoPOS açılır. ${NEOPOS_APPS_TEXT} ${NEOPOS_NOTE}`}</Text>
                   <Text style={[type.caption, { color: colors.textTertiary }]}>Para PayTR bakiyenize geçer; hesap olarak PayTR hesabınızı seçin. Başka bir POS cihazıyla aldıysanız aşağıdaki düğmeyle kaydedin.</Text>
                 </>
@@ -756,6 +777,12 @@ export default function PosScreen() {
                 <View style={[styles.notice, { backgroundColor: colors.warningBg, marginHorizontal: 0 }]} testID="pos-uncertain">
                   <AlertIcon size={16} color={colors.amber} />
                   <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>Sepet kilitlendi. Aynı ödemeyi yeniden gönderin; satış ikinci kez kaydedilmez, stok bir kez düşer.</Text>
+                </View>
+              ) : null}
+              {testOk ? (
+                <View style={[styles.notice, { backgroundColor: colors.successBg, marginHorizontal: 0 }]} testID="pos-neopos-test-ok">
+                  <CheckIcon size={16} color={colors.success} />
+                  <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{testOk}</Text>
                 </View>
               ) : null}
               {error ? (
@@ -807,6 +834,7 @@ export default function PosScreen() {
 }
 
 const styles = StyleSheet.create({
+  testBadge: { paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm },
   neopos: { flexDirection: "column", alignItems: "stretch", marginBottom: spacing.sm },
   rememberRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   wrap: { flex: 1 },

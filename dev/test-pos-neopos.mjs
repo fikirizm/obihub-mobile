@@ -88,4 +88,19 @@ t("ayar ekranı: sahip değilse salt okunur", () => {
   assert.match(src, /NEOPOS_OWNER_ONLY/);
   assert.match(src, /testID=\{`neopos-account-/);
 });
+t("test ödemesi: onaylanınca başarı, satış yok", () => {
+  assert.equal(m.paymentTestOk({ status: "cancelled", test: true, test_ok: true, sale: null }), true);
+  assert.equal(m.paymentTestOk({ status: "cancelled", test: true, test_ok: false }), false);
+  assert.equal(m.paymentTestOk({ status: "paid", test_ok: true, sale: { id: "s1" } }), false);
+  assert.equal(m.paymentTestOk(null), false);
+  assert.equal(m.paymentState({ status: "cancelled", test: true, test_ok: true, sale: null }), "cancelled");
+  assert.equal(m.NEOPOS_TEST_OK, "Test ödemesi başarılı – satış kaydedilmedi.");
+});
+t("test modu etiketi satış ekranında ve düğmede; başarı iletisi hata gibi gösterilmez", () => {
+  const pos = read("app/pos.tsx");
+  assert.match(pos, /testID="pos-neopos-test-badge"/);
+  assert.match(pos, /neopos\.test \? "TEST · " : ""/);
+  assert.match(pos, /testID="pos-neopos-test-ok"/);
+  assert.match(read("src/useNeopos.ts"), /handlers\.current\.closed\([^)]*true\)/);
+});
 console.log(`${n} test geçti`);

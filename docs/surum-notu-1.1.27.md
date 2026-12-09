@@ -6,6 +6,8 @@ Durum: hazır, hiçbir yere YÜKLENMEDİ (TestFlight/Play için kullanıcının 
 - PayTR NeoPOS ayarında tahsilat hesabı seçimi (PayTR hesabı önerilir) ve Test/Canlı ortam seçimi. Ayarı yalnız firma sahibi değiştirir; diğer roller salt okunur görür.
 - Firma Bilgileri: geçersiz vergi/T.C. kimlik numarası ve eksik vergi dairesi alanın altında açıklamayla gösterilir; numara kaydetmeden önce de denetlenir.
 
+- NeoPOS test modunda satış ekranında ve düğmede "TEST" etiketi; test ödemesi onaylanınca "Test ödemesi başarılı – satış kaydedilmedi." başarı iletisi (sepet korunur).
+
 ## Değişenler
 - `app/neopos-settings.tsx`, `src/api-neopos.ts`, `src/pos-neopos.ts` (neoposAccounts, settingsPatch, neoposStatusText).
 - `src/company-profile.ts` (TAX_OFFICE_REQUIRED, sunucu metni önde, taxNumberProblem), `app/company-profile.tsx`.

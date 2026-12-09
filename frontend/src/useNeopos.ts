@@ -5,11 +5,12 @@ import { AppState, Linking, Platform } from "react-native";
 import { cancelNeoposPayment, checkNeoposPayment, getNeoposSettings, startNeoposPayment } from "./api-neopos";
 import type { posPayload, PosSale } from "./api-pos";
 import { onNeoposReturn, takeNeoposReturn } from "./neopos-return";
-import { NEOPOS_APPS_TEXT, NEOPOS_PENDING_KEY, neoposVisible, parsePending, safePaymentUrl, type NeoposPending } from "./pos-neopos";
+import { NEOPOS_APPS_TEXT, NEOPOS_PENDING_KEY, NEOPOS_TEST_OK, neoposVisible, parsePending, safePaymentUrl, type NeoposPending } from "./pos-neopos";
 import { deleteItemAsync, getItemAsync, setItemAsync } from "./storage";
 
-export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void; closed: (message: string) => void }) {
+export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void; closed: (message: string, ok?: boolean) => void }) {
   const [visible, setVisible] = useState(false);
+  const [test, setTest] = useState(false);
   const [pending, setPending] = useState<NeoposPending | null>(null);
   const [checking, setChecking] = useState(false);
   const handlers = useRef(on);
@@ -31,6 +32,7 @@ export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void
       if (p.state === "pending") return;
       clear();
       if (p.state === "paid" && p.sale) handlers.current.paid(p.sale);
+      else if (p.testOk) handlers.current.closed(p.message || NEOPOS_TEST_OK, true);
       else handlers.current.closed(p.message || (p.state === "cancelled" ? "Ödeme iptal edildi; satış kaydedilmedi." : "Ödeme alınamadı; satış kaydedilmedi."));
     },
     [clear]
@@ -61,7 +63,10 @@ export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void
   useEffect(() => {
     if (!token || Platform.OS !== "android") return;
     getNeoposSettings(token)
-      .then((s) => setVisible(neoposVisible(Platform.OS, s)))
+      .then((s) => {
+        setVisible(neoposVisible(Platform.OS, s));
+        setTest(s.testMode);
+      })
       .catch(() => setVisible(false));
     getItemAsync(NEOPOS_PENDING_KEY).then((raw) => {
       const p = parsePending(raw);
@@ -110,5 +115,5 @@ export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void
     }
   }, [token, apply]);
 
-  return { visible, pending, checking, start, check, cancel };
+  return { visible, test: visible && test, pending, checking, start, check, cancel };
 }

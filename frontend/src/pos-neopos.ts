@@ -26,6 +26,10 @@ export function paymentState(d: any): NeoposState {
   return d?.status === "failed" || d?.status === "cancelled" ? d.status : "pending";
 }
 
+// Test ödemesi onaylanınca sunucu durumu bilerek "cancelled" yapar (satış yazılmaz); bu başarıdır, hata değil.
+export const NEOPOS_TEST_OK = "Test ödemesi başarılı – satış kaydedilmedi.";
+export const paymentTestOk = (d: any): boolean => d?.test_ok === true && d?.status === "cancelled" && !d?.sale;
+
 export function parsePending(raw: string | null | undefined): NeoposPending | null {
   try {
     const d = JSON.parse(String(raw || ""));
