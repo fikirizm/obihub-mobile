@@ -47,7 +47,7 @@ export function buildPatch(base: Draft, draft: Draft): Record<string, unknown> {
 
 const TEXT: Record<string, string> = {
   TAX_NUMBER_INVALID: "10 haneli vergi numarası ya da 11 haneli T.C. kimlik numarası girin.",
-  TAX_OFFICE_REQUIRED: "Şirketler için vergi dairesi zorunludur.",
+  TAX_OFFICE_REQUIRED: "Şirketlerde vergi dairesi zorunludur. Vergi dairesi adını girin.",
   MERSIS_INVALID: "Mersis numarası 16 haneli olmalıdır.",
   EMAIL_INVALID: "Geçerli bir e-posta adresi girin.",
   FIELD_TOO_LONG: "Metin çok uzun; kısaltın.",
@@ -65,17 +65,45 @@ export function profileError(err: any): { field: string | null; text: string } {
   return { field: FIELD_KEYS.includes(field) ? field : null, text: text || "Kaydedilemedi. Lütfen tekrar deneyin." };
 }
 
-// Anlık vergi no kontrolü (web profileTaxProblem ile aynı resmî sağlama): 11 hane T.C. kimlik, 10 hane vergi kimlik no. Boş serbest.
-// Şahıs/şirket ve vergi dairesi zorunluluğunu sunucu denetler (422 TAX_NUMBER_INVALID / TAX_OFFICE_REQUIRED).
-export function taxNumberProblem(raw: unknown): string {
-  const v = String(raw ?? "").trim();
-  if (!v) return "";
-  if (!/^\d{10}$|^\d{11}$/.test(v)) return TEXT.TAX_NUMBER_INVALID;
+// T-0054: vergi kimliği kuralı (sunucu documents/company_settings.check_tax_identity, web lib/taxIdentity.profileTaxProblem; aynı metinler).
+// Şahıs: 11 hane TCKN, vergi dairesi isteğe bağlı (verilirse 2-100); şirket: 10 hane VKN + vergi dairesi. Tür seçilmemişse 11 hane şahıs.
+const TAX_TEXT = {
+  sahis_number: "Şahıs işletmesinde vergi kimlik numarası 11 haneli T.C. kimlik numaranızdır. Numarayı kontrol edip yeniden girin.",
+  sirket_number: "Vergi numarası (VKN) geçersiz. Şirketler için 10 haneli vergi numaranızı kontrol edip yeniden girin.",
+  sirket_office: "Şirketlerde vergi dairesi zorunludur. Vergi dairesi adını girin (2 ile 100 karakter).",
+  sahis_office: "Vergi dairesi adı 2 ile 100 karakter olmalı ya da boş bırakılmalı.",
+};
+export type TaxProblem = { field: "tax_number" | "tax_office"; text: string } | null;
+
+export function profileTaxProblem(draft: { legal_form?: unknown; tax_number?: unknown; tax_office?: unknown }): TaxProblem {
+  const number = String(draft.tax_number ?? "").replace(/\s+/g, "");
+  if (!number) return null;
+  const personal = draft.legal_form ? draft.legal_form === "sahis" : number.length === 11;
+  const kind = personal ? "sahis" : "sirket";
+  if (!(personal ? validTckn(number) : validVkn(number))) return { field: "tax_number", text: TAX_TEXT[`${kind}_number`] };
+  const office = String(draft.tax_office ?? "").trim().replace(/\s+/g, " ");
+  if ((office || !personal) && (office.length < 2 || office.length > 100)) return { field: "tax_office", text: TAX_TEXT[`${kind}_office`] };
+  return null;
+}
+
+// Yalnız vergi alanlarından biri değiştiyse denetlenir (kayıtlı eski geçersiz değer ilgisiz kaydı engellemez).
+// save: Kaydet'i durduran sorun; live: yazarken gösterilen (numara 10 haneye ulaşmadan numara uyarısı yok).
+const TAX_KEYS = ["legal_form", "tax_number", "tax_office"];
+export function taxCheck(patch: Record<string, unknown>, draft: Draft): { save: TaxProblem; live: Record<string, string> } {
+  const save = TAX_KEYS.some((k) => k in patch) ? profileTaxProblem(draft) : null;
+  const early = save?.field === "tax_number" && String(draft.tax_number ?? "").replace(/\s+/g, "").length < 10;
+  return { save, live: save && !early ? { [save.field]: save.text } : {} };
+}
+
+function validTckn(v: string): boolean {
+  if (!/^\d{11}$/.test(v)) return false;
   const d = v.split("").map(Number);
-  if (v.length === 11) {
-    const ok = d[0] !== 0 && d[9] === (((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10 + 10) % 10 && d[10] === d.slice(0, 10).reduce((a, b) => a + b, 0) % 10;
-    return ok ? "" : "T.C. kimlik numarası geçersiz; rakamları kontrol edin.";
-  }
+  return d[0] !== 0 && d[9] === (((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10 + 10) % 10 && d[10] === d.slice(0, 10).reduce((a, b) => a + b, 0) % 10;
+}
+
+function validVkn(v: string): boolean {
+  if (!/^\d{10}$/.test(v)) return false;
+  const d = v.split("").map(Number);
   let sum = 0;
   for (let i = 0; i < 9; i++) {
     const t = (d[i] + (9 - i)) % 10;
@@ -83,7 +111,7 @@ export function taxNumberProblem(raw: unknown): string {
     if (t !== 0 && x === 0) x = 9;
     sum += x;
   }
-  return (10 - (sum % 10)) % 10 === d[9] ? "" : "Vergi numarası geçersiz; rakamları kontrol edin.";
+  return (10 - (sum % 10)) % 10 === d[9];
 }
 
 // Paraşüt/Hesap değeri olan alan boşaltılırsa sunucu o değere döner; sessizce geri dolmasın.
