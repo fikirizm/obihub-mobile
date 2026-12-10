@@ -590,7 +590,7 @@ export async function getProducts(token: string, search?: string) {
 export type AccountingSettings = {
   provider?: string | null;
   preferred_provider?: string | null;
-  parasut?: { connected?: boolean; status?: string } | null;
+  parasut?: { connected?: boolean; status?: string; company_id?: string | null; company_name?: string | null; company_selection_required?: boolean } | null;
   bizimhesap?: { connected?: boolean; status?: string } | null;
 };
 

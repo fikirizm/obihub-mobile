@@ -65,6 +65,7 @@ const ROUTE_AREAS: Record<string, Area[]> = {
   // Netgsm SMS: GET /netgsm Ayarlar modülüyle açılır (team_access ("netgsm","mod",("settings",))).
   sms: ["settings"],
   "company-profile": ["settings"],
+  "parasut-company": ["settings"],
   reports: ["reports"],
   "finance-reports": ["reports"],
 };

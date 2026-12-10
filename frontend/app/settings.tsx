@@ -4,6 +4,8 @@ import { Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-nati
 import Constants from "expo-constants";
 import { useAuth } from "../src/auth/AuthProvider";
 import { getNeoposSettings } from "../src/api-neopos";
+import { getAccountingSettings } from "../src/api";
+import { parasutCompanyState, type CompanyState } from "../src/parasut-company";
 import { useAppLock } from "../src/security/AppLock";
 import { canAccess } from "../src/auth/permissions";
 import { useTheme } from "../src/theme/ThemeProvider";
@@ -38,6 +40,14 @@ export default function SettingsScreen() {
   // Sunucu ucu yoksa ya da yetki yoksa satır görünmez.
   const [neoposAvailable, setNeoposAvailable] = useState(false);
   const maySettings = canAccess(user, "settings");
+  // T-0120: Paraşüt bağlıysa ya da firma seçimi bekliyorsa "Paraşüt firması" satırı.
+  const [parasut, setParasut] = useState<CompanyState>({ kind: "none" });
+  useEffect(() => {
+    if (!token || !maySettings) return;
+    getAccountingSettings(token)
+      .then((acc) => setParasut(parasutCompanyState(acc)))
+      .catch(() => setParasut({ kind: "none" }));
+  }, [token, maySettings]);
   useEffect(() => {
     if (!token || !maySettings || Platform.OS !== "android") return;
     getNeoposSettings(token)
@@ -79,6 +89,18 @@ export default function SettingsScreen() {
               subtitle="Ünvan, vergi bilgileri, adres ve iletişim"
               chevron
               onPress={() => router.push("/company-profile" as any)}
+            />
+          </Card>
+        ) : null}
+
+        {maySettings && parasut.kind !== "none" ? (
+          <Card style={[styles.block, { marginTop: spacing.sm }]}>
+            <ListRow
+              testID="settings-parasut-company"
+              title="Paraşüt firması"
+              subtitle={parasut.subtitle}
+              chevron
+              onPress={() => router.push("/parasut-company" as any)}
             />
           </Card>
         ) : null}
