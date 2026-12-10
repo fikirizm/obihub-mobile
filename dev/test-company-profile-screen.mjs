@@ -139,4 +139,29 @@ await t("logo: PNG/JPEG yüklenir, büyük görsel gönderilmez, silme onaylı",
     assert.equal(bad.feedback.toasts.length, 1);
   }
 });
+await t("T-0054 vergi kimliği: kural ihlali anlık gösterilir ve gönderilmez; düzeltilince gönderilir", async () => {
+  const s = await mount({ role: "owner" });   // sunucu: limited, VKN geçerli, vergi dairesi boş (eski kayıt)
+  assert.equal(s.byId("company-tax_office").props.error, undefined);   // vergi alanına dokunulmadan uyarı yok
+  s.byId("company-legal_form").props.onSelect({ id: "sahis" });
+  await s.settle();
+  assert.match(s.byId("company-tax_number").props.error, /11 haneli T\.C\. kimlik/);
+  s.byId("company-save").props.onPress();
+  await s.settle();
+  assert.equal(s.calls.length, 1);
+  s.byId("company-legal_form").props.onSelect({ id: "limited" });
+  s.byId("company-tax_number").props.onChangeText("123456789");          // 9 hane: yazarken erken uyarı yok
+  await s.settle();
+  assert.equal(s.byId("company-tax_number").props.error, undefined);
+  s.byId("company-tax_number").props.onChangeText("1234567890");          // kayıtlı değere döndü: değişiklik yok, uyarı yok
+  await s.settle();
+  assert.equal(s.byId("company-tax_office").props.error, undefined);
+  s.byId("company-tax_office").props.onChangeText("K");
+  await s.settle();
+  assert.match(s.byId("company-tax_office").props.error, /vergi dairesi zorunludur/);
+  s.byId("company-tax_office").props.onChangeText("Kadıköy");
+  await s.settle();
+  s.byId("company-save").props.onPress();
+  await s.settle();
+  assert.deepEqual(s.calls.at(-1), { path: "/company-profile", method: "PUT", body: { tax_office: "Kadıköy" } });
+});
 console.log(`\n${n} test geçti`);

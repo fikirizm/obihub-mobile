@@ -5,7 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../src/auth/AuthProvider";
 import { canAccess, canManage } from "../src/auth/permissions";
 import { request } from "../src/api";
-import { buildPatch, LEGAL_FORMS, LOGO_PATH, logoUpload, PROFILE_PATH, profileError, returnedLabels, SECTIONS, SOURCE_LABEL, taxNumberProblem, toDraft, type Draft } from "../src/company-profile";
+import { buildPatch, LEGAL_FORMS, LOGO_PATH, logoUpload, PROFILE_PATH, profileError, returnedLabels, SECTIONS, SOURCE_LABEL, taxCheck, toDraft, type Draft } from "../src/company-profile";
 import { OptionPicker } from "../src/components/OptionPicker";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { spacing, type } from "../src/theme/tokens";
@@ -48,6 +48,7 @@ export default function CompanyProfileScreen() {
 
   const patch = data ? buildPatch(toDraft(data.profile), draft) : {};
   const dirty = Object.keys(patch).length > 0;
+  const tax = taxCheck(patch, draft);
   const set = (key: string, value: string) => {
     setDraft((d) => ({ ...d, [key]: value }));
     setErrors((e) => (e[key] ? { ...e, [key]: "" } : e));
@@ -55,9 +56,8 @@ export default function CompanyProfileScreen() {
 
   const save = async () => {
     if (!token || !dirty || busy) return;
-    // Yalnız değiştirilen vergi no denetlenir (eski kayıt başka alanın kaydını engellemez).
-    const taxText = "tax_number" in patch ? taxNumberProblem(draft.tax_number) : "";
-    if (taxText) return setErrors({ tax_number: taxText });
+    // T-0054: vergi alanı değiştiyse sunucuyla aynı kural (eski kayıt başka alanın kaydını engellemez).
+    if (tax.save) return setErrors({ [tax.save.field]: tax.save.text });
     setBusy(true);
     try {
       const res = await request<any>(PROFILE_PATH, { method: "PUT", body: JSON.stringify(patch) }, token);
@@ -174,7 +174,7 @@ export default function CompanyProfileScreen() {
                         keyboardType={f.keyboard}
                         autoCapitalize={f.keyboard === "email-address" ? "none" : undefined}
                         multiline={f.multiline}
-                        error={errors[f.key]}
+                        error={errors[f.key] || tax.live[f.key]}
                         hint={source && SOURCE_LABEL[source] ? `Kaynak: ${SOURCE_LABEL[source]}` : undefined}
                       />
                       {canEdit && source === "obihub" && !dirty ? (

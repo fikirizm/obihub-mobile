@@ -33,6 +33,7 @@ t("yalnız değişen alan gider; boşaltılan null; identity_number/company_type
 });
 t("alan hataları: sunucu field'ı ya da kod; müşavir alt alanı", () => {
   assert.deepEqual(m.profileError({ code: "TAX_NUMBER_INVALID" }), { field: "tax_number", text: "10 haneli vergi numarası ya da 11 haneli T.C. kimlik numarası girin." });
+  assert.equal(m.profileError({ code: "TAX_OFFICE_REQUIRED" }).text, "Şirketlerde vergi dairesi zorunludur. Vergi dairesi adını girin.");
   assert.equal(m.profileError({ code: "EMAIL_INVALID", data: { field: "accountant_office.email" } }).field, "acc_email");
   assert.deepEqual(m.profileError({ message: "Sunucuya bağlanılamıyor." }), { field: null, text: "Sunucuya bağlanılamıyor." });
 });
@@ -41,14 +42,38 @@ t("vergi hatası: sunucu metni alanın altına; vergi dairesi alanı", () => {
   assert.deepEqual(m.profileError({ code: "TAX_OFFICE_REQUIRED", message: "Şirketler için vergi dairesi zorunludur.", data: { field: "tax_office" } }), { field: "tax_office", text: "Şirketler için vergi dairesi zorunludur." });
   assert.equal(m.profileError({ code: "TAX_OFFICE_REQUIRED" }).field, "tax_office");
 });
-t("anlık vergi no kontrolü: 11 hane TCKN, 10 hane VKN sağlaması", () => {
-  assert.equal(m.taxNumberProblem("10000000146"), "");
-  assert.equal(m.taxNumberProblem("1234567890"), "");
-  assert.equal(m.taxNumberProblem(""), "");
-  assert.match(m.taxNumberProblem("10000000147"), /T\.C\. kimlik numarası geçersiz/);
-  assert.match(m.taxNumberProblem("1234567891"), /Vergi numarası geçersiz/);
-  assert.match(m.taxNumberProblem("12345"), /10 haneli vergi numarası ya da 11 haneli/);
-  assert.match(m.taxNumberProblem("00000000000"), /geçersiz/);
+// T-0054 kuralı (sunucu check_tax_identity, web lib/taxIdentity.profileTaxProblem ile aynı metinler).
+const TX = {
+  sahis_number: "Şahıs işletmesinde vergi kimlik numarası 11 haneli T.C. kimlik numaranızdır. Numarayı kontrol edip yeniden girin.",
+  sirket_number: "Vergi numarası (VKN) geçersiz. Şirketler için 10 haneli vergi numaranızı kontrol edip yeniden girin.",
+  sirket_office: "Şirketlerde vergi dairesi zorunludur. Vergi dairesi adını girin (2 ile 100 karakter).",
+  sahis_office: "Vergi dairesi adı 2 ile 100 karakter olmalı ya da boş bırakılmalı.",
+};
+t("T-0054 şahıs: 11 hane TCKN sağlaması, vergi dairesi isteğe bağlı (verilirse 2-100)", () => {
+  assert.equal(m.profileTaxProblem({ legal_form: "sahis", tax_number: "10000000146", tax_office: "" }), null);
+  assert.deepEqual(m.profileTaxProblem({ legal_form: "sahis", tax_number: "10000000147" }), { field: "tax_number", text: TX.sahis_number });
+  assert.deepEqual(m.profileTaxProblem({ legal_form: "sahis", tax_number: "1234567890", tax_office: "Kadıköy" }), { field: "tax_number", text: TX.sahis_number });
+  assert.deepEqual(m.profileTaxProblem({ legal_form: "sahis", tax_number: "10000000146", tax_office: "K" }), { field: "tax_office", text: TX.sahis_office });
+});
+t("T-0054 şirket: 10 hane VKN sağlaması + vergi dairesi zorunlu", () => {
+  assert.equal(m.profileTaxProblem({ legal_form: "limited", tax_number: "1234567890", tax_office: "Kadıköy" }), null);
+  assert.deepEqual(m.profileTaxProblem({ legal_form: "anonim", tax_number: "1234567891", tax_office: "Kadıköy" }), { field: "tax_number", text: TX.sirket_number });
+  assert.deepEqual(m.profileTaxProblem({ legal_form: "limited", tax_number: "10000000146", tax_office: "Kadıköy" }), { field: "tax_number", text: TX.sirket_number });
+  assert.deepEqual(m.profileTaxProblem({ legal_form: "limited", tax_number: "1234567890", tax_office: "  " }), { field: "tax_office", text: TX.sirket_office });
+});
+t("T-0054 tür seçilmemiş: 11 hane şahıs, diğeri şirket; numara boşsa denetim yok", () => {
+  assert.equal(m.profileTaxProblem({ legal_form: "", tax_number: "10000000146" }), null);
+  assert.deepEqual(m.profileTaxProblem({ legal_form: "", tax_number: "1234567890" }), { field: "tax_office", text: TX.sirket_office });
+  assert.deepEqual(m.profileTaxProblem({ legal_form: "", tax_number: "12345" }), { field: "tax_number", text: TX.sirket_number });
+  assert.equal(m.profileTaxProblem({ legal_form: "limited", tax_number: "", tax_office: "" }), null);
+});
+t("T-0054 yalnız vergi alanı değişince denetlenir; numara 10 haneye ulaşmadan anlık uyarı yok", () => {
+  const bad = { legal_form: "limited", tax_number: "1112223334", tax_office: "" };   // kayıtlı eski geçersiz değer
+  assert.equal(m.taxCheck({ city: "İzmir" }, bad).save, null);                          // ilgisiz alan kaydı engellenmez
+  assert.equal(m.taxCheck({ legal_form: "anonim" }, bad).save.field, "tax_number");
+  assert.deepEqual(m.taxCheck({ tax_number: "12345" }, { ...bad, tax_number: "12345" }).live, {});
+  assert.equal(m.taxCheck({ tax_number: "12345" }, { ...bad, tax_number: "12345" }).save.field, "tax_number");
+  assert.deepEqual(m.taxCheck({ tax_office: "K" }, { legal_form: "limited", tax_number: "1234567890", tax_office: "K" }).live, { tax_office: TX.sirket_office });
 });
 t("kaydedince kaynağa dönen alanlar bildirilir", () => {
   assert.deepEqual(m.returnedLabels({ title: null, city: "İzmir" }, { title: "Paraşüt Ünvanı", city: "İzmir" }), ["Ünvan"]);
