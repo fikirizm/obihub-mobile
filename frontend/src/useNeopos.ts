@@ -5,11 +5,12 @@ import { AppState, Linking, Platform } from "react-native";
 import { cancelNeoposPayment, checkNeoposPayment, getNeoposSettings, startNeoposPayment } from "./api-neopos";
 import type { posPayload, PosSale } from "./api-pos";
 import { onNeoposReturn, takeNeoposReturn } from "./neopos-return";
-import { NEOPOS_APPS_TEXT, NEOPOS_PENDING_KEY, NEOPOS_TEST_OK, neoposVisible, parsePending, safePaymentUrl, type NeoposPending } from "./pos-neopos";
+import { NEOPOS_APPS_TEXT, NEOPOS_PENDING_KEY, NEOPOS_TEST_OK, neoposMode, parsePending, type NeoposMode, safePaymentUrl, type NeoposPending } from "./pos-neopos";
 import { deleteItemAsync, getItemAsync, setItemAsync } from "./storage";
 
 export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void; closed: (message: string, ok?: boolean) => void }) {
-  const [visible, setVisible] = useState(false);
+  const [mode, setMode] = useState<NeoposMode>("off");
+  const visible = mode === "bridge";
   const [test, setTest] = useState(false);
   const [pending, setPending] = useState<NeoposPending | null>(null);
   const [checking, setChecking] = useState(false);
@@ -64,10 +65,10 @@ export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void
     if (!token || Platform.OS !== "android") return;
     getNeoposSettings(token)
       .then((s) => {
-        setVisible(neoposVisible(Platform.OS, s));
+        setMode(neoposMode(Platform.OS, s));
         setTest(s.testMode);
       })
-      .catch(() => setVisible(false));
+      .catch(() => setMode("off"));
     getItemAsync(NEOPOS_PENDING_KEY).then((raw) => {
       const p = parsePending(raw);
       if (!p) return;
@@ -115,5 +116,5 @@ export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void
     }
   }, [token, apply]);
 
-  return { visible, test: visible && test, pending, checking, start, check, cancel };
+  return { mode, visible, test: visible && test, pending, checking, start, check, cancel };
 }

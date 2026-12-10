@@ -1,10 +1,11 @@
 // NeoPOS sunucu çağrıları (sözleşme: docs/paytr-neopos-plan.md). Uç yoksa (404) özellik hiç görünmez.
 import { request } from "./api";
 import { posSaleFrom, posPayload } from "./api-pos";
-import { NEOPOS_RETURN_URL, neoposAccounts, paymentState, paymentTestOk, type NeoposAccount } from "./pos-neopos";
+import { NEOPOS_RETURN_URL, neoposAccounts, neoposMode, type NeoposMode, paymentState, paymentTestOk, type NeoposAccount } from "./pos-neopos";
 
 export type NeoposSettings = {
   ready: boolean;
+  mode: NeoposMode;
   configured: boolean;
   merchantId: string;
   testMode: boolean;
@@ -18,6 +19,8 @@ export async function getNeoposSettings(token: string): Promise<NeoposSettings> 
   const d = await request<any>("/pos/neopos", { method: "GET" }, token);
   return {
     ready: !!d?.ready,
+    // Satış ekranı Platform'u ayrıca denetler; burada yalnız sunucu yanıtı çözülür.
+    mode: neoposMode("android", { ready: !!d?.ready, mode: d?.mode }),
     configured: !!d?.configured,
     merchantId: String(d?.merchant_id || ""),
     testMode: d?.test_mode !== false,

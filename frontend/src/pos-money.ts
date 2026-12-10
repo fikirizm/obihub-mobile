@@ -67,7 +67,8 @@ export function posErrorAction(e: { status?: number; code?: string; message?: st
   const code = String(e?.code || "");
   if (code === "IDEMPOTENCY_CONFLICT" || (status === 409 && /farklı bir sepet/i.test(String(e?.message || "")))) return "conflict";
   if (status === 0 || status >= 500) return "retry-same";
-  if (code.startsWith("POS_")) return "new-key";
+  // T-0123: NEOPOS_* (anahtarsız mod kapalı / hesap uyuşmazlığı) da kesin ret; hiçbir şey yazılmadı.
+  if (code.startsWith("POS_") || code.startsWith("NEOPOS_")) return "new-key";
   // Eski sunucu yedeği: kodsuz 409 rezerv ya da silinmiş fiş reddiyse de kesin ret (hiçbir şey yazılmadı).
   if (status === 409 && /rezerve|silinmiş|iptal edilmiş|siliniyor/i.test(String(e?.message || ""))) return "new-key";
   if (status === 409) return "retry-same";

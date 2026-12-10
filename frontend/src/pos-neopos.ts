@@ -8,12 +8,45 @@ export const NEOPOS_PENDING_KEY = "obihub_neopos_pending";
 export const NEOPOS_NOTE = "PayTR'ye göre NeoPOS, POS ihtiyacı olan ve yazarkasa mükellefi olmayan işletmeler tarafından kullanılabilir.";
 export const NEOPOS_APPS_TEXT = "Telefonda PayTR ve NeoPOS uygulamaları kurulu, NFC açık olmalı.";
 
-export type NeoposStatus = { ready: boolean };
+export type NeoposStatus = { ready: boolean; mode?: string };
+// T-0122/T-0123: bridge = anahtarla tutar NeoPOS'a aktarılır (mevcut akış); manual = anahtar yok, tutar PayTR Mağaza
+// uygulamasında girilir, kasiyer dönüşte "Ödeme alındı" der; off = kapalı. Eski sunucu (mode yok): ready → bridge.
+export type NeoposMode = "bridge" | "manual" | "off";
 export type NeoposPending = { id: string; total: number };
 export type NeoposState = "pending" | "paid" | "failed" | "cancelled";
 
 export function neoposVisible(os: string, status: NeoposStatus | null | undefined): boolean {
-  return os === "android" && !!status?.ready;
+  return neoposMode(os, status) === "bridge";
+}
+
+export function neoposMode(os: string, status: NeoposStatus | null | undefined): NeoposMode {
+  if (os !== "android" || !status) return "off";
+  if (status.mode === undefined || status.mode === null) return status.ready ? "bridge" : "off";
+  return status.mode === "bridge" || status.mode === "manual" ? status.mode : "off";
+}
+
+export const NEOPOS_MANUAL_PROVIDER = "neopos_manual";
+// Kart bacağının hesabını sunucu seçer (NeoPOS ayarındaki tahsilat hesabı); istemci hesap göndermez.
+export function manualSaleBody<T extends Record<string, any>>(body: T): Omit<T, "card_account_id"> & { payment_provider: string } {
+  const { card_account_id: _drop, ...rest } = body;
+  return { ...rest, payment_provider: NEOPOS_MANUAL_PROVIDER };
+}
+
+// PayTR Mağaza (NeoPOS) Android paket adı — cihazda doğrulanacak (T-0123).
+export const PAYTR_STORE_PACKAGE = "com.magaza.paytr";
+export const NEOPOS_MANUAL_HINT = "NeoPOS'ta bu tutarı girin";
+// market://launch kuruluysa uygulamayı, değilse Play sayfasını açar; Play Store yoksa web sayfası.
+export async function openNeoposApp(open: (url: string) => Promise<unknown>): Promise<void> {
+  const urls = [`market://launch?id=${PAYTR_STORE_PACKAGE}`, `https://play.google.com/store/apps/details?id=${PAYTR_STORE_PACKAGE}`];
+  for (const u of urls) {
+    try {
+      await open(u);
+      return;
+    } catch {
+      // sıradaki
+    }
+  }
+  throw new Error("PayTR Mağaza uygulaması açılamadı. Google Play'den kurun.");
 }
 
 export function safePaymentUrl(url: string): boolean {
@@ -80,8 +113,9 @@ export function settingsPatch(
   return body;
 }
 
-export function neoposStatusText(s: { ready: boolean; configured: boolean; missing: string[]; verifyError?: string }): string {
+export function neoposStatusText(s: { ready: boolean; configured: boolean; missing: string[]; verifyError?: string; mode?: string }): string {
   if (s.ready) return "Bağlantı hazır";
+  if (s.mode === "manual") return "Hazır: tutar NeoPOS'ta girilir, dönüşte \"Ödeme alındı\" ile kaydedilir";
   if (!s.configured) return "Henüz bağlanmadı";
   if (s.missing.includes("verification")) return `PayTR girişi doğrulanamadı${s.verifyError ? `: ${s.verifyError}` : ""}`;
   if (s.missing.includes("collection_account")) return "Tahsilat hesabı seçilmedi";

@@ -3,7 +3,7 @@
 // Belirsiz sonuçta (ağ hatası / 5xx) sepet kilitlenir ve AYNI anahtarla AYNI sepet yeniden gönderilir; stok yalnız bir kez düşer.
 // Kart + Android + NeoPOS bağlı firma: "Temassız kartla al" (PayTR); satışı ödeme doğrulanınca sunucu yazar (../src/useNeopos).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { createScanGuard } from "../src/scan-guard";
@@ -23,7 +23,8 @@ import type { Party } from "../src/types";
 import { markCatalogDirty } from "../src/catalogCache";
 import { useDebounce } from "../src/hooks/useDebounce";
 import { haptic } from "../src/haptics";
-import { NEOPOS_APPS_TEXT, NEOPOS_NOTE } from "../src/pos-neopos";
+import { manualSaleBody, NEOPOS_APPS_TEXT, NEOPOS_NOTE, openNeoposApp } from "../src/pos-neopos";
+import { NeoposManualPanel } from "../src/components/NeoposManualPanel";
 import { useNeopos } from "../src/useNeopos";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type, cameraBg, onSolidSoft, palette } from "../src/theme/tokens";
@@ -250,6 +251,8 @@ export default function PosScreen() {
     };
   }, [token]);
   const [testOk, setTestOk] = useState("");
+  // T-0123: anahtarsız NeoPOS — tutar PayTR Mağaza'da çekilir; panel açıkken sepet kilitli, onayla satış yazılır.
+  const [manualOpen, setManualOpen] = useState(false);
   const neopos = useNeopos(token, {
     paid: (s) => {
       setSale(s);
@@ -274,7 +277,7 @@ export default function PosScreen() {
       haptic.error();
     },
   });
-  const locked = uncertain || busy || !!neopos.pending;
+  const locked = uncertain || busy || !!neopos.pending || manualOpen;
 
   const addProduct = useCallback(
     (p: PosProduct) => {
@@ -362,7 +365,16 @@ export default function PosScreen() {
                       </PressableScale>
   );
 
-  const charge = async (viaNeopos = false) => {
+  const openNeopos = () => openNeoposApp((u) => Linking.openURL(u)).catch((e: any) => setError(e?.message || "PayTR Mağaza açılamadı."));
+  const startManual = () => {
+    if (!cart.length) return;
+    setError("");
+    setTestOk("");
+    setManualOpen(true);
+    openNeopos();
+  };
+
+  const charge = async (viaNeopos = false, manual = false) => {
     if (!token || sending.current || !cart.length) return;
     if (discount === null) return setError("İndirim tutarı geçersiz: en çok 2 ondalık, ör. 12,50.");
     if (paidText.trim() && paid === null) return setError("Alınan tutar geçersiz: en çok 2 ondalık, ör. 1.234,56.");
@@ -372,7 +384,7 @@ export default function PosScreen() {
       if (toCents(splitCash) > totalCents) return setError("Nakit tutarı fiş toplamını aşamaz.");
       if (toCents(splitCash) <= 0 || toCents(splitCash) >= totalCents) return setError("Karma ödemede nakit ve kart tutarlarının ikisi de sıfırdan büyük olmalı.");
     }
-    if (usesCard && !cardAccountId) return setError(cardAccounts.length ? "Kart ödemesinin yazılacağı hesabı seçin." : NONE_TEXT);
+    if (usesCard && !cardAccountId && !manual) return setError(cardAccounts.length ? "Kart ödemesinin yazılacağı hesabı seçin." : NONE_TEXT);
     if (payment === "acik_hesap" && !customer) return setError("Açık hesap için satışın yazılacağı cariyi seçin.");
     // T-0070: fiyatı girilmemiş (₺0) ürün varsa satış onayla yapılır.
     const free = zeroPriceNames(cart);
@@ -391,14 +403,15 @@ export default function PosScreen() {
         await neopos.start(body, keyRef.current, totals.total);
         return;
       }
-      const s = await createPosSale(token, body, keyRef.current);
+      const s = await createPosSale(token, manual ? manualSaleBody(body) : body, keyRef.current);
+      setManualOpen(false);
       setSale(s);
       setStage("done");
       setUncertain(false);
       markCatalogDirty();
       haptic.success();
       // İlk kart satışı: işaretliyse seçilen hesap satış ekranının varsayılanı olur (Ayarlar yetkisi yoksa yalnız bilgi verilir).
-      const remember = usesCard ? rememberBody(cardConfigured, rememberCard, cardAccountId) : null;
+      const remember = usesCard && !manual ? rememberBody(cardConfigured, rememberCard, cardAccountId) : null;
       if (remember) rememberPosCardAccount(token, remember).then(loadCardAccounts).catch(() => toast(REMEMBER_FAILED, "info"));
     } catch (e: any) {
       // NeoPOS başlatma: satış yazılmadı. Belirsizde (ağ, 5xx) aynı anahtar, kesin retten sonra yeni anahtar.
@@ -773,6 +786,25 @@ export default function PosScreen() {
                   <Text style={[type.caption, { color: colors.textTertiary }]}>Para PayTR bakiyenize geçer; hesap olarak PayTR hesabınızı seçin. Başka bir POS cihazıyla aldıysanız aşağıdaki düğmeyle kaydedin.</Text>
                 </>
               ) : null}
+              {neopos.mode === "manual" && stage === "pay" && payment === "kart" && !manualOpen && !uncertain ? (
+                <>
+                  <Button testID="pos-neopos-manual-start" label={`NeoPOS'ta öde · ${formatTry(totals.total)}`} disabled={busy} onPress={startManual} />
+                  <Text style={[type.caption, { color: colors.textTertiary }]}>{`PayTR Mağaza açılır; tutarı NeoPOS'ta girip kartı okutun. ${NEOPOS_NOTE}`}</Text>
+                </>
+              ) : null}
+              {manualOpen && stage === "pay" ? (
+                <NeoposManualPanel
+                  total={totals.total}
+                  busy={busy}
+                  cancelDisabled={uncertain}
+                  onOpen={openNeopos}
+                  onReceived={() => charge(false, true)}
+                  onCancel={() => {
+                    setManualOpen(false);
+                    setError("");
+                  }}
+                />
+              ) : null}
               {uncertain ? (
                 <View style={[styles.notice, { backgroundColor: colors.warningBg, marginHorizontal: 0 }]} testID="pos-uncertain">
                   <AlertIcon size={16} color={colors.amber} />
@@ -815,7 +847,7 @@ export default function PosScreen() {
                   testID="pos-charge"
                   label={uncertain ? "Aynı ödemeyi yeniden gönder" : payment === "acik_hesap" ? `Açık hesaba ${formatTry(totals.total)} yaz` : `${payment === "kart" ? "Kartla" : payment === "karma" ? "Nakit + kart" : "Nakit"} ${formatTry(totals.total)} al`}
                   busy={busy}
-                  disabled={!!neopos.pending}
+                  disabled={!!neopos.pending || manualOpen}
                   onPress={() => charge()}
                   style={{ flex: 2 }}
                 />
