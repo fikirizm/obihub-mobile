@@ -2,7 +2,7 @@
   "expo": {
     "name": "obihub",
     "slug": "frontend",
-    "version": "1.1.28",
+    "version": "1.1.29",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "frontend",
@@ -59,7 +59,10 @@
           "image": "./assets/images/splash-image.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000"
+          "backgroundColor": "#000",
+          "android": {
+            "imageWidth": 132
+          }
         }
       ],
       [
