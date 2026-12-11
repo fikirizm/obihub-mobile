@@ -30,7 +30,7 @@ export const SALES_TABS: [string, string][] = [
   ["resmilesti", "Resmileşti"],
   ["tahsil", "Tahsil edilecek"],
   ["gecikmis", "Gecikmiş"],
-  ["iptal", "İptal"],
+  ["iptal_silinen", "İptal edilenler"],
   ["arsiv", "Arşiv"],
 ];
 

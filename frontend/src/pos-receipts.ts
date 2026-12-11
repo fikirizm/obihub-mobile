@@ -29,6 +29,7 @@ export type Badge = { label: string; tone: "success" | "warning" | "error" | "ne
 export function badges(s: any): Badge[] {
   const out: Badge[] = [];
   if (s?.receipt_delete_started) out.push({ label: "Siliniyor", tone: "warning" });
+  else if (s?.cancel_requested_at) out.push({ label: "İptal sürüyor", tone: "warning" });
   if (s?.stock_restore_error) out.push({ label: "Stok iadesi bekliyor", tone: "error" });
   if (s?.ledger_pending) out.push({ label: "Cari kaydı bekliyor", tone: "warning" });
   if (s?.invoice_id) out.push({ label: s?.invoice_number ? `Fatura ${s.invoice_number}` : "Faturaya bağlı", tone: "success" });

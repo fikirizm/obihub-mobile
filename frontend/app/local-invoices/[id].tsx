@@ -42,6 +42,7 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
 import { POS_PREPAID_NOTE, posPrepaid } from "../../src/pos-invoice";
+import { archiveText } from "../../src/cancel-chain";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
@@ -96,8 +97,10 @@ function DetailSkeleton() {
 }
 
 export default function LocalInvoiceDetailScreen() {
-  const params = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; deleted?: string }>();
   const id = String(params.id || "");
+  // T-0136: "İptal edilenler" listesinden silinmiş fatura salt okunur açılır (include_deleted=1).
+  const includeDeleted = params.deleted === "1";
   const { token, user, parasutConnected } = useAuth();
   const { colors } = useTheme();
   const { toast, confirm, promptEntry, choose } = useFeedback();
@@ -125,14 +128,14 @@ export default function LocalInvoiceDetailScreen() {
   const load = useCallback(async () => {
     if (!token || !id) return;
     try {
-      setInv(await getLocalInvoice(token, id));
+      setInv(await getLocalInvoice(token, id, { includeDeleted }));
     } catch {
       // Yüklenemezse eldeki kayıt kalır.
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [token, id]);
+  }, [token, id, includeDeleted]);
 
   useEffect(() => {
     load();
@@ -572,6 +575,13 @@ export default function LocalInvoiceDetailScreen() {
           ) : null}
         </DetailHero>
         {invClassOn ? <ClassChips row={inv} names={invCls.names} hidden={invCls.hidden} max={6} style={styles.classRow} testID="invoice-class-chips" /> : null}
+        {/* T-0136: iptal edilen / silinen belge — kim, ne zaman, gerekçe, e-belge iptali (sunucu archive_info). */}
+        {archiveText(inv) ? (
+          <View testID="invoice-archive-info" style={[styles.note, { backgroundColor: colors.errorBg, gap: 4 }]}>
+            <StatusBadge label={archiveText(inv)!.label} kind={archiveText(inv)!.kind} size="sm" />
+            {archiveText(inv)!.text ? <Text style={[type.footnote, { color: colors.textPrimary }]}>{archiveText(inv)!.text}</Text> : null}
+          </View>
+        ) : null}
 
         {inv.edoc_error ? (
           <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)}>
@@ -711,12 +721,12 @@ export default function LocalInvoiceDetailScreen() {
                   testID="invoice-cancel"
                   size="sm"
                   variant="destructive"
-                  label="İptal et"
+                  label="Faturayı iptal et"
                   disabled={Boolean(busy)}
                   onPress={() =>
                     router.push({
                       pathname: "/local-invoices/cancel",
-                      params: { id: inv.id, title: [inv.invoice_number, inv.customer_name, formatMoney(inv.total, cur)].filter(Boolean).join(" · "), ...(lc.cancel_edoc ? { edoc: "1" } : {}) },
+                      params: { id: inv.id, title: [inv.invoice_number, inv.customer_name, formatMoney(inv.total, cur)].filter(Boolean).join(" · ") },
                     })
                   }
                 />
@@ -744,7 +754,7 @@ export default function LocalInvoiceDetailScreen() {
                 onPress={() => router.push({ pathname: "/local-invoices/events", params: { id: inv.id, title: inv.invoice_number || "" } })}
               />
             </ButtonGroup>
-            {inv.cancel_reason ? <Text style={[type.caption, styles.note, { color: colors.textSecondary }]}>{`İptal gerekçesi: ${inv.cancel_reason}`}</Text> : null}
+            {inv.cancel_reason && !archiveText(inv) ? <Text style={[type.caption, styles.note, { color: colors.textSecondary }]}>{`İptal gerekçesi: ${inv.cancel_reason}`}</Text> : null}
           </SafeAnimatedView>
         ) : null}
 

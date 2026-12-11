@@ -61,7 +61,11 @@ t("kilit notu", () => {
 t("fiş eylemleri: dönüştür / bağlı faturayı aç / sil", () => {
   assert.deepEqual(m.receiptActions({ status: "completed" }), { convert: "Faturaya dönüştür", remove: true, removeNote: null });
   assert.deepEqual(m.receiptActions({ status: "completed", invoice_id: "i1" }),
-    { convert: "Bağlı faturayı aç", remove: false, removeNote: "Bu satış bir faturaya bağlıdır. Fişi silmeden önce bağlı faturanın işlemlerini tamamlayın." });
+    { convert: "Bağlı faturayı aç", remove: true, removeNote: null });
+  // T-0136: faturalı fiş de iptal edilir (zincir: fatura → fiş); iptal sürerken yeniden faturalanmaz/iptal düğmesi kapalı.
+  assert.deepEqual(m.receiptActions({ status: "completed", invoice_id: "i1", cancel_requested_at: "2026-12-11" }),
+    { convert: "Bağlı faturayı aç", remove: true, removeNote: "Satış iptali sürüyor; bağlı fatura iptal ediliyor. İptali aynı fişten sürdürebilirsiniz." });
+  assert.deepEqual(m.receiptActions({ status: "completed", cancel_requested_at: "2026-12-11" }).convert, null);
   assert.deepEqual(m.receiptActions({ status: "completed", receipt_delete_started: true }), { convert: null, remove: true, removeNote: null });
   assert.deepEqual(m.receiptActions({ status: "cancelled" }), { convert: null, remove: true, removeNote: null });
   assert.deepEqual(m.receiptActions({ status: "completed", deleted: true }), { convert: null, remove: false, removeNote: null });

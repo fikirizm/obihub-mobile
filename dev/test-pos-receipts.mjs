@@ -38,6 +38,7 @@ t("rozetler: siliniyor / stok hatası / cari bekliyor / faturalı", () => {
   assert.deepEqual(r.badges({ status: "completed" }), []);
   assert.deepEqual(r.badges({ status: "completed", invoice_id: "i1", invoice_number: "OBI2026001" }).map((b) => b.label), ["Fatura OBI2026001"]);
   assert.deepEqual(r.badges({ status: "completed", invoice_id: "i1" }).map((b) => b.label), ["Faturaya bağlı"]);
+  assert.deepEqual(r.badges({ status: "completed", invoice_id: "i1", cancel_requested_at: "2026-12-11" }).map((b) => b.label), ["İptal sürüyor", "Faturaya bağlı"]);
   assert.deepEqual(r.badges({ status: "cancelled", receipt_delete_started: true, stock_restore_error: "x", ledger_pending: true }).map((b) => [b.label, b.tone]),
     [["Siliniyor", "warning"], ["Stok iadesi bekliyor", "error"], ["Cari kaydı bekliyor", "warning"]]);
 });

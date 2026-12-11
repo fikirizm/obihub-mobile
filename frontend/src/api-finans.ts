@@ -421,6 +421,20 @@ export async function cancelInvoice(token: string, id: string, reason: string, k
 export async function cancelInvoiceEdoc(token: string, id: string, reason: string, key: string) {
   return request<any>(lcPath(id, "cancel/edoc"), { method: "POST", body: JSON.stringify({ reason, confirm: true, idempotency_key: key }), headers: keyed(key) }, token);
 }
+// T-0136 (sözleşme T-0134): iptal zinciri — plan (yazmaz) + onaylı tek akış (e-belge + bağlı tahsilat + fatura). Tekrarı idempotent.
+export async function getInvoiceCancelPlan(token: string, id: string) {
+  return request<any>(lcPath(id, "cancel-plan"), { method: "GET" }, token);
+}
+export async function cancelInvoiceChain(token: string, id: string, body: Record<string, unknown>) {
+  return request<any>(lcPath(id, "cancel-chain"), { method: "POST", body: JSON.stringify(body) }, token);
+}
+const receiptCancelPath = (id: string, tail: string) => `/pos/receipts/${encodeURIComponent(id)}/${tail}`;
+export async function getReceiptCancelPlan(token: string, id: string) {
+  return request<any>(receiptCancelPath(id, "cancel-plan"), { method: "GET" }, token);
+}
+export async function cancelReceiptSale(token: string, id: string, body: Record<string, unknown>) {
+  return request<any>(receiptCancelPath(id, "cancel-sale"), { method: "POST", body: JSON.stringify(body) }, token);
+}
 export async function getInvoiceReturns(token: string, id: string) {
   return request<{ items?: any[]; returned_totals?: Record<string, string> }>(lcPath(id, "returns"), { method: "GET" }, token);
 }

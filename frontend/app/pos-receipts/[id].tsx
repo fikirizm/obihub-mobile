@@ -1,19 +1,22 @@
 // Faz A (M2a): Satış fişi detayı — GET /pos/receipts/{id} (404 "Satış fişi bulunamadı."). Web: pages/POSReceiptsPage.jsx.
 // T-0130: fatura durumu (otomatik fatura: bekliyor/kesildi/hata) + "Faturalandır ve e-postayla gönder" / "Yeniden dene" (POST /pos/checkout/sales/{id}/invoice).
-// M3a/M3b: fiş silme (DELETE, açık onay, pending → yeniden denenebilir) ve faturaya dönüştürme (POST …/invoice → taslak fatura).
+// T-0136: "Satışı iptal et" (⋯ menüsü) → app/pos-receipts/cancel.tsx (iptal zinciri: bağlı fatura/e-belge, tahsilat, stok); fişin tahsilatı listelenir.
+// M3a/M3b (eski): fiş silme (DELETE, açık onay, pending → yeniden denenebilir) ve faturaya dönüştürme (POST …/invoice → taslak fatura).
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canSell } from "../../src/auth/permissions";
-import { deleteConfirmText, deleteResult, receiptActions, receiptErrorText } from "../../src/pos-invoice";
+import { receiptActions, receiptErrorText } from "../../src/pos-invoice";
+import { getReceiptCancelPlan } from "../../src/api-finans";
+import { salePlanView } from "../../src/cancel-chain";
 import { request } from "../../src/api";
 import { invoiceCheckoutSale } from "../../src/api-pos-checkout";
 import { invoiceState } from "../../src/pos-checkout";
 import { readError, receiptDetail, receiptPath } from "../../src/pos-receipts";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../../src/theme/tokens";
-import { formatTry } from "../../src/utils";
+import { formatMoney, formatTry } from "../../src/utils";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
@@ -32,11 +35,11 @@ export default function PosReceiptScreen() {
   const id = String(useLocalSearchParams<{ id: string }>().id || "");
   const { token, user } = useAuth();
   const { colors } = useTheme();
-  const { toast, confirm, choose } = useFeedback();
+  const { toast, choose } = useFeedback();
   const [raw, setRaw] = useState<any>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"" | "convert" | "delete" | "invoice">("");
-  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState<"" | "convert" | "invoice">("");
+  const [pays, setPays] = useState<ReturnType<typeof salePlanView>["payments"]>([]);
   const op = useRef(false);
 
   const load = useCallback(async () => {
@@ -48,9 +51,23 @@ export default function PosReceiptScreen() {
       setError(readError(e));
     }
   }, [token, id]);
+  // İptal ekranından dönünce fiş yenilenir (iptal edildiyse "Silindi" görünür).
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+  // Fişin tahsilatı (kasa/banka ya da açık hesap): plan ucu yazmaz; okunamazsa bölüm gizli kalır.
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!token || !id || !raw || raw.deleted) return;
+    let on = true;
+    getReceiptCancelPlan(token, id)
+      .then((p) => on && setPays(salePlanView(p).payments))
+      .catch(() => on && setPays([]));
+    return () => {
+      on = false;
+    };
+  }, [token, id, raw?.deleted, raw?.invoice_id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fatura kesilirken (arka plan) durum birkaç saniyede bir yenilenir.
   const pendingInvoice = invoiceState(raw).state === "pending";
@@ -99,35 +116,10 @@ export default function PosReceiptScreen() {
     }
   };
 
-  // Sil: açık onay; tamamlanmadıysa (pending) "silindi" denmez, aynı çağrı yeniden denenebilir (sunucu idempotent).
-  const remove = async () => {
-    if (!token || op.current || !raw) return;
-    const ok = await confirm({ title: "Satış fişi silinsin mi?", message: deleteConfirmText(raw, formatTry(raw.total)), confirmLabel: "Fişi ve tahsilatı sil", destructive: true });
-    if (!ok || op.current) return;
-    op.current = true;
-    setBusy("delete");
-    try {
-      const res = deleteResult(await request<any>(receiptPath(id), { method: "DELETE" }, token));
-      if (res.done) {
-        toast(res.text, "success");
-        if (router.canGoBack()) router.back();
-        else router.replace("/pos-receipts" as any);
-        return;
-      }
-      setNotice(res.text);
-      load();
-    } catch (e: any) {
-      toast(receiptErrorText(e, "delete"), "error");
-    } finally {
-      op.current = false;
-      setBusy("");
-    }
-  };
-
-  // T-0070: silme birincil işlem değil; başlıktaki ⋯ menüsünde (web ile aynı). Onay penceresi korunur.
+  // T-0070: iptal birincil işlem değil; başlıktaki ⋯ menüsünde (web ile aynı). Onay penceresi iptal ekranında.
   const openMenu = async () => {
-    const pick = await choose({ title: "Satış fişi", options: [{ value: "delete", label: "Satış fişini sil" }] });
-    if (pick === "delete") remove();
+    const pick = await choose({ title: "Satış fişi", options: [{ value: "cancel", label: "Satışı iptal et" }] });
+    if (pick === "cancel") router.push({ pathname: "/pos-receipts/cancel", params: { id } } as any);
   };
 
   if (error || !raw)
@@ -205,14 +197,20 @@ export default function PosReceiptScreen() {
           </View>
         ) : null}
         {d.notes ? <Text style={[type.footnote, styles.block, { color: colors.textSecondary }]}>{d.notes}</Text> : null}
-        {notice ? (
-          <View style={[styles.block, styles.notice, { backgroundColor: colors.warningBg }]} testID="pos-receipt-notice" accessibilityRole="alert">
-            <Text style={[type.footnote, { color: colors.textPrimary }]}>{notice}</Text>
-          </View>
+        {pays.length ? (
+          <>
+            <SectionTitle title="Tahsilat" />
+            <Card style={styles.block}>
+              {pays.map((p, i) => (
+                <ListRow key={i} divider={i > 0} title={p.label} subtitle={p.where || undefined} trailing={value(formatMoney(p.amount, p.currency))} />
+              ))}
+            </Card>
+            <Text style={[type.caption, styles.block, { color: colors.textTertiary }]}>Fişin tahsilatı satış iptaliyle birlikte geri alınır.</Text>
+          </>
         ) : null}
         {canSell(user) ? (
           <View style={[styles.block, { gap: spacing.xs, marginTop: spacing.md }]}>
-            {inv.action ? <Button testID="pos-receipt-invoice" label={inv.action} busy={busy === "invoice"} disabled={!!busy} onPress={invoice} /> : null}
+            {inv.action && !raw.cancel_requested_at ? <Button testID="pos-receipt-invoice" label={inv.action} busy={busy === "invoice"} disabled={!!busy} onPress={invoice} /> : null}
             {acts.convert ? <Button testID="pos-receipt-convert" variant={inv.action ? "secondary" : undefined} label={acts.convert} busy={busy === "convert"} disabled={!!busy} onPress={convert} /> : null}
             {acts.removeNote ? <Text style={[type.caption, { color: colors.textTertiary }]}>{acts.removeNote}</Text> : null}
           </View>

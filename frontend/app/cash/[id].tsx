@@ -4,7 +4,7 @@ import { useClassNames } from "../../src/classification-store";
 import { isReadOnly, mirrorBadge } from "../../src/mirror";
 import { InlineEmpty } from "../../src/components/InlineEmpty";
 import { RefreshControl, ScrollView, Share, StyleSheet, Text, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FadeInDown } from "react-native-reanimated";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canManage } from "../../src/auth/permissions";
@@ -23,6 +23,7 @@ import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { DetailHero } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
+import { documentLabel, documentRoute } from "../../src/cancel-chain";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
@@ -81,7 +82,7 @@ export default function CashAccountScreen() {
   const id = String(params.id || "");
   const { token, user } = useAuth();
   const { colors } = useTheme();
-  const { toast, promptEntry, confirm } = useFeedback();
+  const { toast, promptEntry, confirm, choose } = useFeedback();
   const [account, setAccount] = useState<CashAccount | null>(null);
   const [entries, setEntries] = useState<CashEntry[]>([]);
   // A: kasa hareketi etiketleri (salt okuma; web KasaOS TagCells).
@@ -154,6 +155,24 @@ export default function CashAccountScreen() {
     }
   };
 
+  // T-0136 (sözleşme T-0134 §3): hareketten belgeye git / iptal et. Fatura → fatura iptal zinciri, fiş → satış iptali,
+  // cari tahsilatı → carinin ekranı (tahsilat orada iptal edilir). Elle hareket → Geri al (D-05).
+  const onMove = async (e: CashEntry) => {
+    const doc = (e as any).document;
+    const route = documentRoute(doc);
+    const mayUndo = canManage(user, "billing") && !isReadOnly(account) && canUndo(e as any);
+    const mayCancel = canManage(user, "billing") && doc?.voidable && (doc.type === "invoice" || doc.type === "pos_sale");
+    if (!route) return mayUndo ? undoMove(e) : undefined;
+    const options: { value: "go" | "cancel" | "undo"; label: string }[] = [{ value: "go", label: "Belgeye git" }];
+    if (mayCancel) options.push({ value: "cancel", label: doc.type === "pos_sale" ? "Satışı iptal et" : "Faturayı iptal et" });
+    if (mayUndo) options.push({ value: "undo", label: "Hareketi geri al" });
+    const pick = options.length === 1 ? "go" : await choose({ title: documentLabel(doc), options });
+    if (pick === "go") router.push(route as any);
+    else if (pick === "cancel")
+      router.push((doc.type === "pos_sale" ? { pathname: "/pos-receipts/cancel", params: { id: String(doc.id) } } : { pathname: "/local-invoices/cancel", params: { id: String(doc.id), title: documentLabel(doc) } }) as any);
+    else if (pick === "undo") undoMove(e);
+  };
+
   const lifecycle = async (kind: "archive" | "unarchive" | "delete") => {
     if (!token || !account || busy) return;
     if (kind !== "unarchive") {
@@ -194,9 +213,12 @@ export default function CashAccountScreen() {
     }
   };
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  // İptal ekranından dönünce hareketler yenilenir (ters kayıt görünür).
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
 
   const add = async (kind: "income" | "expense") => {
     if (!token || !account) return;
@@ -365,7 +387,7 @@ export default function CashAccountScreen() {
                       key={e.id}
                       testID={`cash-move-${i}`}
                       divider={i > 0}
-                      onPress={canManage(user, "billing") && !isReadOnly(account) && canUndo(e as any) ? () => undoMove(e) : undefined}
+                      onPress={(e as any).document?.id || (canManage(user, "billing") && !isReadOnly(account) && canUndo(e as any)) ? () => onMove(e) : undefined}
                       leading={
                         <IconTile>
                           {incoming ? <TrendUpIcon size={18} color={colors.success} /> : <TrendDownIcon size={18} color={colors.error} />}
@@ -373,7 +395,7 @@ export default function CashAccountScreen() {
                       }
                       title={e.description || e.counterparty_name || e.category_name || e.source?.label || ENTRY_LABELS[e.entry_type] || "Hareket"}
                       subtitle={[movementLabel(e as any) === "Bakiye düzeltme" ? "Bakiye düzeltme" : row.typeLabel, e.related_account_name, e.counterparty_name && e.description ? e.counterparty_name : null, formatDate(e.entry_date)].filter(Boolean).join(" · ")}
-                      meta={row.tag ? `${row.tag} · bakiyeyi etkilemez` : undefined}
+                      meta={row.tag ? `${row.tag} · bakiyeyi etkilemez` : (e as any).document?.id ? documentLabel((e as any).document) : undefined}
                       footer={Array.isArray((e as any).tag_ids) && (e as any).tag_ids.length ? <ClassChips row={{ tag_ids: (e as any).tag_ids }} names={moveTags.names} hidden={moveTags.hidden} /> : undefined}
                       trailing={
                         <View style={styles.amountCol}>

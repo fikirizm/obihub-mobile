@@ -175,7 +175,6 @@ export default function LocalInvoicesScreen() {
               leading={<IconTile tone={look.tone}>{look.icon}</IconTile>}
               title={inv.customer_name || "Müşteri"}
               subtitle={[name || null, `${inv.invoice_number || "Numarasız"} · ${formatDate(inv.issue_date)}`].filter(Boolean).join(" · ")}
-              meta={inv.due_date ? `Vade ${formatDate(inv.due_date)}` : undefined}
               amount={formatMoney(inv.total, inv.currency)}
               badge={
                 <View style={styles.badges} testID={`local-invoice-${inv.id}-status`}>
@@ -183,9 +182,11 @@ export default function LocalInvoicesScreen() {
                   {st.notOfficial ? <StatusBadge label={st.notOfficial.label} kind={st.notOfficial.kind} size="sm" /> : null}
                   {st.payment ? <StatusBadge label={st.payment.label} kind={st.payment.kind} size="sm" /> : null}
                   {mirrorBadge(inv) ? <StatusBadge label="Paraşüt" kind="neutral" size="sm" /> : null}
+                  {(inv as any).archive_info?.kind === "deleted" ? <StatusBadge label="Silindi" kind="neutral" size="sm" /> : null}
                 </View>
               }
-              onPress={() => router.push({ pathname: "/local-invoices/[id]", params: { id: inv.id } })}
+              meta={(inv as any).archive_info?.reason ? `Gerekçe: ${(inv as any).archive_info.reason}` : inv.due_date ? `Vade ${formatDate(inv.due_date)}` : undefined}
+              onPress={() => router.push({ pathname: "/local-invoices/[id]", params: { id: inv.id, ...((inv as any).archive_info?.kind === "deleted" ? { deleted: "1" } : {}) } })}
             />
           );
         }}

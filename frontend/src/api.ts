@@ -950,8 +950,8 @@ export async function getLocalInvoiceSummary(token: string) {
   );
 }
 
-export async function getLocalInvoice(token: string, id: string) {
-  return request<LocalInvoice>(`/local-invoices/${encodeURIComponent(id)}`, { method: "GET" }, token);
+export async function getLocalInvoice(token: string, id: string, opts: { includeDeleted?: boolean } = {}) {
+  return request<LocalInvoice>(`/local-invoices/${encodeURIComponent(id)}${opts.includeDeleted ? "?include_deleted=1" : ""}`, { method: "GET" }, token);
 }
 
 // Dalga 2: isteğe bağlı gövde {internet_sale?} (e-Arşiv internet satışı); gövdesiz istek eski davranış.

@@ -41,12 +41,15 @@ export const posLockNote = (record: any) =>
 
 export function receiptActions(s: any): { convert: string | null; remove: boolean; removeNote: string | null } {
   if (s?.deleted) return { convert: null, remove: false, removeNote: null };
-  const convertible = s?.status === "completed" && !s?.receipt_delete_started;
+  // T-0136: faturalı fiş de "Satışı iptal et" ile iptal edilir (sunucu zinciri: e-belge → fatura → fiş). İptal sürerken
+  // (cancel_requested_at) fiş yeniden faturalanmaz; bağlı fatura açılabilir, iptal aynı fişten sürdürülür.
   const linked = Boolean(s?.invoice_id);
+  const cancelling = Boolean(s?.cancel_requested_at);
+  const convertible = s?.status === "completed" && !s?.receipt_delete_started && (!cancelling || linked);
   return {
     convert: convertible ? (linked ? "Bağlı faturayı aç" : "Faturaya dönüştür") : null,
-    remove: !linked,
-    removeNote: linked ? "Bu satış bir faturaya bağlıdır. Fişi silmeden önce bağlı faturanın işlemlerini tamamlayın." : null,
+    remove: true,
+    removeNote: cancelling ? "Satış iptali sürüyor; bağlı fatura iptal ediliyor. İptali aynı fişten sürdürebilirsiniz." : null,
   };
 }
 
