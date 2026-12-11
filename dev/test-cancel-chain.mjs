@@ -39,17 +39,27 @@ t("fatura planı: tahsilat satırları eylem etiketiyle, tutar ve hesap", () => 
   const v = m.invoicePlanView(invPlan);
   assert.equal(v.payments.length, 2);
   assert.deepEqual([v.payments[0].actionLabel, v.payments[1].actionLabel], ["İptal edilecek", "Eşleşme kalkacak"]);
+  assert.deepEqual([v.payments[0].tone, v.payments[1].tone], ["error", "info"]);
   assert.equal(v.payments[0].amount, 12);
   assert.equal(v.payments[0].where, "Nakit · Merkez Kasa");
   assert.deepEqual(v.accounts, [{ name: "Merkez Kasa", amount: 12, currency: "TRY" }]);
+});
+t("fatura planı: yarım zincirde biten satır 'İptal edildi', engelli satır nedeniyle", () => {
+  const v = m.invoicePlanView({ ...invPlan, linked_payments: [
+    { ...invPlan.linked_payments[0], state: "done" },
+    { id: "p3", kind: "cheque", action: "blocked", block: "COLLECTION_IS_CHEQUE", amount: "3.00", cash_amount: "3.00", cash_currency: "TRY" },
+    { id: "p4", kind: "offset", action: "blocked", block: "COLLECTION_IS_OFFSET", amount: "1.00", cash_amount: "1.00", cash_currency: "TRY" },
+  ] });
+  assert.deepEqual(v.payments.map((p) => [p.actionLabel, p.tone]), [["İptal edildi", "success"], ["Çek · önce çeki çözün", "warning"], ["Mahsup · önce mahsubu geri alın", "warning"]]);
 });
 t("fatura planı: engelde (aynalı tahsilat) neden metni, adım yok", () => {
   const v = m.invoicePlanView({ ...invPlan, blocked: { code: "HAS_MIRROR_PAYMENTS", detail: "Önce Paraşüt'te silin." } });
   assert.equal(v.blocked, "Önce Paraşüt'te silin.");
 });
-t("zincir gövdesi: plandaki tüm tahsilat kimlikleri sabitlenir; onay ve gerekçe", () => {
-  assert.deepEqual(m.chainBody(invPlan, " Yanlış  müşteri "), { reason: "Yanlış müşteri", confirm: true, payment_ids: ["p1", "p2"] });
-  assert.deepEqual(m.chainBody(invPlan, "Yanlış", true), { reason: "Yanlış", confirm: true, payment_ids: ["p1", "p2"], remote_missing_ack: true });
+t("zincir gövdesi: plan_hash (payment_ids yok); onay ve gerekçe", () => {
+  const p = { ...invPlan, plan_hash: "h1" };
+  assert.deepEqual(m.chainBody(p, " Yanlış  müşteri "), { reason: "Yanlış müşteri", confirm: true, plan_hash: "h1" });
+  assert.deepEqual(m.chainBody(p, "Yanlış", true), { reason: "Yanlış", confirm: true, plan_hash: "h1", remote_missing_ack: true });
 });
 t("hata yönlendirmesi: plan değişti → yeni plan; sağlayıcıda yok → onay; e-Fatura → iade", () => {
   assert.deepEqual(m.chainErrorKind({ code: "PLAN_CHANGED", data: { plan: invPlan } }), { kind: "plan_changed", plan: invPlan });
@@ -58,6 +68,9 @@ t("hata yönlendirmesi: plan değişti → yeni plan; sağlayıcıda yok → ona
   assert.equal(m.chainErrorKind({ code: "EDOC_CANCEL_NOT_SUPPORTED" }).kind, "suggest_return");
   assert.equal(m.chainErrorKind({ code: "CONFIRM_REQUIRED", data: { plan: invPlan } }).kind, "plan_changed");
   assert.equal(m.chainErrorKind({ code: "INVOICE_BUSY" }).kind, "error");
+  // Sözleşme 17:40: plan_hash eksik ya da plan engelli → gövdedeki güncel planla pencere yenilenir.
+  assert.equal(m.chainErrorKind({ code: "PLAN_HASH_REQUIRED", data: { plan: invPlan } }).kind, "plan_changed");
+  assert.equal(m.chainErrorKind({ code: "COLLECTION_IS_CHEQUE", data: { plan: invPlan } }).kind, "plan_changed");
 });
 t("fatura iptal sonucu metni: tahsilat sayısı ve e-belge", () => {
   assert.equal(m.chainDoneText({ ok: true, edoc_cancelled: true, voided: ["p1"], released: ["p2"] }), "Fatura iptal edildi. e-Belge iptal edildi, 1 tahsilat iptal edildi, 1 eşleşme kaldırıldı.");
@@ -119,6 +132,12 @@ t("liste sekmesi: İptal edilenler görünümü iptal_silinen", () => {
 t("fiş: iptal sürüyor rozeti ve yeniden faturalama kapalı", () => {
   assert.equal(m.cancelInProgress({ cancel_requested_at: "2026-12-11" }), true);
   assert.equal(m.cancelInProgress({}), false);
+});
+
+t("plan_hash: planda varsa fatura ve fiş gövdesine eklenir", () => {
+  assert.equal(m.chainBody({ ...invPlan, plan_hash: "h1" }, "Yanlış").plan_hash, "h1");
+  assert.equal("plan_hash" in m.chainBody(invPlan, "Yanlış"), false); // faturasız/eski plan: alan yok
+  assert.deepEqual(m.saleCancelBody("", false, { plan_hash: "h2" }), { confirm: true, plan_hash: "h2" });
 });
 
 console.log(`\n${n} test geçti`);

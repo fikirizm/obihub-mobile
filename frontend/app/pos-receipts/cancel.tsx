@@ -49,7 +49,7 @@ export default function CancelSaleScreen() {
   const send = async (ack: boolean): Promise<void> => {
     if (!token) return;
     try {
-      const r = await cancelReceiptSale(token, id, saleCancelBody(reason, ack));
+      const r = await cancelReceiptSale(token, id, saleCancelBody(reason, ack, plan));
       if (r?.deleted) {
         toast(saleCancelDoneText(r), "success");
         router.back();
@@ -66,11 +66,11 @@ export default function CancelSaleScreen() {
       const k = chainErrorKind(e);
       if (k.kind === "plan_changed") {
         setPlan(k.plan);
-        setError("Satışın bağlı kayıtları değişti. Güncel planı kontrol edip yeniden onaylayın.");
+        setError(e?.code === "PLAN_CHANGED" ? "Satışın bağlı kayıtları siz onaylarken değişti. Güncel planı kontrol edip yeniden onaylayın." : lifecycleErrorText(e, "Planı kontrol edip yeniden onaylayın."));
         return;
       }
       if (k.kind === "remote_missing") {
-        const ok = await confirm({ title: "e-Belge sağlayıcıda bulunamadı", message: REMOTE_MISSING_TEXT, confirmLabel: "Sağlayıcıda silinmiş, devam et", destructive: true });
+        const ok = await confirm({ title: "Fatura Paraşüt'te bulunamadı", message: REMOTE_MISSING_TEXT, confirmLabel: "Paraşüt'te silinmiş, devam et", destructive: true });
         if (ok) return send(true);
       }
       setReturnFor(k.kind === "suggest_return" ? String(plan?.invoice_plan?.invoice?.id || "") : "");

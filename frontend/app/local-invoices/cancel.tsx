@@ -64,11 +64,11 @@ export default function CancelInvoiceScreen() {
       const k = chainErrorKind(e);
       if (k.kind === "plan_changed") {
         setPlan(k.plan);
-        setError("Faturanın tahsilatları değişti. Güncel planı kontrol edip yeniden onaylayın.");
+        setError(e?.code === "PLAN_CHANGED" ? "Fatura siz onaylarken değişti. Güncel planı kontrol edip yeniden onaylayın." : lifecycleErrorText(e, "Planı kontrol edip yeniden onaylayın."));
         return;
       }
       if (k.kind === "remote_missing") {
-        const ok = await confirm({ title: "e-Belge sağlayıcıda bulunamadı", message: REMOTE_MISSING_TEXT, confirmLabel: "Sağlayıcıda silinmiş, devam et", destructive: true });
+        const ok = await confirm({ title: "Fatura Paraşüt'te bulunamadı", message: REMOTE_MISSING_TEXT, confirmLabel: "Paraşüt'te silinmiş, devam et", destructive: true });
         if (ok) return send(true);
       }
       setSuggestReturn(k.kind === "suggest_return");
@@ -136,7 +136,7 @@ export default function CancelInvoiceScreen() {
                     title={formatMoney(p.amount, p.currency)}
                     subtitle={[p.where, p.date].filter(Boolean).join(" · ") || undefined}
                     meta={p.text || undefined}
-                    trailing={<StatusBadge label={p.actionLabel} kind={p.action === "release" ? "info" : p.action === "blocked" ? "warning" : "error"} size="sm" />}
+                    trailing={<StatusBadge label={p.actionLabel} kind={p.tone} size="sm" />}
                   />
                 ))}
               </Card>

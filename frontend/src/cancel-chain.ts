@@ -17,9 +17,29 @@ const STEP: Record<string, string> = {
   release_allocations: "Cari tahsilatından gelen eşleşme kaldırılır; tutar carinin alacağında kalır",
   cancel_invoice: "Fatura iptal edilir; cari ve stok geri alınır",
 };
-const ACTION: Record<string, string> = { void: "İptal edilecek", release: "Eşleşme kalkacak", blocked: "Paraşüt'te silinmeli" };
+const ACTION: Record<string, string> = { void: "İptal edilecek", release: "Eşleşme kalkacak", blocked: "İptal edilemez" };
+// Satır engeli (sözleşme 17:40 `block`): kullanıcının önce yapacağı iş.
+const BLOCK: Record<string, string> = {
+  HAS_MIRROR_PAYMENTS: "Paraşüt'te silinmeli",
+  COLLECTION_IS_CHEQUE: "Çek · önce çeki çözün",
+  COLLECTION_IS_OFFSET: "Mahsup · önce mahsubu geri alın",
+  COLLECTION_VOID_IN_PROGRESS: "İptali sürüyor",
+  OPERATION_PENDING: "İşlem sürüyor",
+  COLLECTION_AMOUNT_INCONSISTENT: "Tutar tutarsız",
+};
+const KIND_BLOCK: Record<string, string> = { parasut_mirror: "HAS_MIRROR_PAYMENTS", cheque: "COLLECTION_IS_CHEQUE", offset: "COLLECTION_IS_OFFSET" };
+type Tone = "error" | "info" | "warning" | "success";
+function payLabel(x: any): { label: string; tone: Tone } {
+  if (x?.state === "done") return { label: "İptal edildi", tone: "success" };
+  if (x?.action === "blocked" || x?.block) {
+    const code = String(x?.block || KIND_BLOCK[String(x?.kind)] || "");
+    return { label: BLOCK[code] || ACTION.blocked, tone: "warning" };
+  }
+  if (x?.state === "in_progress") return { label: "İptal ediliyor", tone: "info" };
+  return { label: ACTION[String(x?.action)] || "", tone: x?.action === "release" ? "info" : "error" };
+}
 
-export type PlanPayment = { id: string; actionLabel: string; action: string; text: string; amount: number; currency: string; where: string; date?: string };
+export type PlanPayment = { id: string; actionLabel: string; tone: Tone; action: string; text: string; amount: number; currency: string; where: string; date?: string };
 export type InvoicePlanView = {
   number: string;
   steps: string[];
@@ -34,7 +54,8 @@ export function invoicePlanView(p: any): InvoicePlanView {
   const payments: PlanPayment[] = (Array.isArray(p?.linked_payments) ? p.linked_payments : []).map((x: any) => ({
     id: String(x?.id || ""),
     action: String(x?.action || ""),
-    actionLabel: ACTION[String(x?.action)] || "",
+    actionLabel: payLabel(x).label,
+    tone: payLabel(x).tone,
     text: String(x?.action_text || ""),
     amount: num(x?.cash_amount ?? x?.amount),
     currency: String(x?.cash_currency || x?.currency || "TRY"),
@@ -54,24 +75,29 @@ export function invoicePlanView(p: any): InvoicePlanView {
 
 const cleanReason = (r: string) => String(r || "").split(/\s+/).filter(Boolean).join(" ");
 
-// Plandaki tahsilat kümesi sabitlenir: onay penceresi açıkken küme değişirse sunucu 409 PLAN_CHANGED döner (hiçbir şey yazılmaz).
+// T-0134 inceleme sonrası: onay gereken planda istek plan_hash taşır (sunucu plan değiştiyse reddeder). Eski sunucuda alan yoktur.
+const hashOf = (plan: any) => (plan?.plan_hash ? { plan_hash: String(plan.plan_hash) } : {});
+
+// Onaylanan plan plan_hash ile sabitlenir: pencere açıkken plan değişirse 409 PLAN_CHANGED (hiçbir şey yazılmaz). Yarım kalan zincir
+// aynı plan_hash ile yeniden gönderilince tamamlanır.
 export function chainBody(plan: any, reason: string, remoteMissingAck = false) {
-  const ids = (Array.isArray(plan?.linked_payments) ? plan.linked_payments : []).map((x: any) => String(x?.id));
-  return { reason: cleanReason(reason), confirm: true, payment_ids: ids, ...(remoteMissingAck ? { remote_missing_ack: true } : {}) };
+  return { reason: cleanReason(reason), confirm: true, ...hashOf(plan), ...(remoteMissingAck ? { remote_missing_ack: true } : {}) };
 }
 
 export type ChainErrorKind = { kind: "plan_changed"; plan: any } | { kind: "remote_missing" } | { kind: "suggest_return" } | { kind: "error" };
 export function chainErrorKind(err: any): ChainErrorKind {
   const code = String(err?.code || "");
   const data = err?.data || {};
-  if ((code === "PLAN_CHANGED" || code === "CONFIRM_REQUIRED") && data.plan) return { kind: "plan_changed", plan: data.plan };
+  // PLAN_CHANGED / PLAN_HASH_REQUIRED / CONFIRM_REQUIRED / plan engeli (409 blocked.code): gövdedeki güncel planla pencere yenilenir.
+  if (data.plan && typeof data.plan === "object") return { kind: "plan_changed", plan: data.plan };
   if (code === "EDOC_REMOTE_MISSING" && data.remote_missing_ack_allowed === true) return { kind: "remote_missing" };
   if (code === "EDOC_CANCEL_NOT_SUPPORTED" || code === "EDOC_CANCEL_WINDOW_CLOSED") return { kind: "suggest_return" };
   return { kind: "error" };
 }
 
+// Yalnız Paraşüt faturayı bulamadığında (remote_missing_ack_allowed) sorulur.
 export const REMOTE_MISSING_TEXT =
-  "Sağlayıcı bu faturanın e-belgesini bulamadı. Belge sağlayıcıda silinmiş ya da iptal edilmişse onaylayın; e-belge yalnız ObiHub'da iptal edildi olarak işaretlenir.";
+  "Paraşüt bu faturayı bulamadı. Fatura Paraşüt'te silinmişse onaylayın; e-belge yalnız ObiHub'da iptal edildi olarak işaretlenir.";
 
 export function chainDoneText(r: any): string {
   if (r?.already_cancelled) return "Bu fatura zaten iptal edilmişti.";
@@ -119,9 +145,9 @@ export function salePlanView(p: any): SalePlanView {
   };
 }
 
-export function saleCancelBody(reason: string, remoteMissingAck = false) {
+export function saleCancelBody(reason: string, remoteMissingAck = false, plan?: any) {
   const r = cleanReason(reason);
-  return { confirm: true, ...(r ? { reason: r } : {}), ...(remoteMissingAck ? { remote_missing_ack: true } : {}) };
+  return { confirm: true, ...hashOf(plan), ...(r ? { reason: r } : {}), ...(remoteMissingAck ? { remote_missing_ack: true } : {}) };
 }
 
 export function saleCancelDoneText(r: any): string {
