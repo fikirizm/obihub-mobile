@@ -4,6 +4,8 @@ import { Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-nati
 import Constants from "expo-constants";
 import { useAuth } from "../src/auth/AuthProvider";
 import { getNeoposSettings } from "../src/api-neopos";
+import { getCheckoutSettings, saveCheckoutSettings } from "../src/api-pos-checkout";
+import { AUTO_INVOICE_HINT, AUTO_INVOICE_TITLE } from "../src/pos-checkout";
 import { getAccountingSettings } from "../src/api";
 import { parasutCompanyState, type CompanyState } from "../src/parasut-company";
 import { useAppLock } from "../src/security/AppLock";
@@ -54,9 +56,33 @@ export default function SettingsScreen() {
       .then(() => setNeoposAvailable(true))
       .catch(() => setNeoposAvailable(false));
   }, [token, maySettings]);
+  // T-0130: "POS satışlarını otomatik faturalandır" (firma ayarı, web ile aynı). Uç yoksa satır görünmez.
+  const [autoInvoice, setAutoInvoice] = useState<boolean | null>(null);
+  const [autoBusy, setAutoBusy] = useState(false);
+  useEffect(() => {
+    if (!token || !maySettings) return;
+    getCheckoutSettings(token)
+      .then((s) => setAutoInvoice(s.autoInvoice))
+      .catch(() => setAutoInvoice(null));
+  }, [token, maySettings]);
   const { colors, mode, setMode } = useTheme();
   const { confirm, toast } = useFeedback();
   const appLock = useAppLock();
+
+  const toggleAutoInvoice = async (next: boolean) => {
+    if (!token || autoBusy) return;
+    setAutoBusy(true);
+    setAutoInvoice(next);
+    try {
+      setAutoInvoice((await saveCheckoutSettings(token, next)).autoInvoice);
+      toast(next ? "POS satışları otomatik faturalandırılacak." : "Otomatik faturalandırma kapatıldı.", "success");
+    } catch (e: any) {
+      setAutoInvoice(!next);
+      toast(e?.message || "Ayar kaydedilemedi.", "error");
+    } finally {
+      setAutoBusy(false);
+    }
+  };
 
   const onLogout = async () => {
     const ok = await confirm({
@@ -115,6 +141,29 @@ export default function SettingsScreen() {
               onPress={() => router.push("/neopos-settings" as any)}
             />
           </Card>
+        ) : null}
+
+        {maySettings && autoInvoice !== null ? (
+          <>
+            <SectionTitle title="Satış (POS)" />
+            <Card style={styles.block}>
+              <ListRow
+                testID="settings-auto-invoice"
+                title={AUTO_INVOICE_TITLE}
+                subtitle={AUTO_INVOICE_HINT}
+                trailing={
+                  <Switch
+                    testID="settings-auto-invoice-switch"
+                    accessibilityLabel={AUTO_INVOICE_TITLE}
+                    value={autoInvoice}
+                    disabled={autoBusy}
+                    onValueChange={toggleAutoInvoice}
+                    trackColor={{ true: colors.primary, false: colors.border }}
+                  />
+                }
+              />
+            </Card>
+          </>
         ) : null}
 
         <SectionTitle title="Görünüm" />

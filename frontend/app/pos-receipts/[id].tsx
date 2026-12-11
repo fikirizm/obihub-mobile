@@ -1,4 +1,5 @@
 // Faz A (M2a): Satış fişi detayı — GET /pos/receipts/{id} (404 "Satış fişi bulunamadı."). Web: pages/POSReceiptsPage.jsx.
+// T-0130: fatura durumu (otomatik fatura: bekliyor/kesildi/hata) + "Faturalandır ve e-postayla gönder" / "Yeniden dene" (POST /pos/checkout/sales/{id}/invoice).
 // M3a/M3b: fiş silme (DELETE, açık onay, pending → yeniden denenebilir) ve faturaya dönüştürme (POST …/invoice → taslak fatura).
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -7,6 +8,8 @@ import { useAuth } from "../../src/auth/AuthProvider";
 import { canSell } from "../../src/auth/permissions";
 import { deleteConfirmText, deleteResult, receiptActions, receiptErrorText } from "../../src/pos-invoice";
 import { request } from "../../src/api";
+import { invoiceCheckoutSale } from "../../src/api-pos-checkout";
+import { invoiceState } from "../../src/pos-checkout";
 import { readError, receiptDetail, receiptPath } from "../../src/pos-receipts";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../../src/theme/tokens";
@@ -32,7 +35,7 @@ export default function PosReceiptScreen() {
   const { toast, confirm, choose } = useFeedback();
   const [raw, setRaw] = useState<any>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"" | "convert" | "delete">("");
+  const [busy, setBusy] = useState<"" | "convert" | "delete" | "invoice">("");
   const [notice, setNotice] = useState("");
   const op = useRef(false);
 
@@ -48,6 +51,32 @@ export default function PosReceiptScreen() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Fatura kesilirken (arka plan) durum birkaç saniyede bir yenilenir.
+  const pendingInvoice = invoiceState(raw).state === "pending";
+  useEffect(() => {
+    if (!pendingInvoice) return;
+    const t = setTimeout(load, 4000);
+    return () => clearTimeout(t);
+  }, [pendingInvoice, raw, load]);
+
+  // Faturalandır + resmileştir + e-posta; biten adım tekrarlanmaz (sunucu idempotent). Sonuç fişte görünür.
+  const invoice = async () => {
+    if (!token || op.current) return;
+    op.current = true;
+    setBusy("invoice");
+    try {
+      const r = await invoiceCheckoutSale(token, id);
+      const st = invoiceState({ ...raw, auto_invoice: r?.auto_invoice });
+      toast(st.state === "failed" ? st.message : st.state === "done" ? st.message : "Fatura kesiliyor.", st.state === "failed" ? "error" : "success");
+      load();
+    } catch (e: any) {
+      toast(receiptErrorText(e, "convert"), "error");
+    } finally {
+      op.current = false;
+      setBusy("");
+    }
+  };
 
   // Faturaya dönüştür: taslak fatura açılır (tekrarında aynı fatura döner). Bağlıysa yalnız açılır.
   const convert = async () => {
@@ -110,6 +139,7 @@ export default function PosReceiptScreen() {
     );
   const d = receiptDetail(raw);
   const acts = receiptActions(raw);
+  const inv = invoiceState(raw);
   const value = (t: string, c = colors.textPrimary) => <Text style={[type.callout, tabular, { color: c }]}>{t}</Text>;
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="pos-receipt-detail">
@@ -165,6 +195,15 @@ export default function PosReceiptScreen() {
           <ListRow divider title="KDV (dahil)" trailing={value(formatTry(d.vat))} />
           <ListRow divider title="Toplam" trailing={<Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]} testID="pos-receipt-total">{formatTry(d.total)}</Text>} />
         </Card>
+        {inv.state !== "none" ? (
+          <View testID="pos-receipt-invoice-state" style={[styles.block, styles.notice, { backgroundColor: inv.tone === "error" ? colors.errorBg : inv.tone === "success" ? colors.successBg : colors.infoBg, gap: 4 }]} accessibilityRole={inv.tone === "error" ? "alert" : undefined}>
+            <View style={styles.badges}>
+              <StatusBadge label={inv.label} kind={inv.tone} size="sm" />
+              {inv.state === "pending" ? <ActivityIndicator size="small" color={colors.info} /> : null}
+            </View>
+            <Text style={[type.footnote, { color: inv.tone === "error" ? colors.error : colors.textPrimary }]}>{inv.message}</Text>
+          </View>
+        ) : null}
         {d.notes ? <Text style={[type.footnote, styles.block, { color: colors.textSecondary }]}>{d.notes}</Text> : null}
         {notice ? (
           <View style={[styles.block, styles.notice, { backgroundColor: colors.warningBg }]} testID="pos-receipt-notice" accessibilityRole="alert">
@@ -173,7 +212,8 @@ export default function PosReceiptScreen() {
         ) : null}
         {canSell(user) ? (
           <View style={[styles.block, { gap: spacing.xs, marginTop: spacing.md }]}>
-            {acts.convert ? <Button testID="pos-receipt-convert" label={acts.convert} busy={busy === "convert"} disabled={!!busy} onPress={convert} /> : null}
+            {inv.action ? <Button testID="pos-receipt-invoice" label={inv.action} busy={busy === "invoice"} disabled={!!busy} onPress={invoice} /> : null}
+            {acts.convert ? <Button testID="pos-receipt-convert" variant={inv.action ? "secondary" : undefined} label={acts.convert} busy={busy === "convert"} disabled={!!busy} onPress={convert} /> : null}
             {acts.removeNote ? <Text style={[type.caption, { color: colors.textTertiary }]}>{acts.removeNote}</Text> : null}
           </View>
         ) : null}

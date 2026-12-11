@@ -57,7 +57,7 @@ await t("uygulama açma: önce Play Store launch (kuruluysa uygulama), olmazsa P
 
 await t("ayar okuma: mode=manual sahte yanıtı korunur, eski yanıtta türetilir", async () => {
   let reply;
-  const api = load("src/api-neopos.ts", { "./api": { request: async () => reply }, "./api-pos": { posSaleFrom: (x) => x, posPayload: () => ({}) }, "./pos-neopos": m });
+  const api = load("src/api-neopos.ts", { "./api": { request: async () => reply }, "./api-pos": { posSaleFrom: (x) => x, posPayload: () => ({}) }, "./api-pos-checkout": { payCheckoutDraft: async () => reply }, "./pos-neopos": m });
   reply = { ready: false, configured: false, mode: "manual", collection_account_id: "a9", collection_account: { name: "PayTR" }, missing: ["keys"] };
   assert.equal((await api.getNeoposSettings("t")).mode, "manual");
   reply = { ready: true, configured: true };
@@ -106,13 +106,14 @@ await t("bileşen: manuel panel tutarı büyük gösterir; aç / Ödeme alındı
   assert.equal(b2.find((x) => x.props?.testID === "pos-neopos-manual-cancel").props.disabled, true);
 });
 
-await t("satış ekranı: manual modda düğme, onay paneli; kart hesabı istenmez; gövde manualSaleBody", () => {
+// T-0130: manuel mod da önce müşteri formu → taslak; "Ödeme alındı" taslaktan tek satış yazar (kart hesabını sunucu seçer).
+await t("satış ekranı: manual modda düğme, taslağa bağlı onay paneli; satış taslaktan", () => {
   const pos = read("app/pos.tsx");
   assert.match(pos, /testID="pos-neopos-manual-start"/);
   assert.match(pos, /neopos\.mode === "manual"/);
   assert.match(pos, /<NeoposManualPanel/);
-  assert.match(pos, /manualSaleBody\(/);
-  assert.match(pos, /usesCard && !cardAccountId && !manual/);
+  assert.match(pos, /completeCheckoutDraftManual\(token, manualDraft\.id\)/);
+  assert.match(pos, /total=\{manualDraft\.total\}/);
   assert.match(read("src/useNeopos.ts"), /neoposMode\(Platform\.OS, s\)/);
 });
 await t("NeoPOS kesin retleri (409 NEOPOS_MANUAL_UNAVAILABLE, 422) sepeti kilitlemez", () => {

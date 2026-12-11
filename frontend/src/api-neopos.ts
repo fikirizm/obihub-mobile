@@ -1,6 +1,7 @@
 // NeoPOS sunucu çağrıları (sözleşme: docs/paytr-neopos-plan.md). Uç yoksa (404) özellik hiç görünmez.
 import { request } from "./api";
 import { posSaleFrom, posPayload } from "./api-pos";
+import { payCheckoutDraft } from "./api-pos-checkout";
 import { NEOPOS_RETURN_URL, neoposAccounts, neoposMode, type NeoposMode, paymentState, paymentTestOk, type NeoposAccount } from "./pos-neopos";
 
 export type NeoposSettings = {
@@ -42,11 +43,16 @@ export async function saveNeoposSettings(token: string, body: Record<string, str
 
 function payment(d: any) {
   const state = paymentState(d);
-  return { id: String(d?.id || ""), state, message: String(d?.message || ""), url: String(d?.payment_url || ""), sale: state === "paid" ? posSaleFrom(d.sale) : null, testOk: paymentTestOk(d) };
+  return { id: String(d?.id || ""), draftId: String(d?.draft_id || ""), state, message: String(d?.message || ""), url: String(d?.payment_url || ""), sale: state === "paid" ? posSaleFrom(d.sale) : null, testOk: paymentTestOk(d) };
 }
 
 export async function startNeoposPayment(token: string, sale: ReturnType<typeof posPayload>, idempotencyKey: string) {
   return payment(await request<any>("/pos/neopos/payments", { method: "POST", body: JSON.stringify({ sale, return_url: NEOPOS_RETURN_URL }), headers: { "Idempotency-Key": idempotencyKey } }, token));
+}
+
+// T-0130: taslağa bağlı ödeme (müşteri bilgisi taslakta). Ödeme hata/iptalde taslak kalır; aynı taslakla yeniden başlatılır.
+export async function startDraftNeoposPayment(token: string, draftId: string, idempotencyKey: string) {
+  return payment(await payCheckoutDraft(token, draftId, idempotencyKey));
 }
 
 // data: ödeme uygulamasının dönüşte verdiği şifreli yanıt; sunucu çözer.

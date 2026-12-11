@@ -2,13 +2,13 @@
 // Bekleyen ödemenin yalnız numarası ve tutarı saklanır; uygulama kapansa da sonuç yeniden sorulur.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, Platform } from "react-native";
-import { cancelNeoposPayment, checkNeoposPayment, getNeoposSettings, startNeoposPayment } from "./api-neopos";
+import { cancelNeoposPayment, checkNeoposPayment, getNeoposSettings, startDraftNeoposPayment, startNeoposPayment } from "./api-neopos";
 import type { posPayload, PosSale } from "./api-pos";
 import { onNeoposReturn, takeNeoposReturn } from "./neopos-return";
 import { NEOPOS_APPS_TEXT, NEOPOS_PENDING_KEY, NEOPOS_TEST_OK, neoposMode, parsePending, type NeoposMode, safePaymentUrl, type NeoposPending } from "./pos-neopos";
 import { deleteItemAsync, getItemAsync, setItemAsync } from "./storage";
 
-export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void; closed: (message: string, ok?: boolean) => void }) {
+export function useNeopos(token: string | null, on: { paid: (s: PosSale, draftId?: string) => void; closed: (message: string, ok?: boolean, draftId?: string) => void }) {
   const [mode, setMode] = useState<NeoposMode>("off");
   const visible = mode === "bridge";
   const [test, setTest] = useState(false);
@@ -31,10 +31,11 @@ export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void
   const apply = useCallback(
     (p: Awaited<ReturnType<typeof checkNeoposPayment>>) => {
       if (p.state === "pending") return;
+      const draftId = p.draftId || current.current?.draftId || undefined;
       clear();
-      if (p.state === "paid" && p.sale) handlers.current.paid(p.sale);
-      else if (p.testOk) handlers.current.closed(p.message || NEOPOS_TEST_OK, true);
-      else handlers.current.closed(p.message || (p.state === "cancelled" ? "Ödeme iptal edildi; satış kaydedilmedi." : "Ödeme alınamadı; satış kaydedilmedi."));
+      if (p.state === "paid" && p.sale) handlers.current.paid(p.sale, draftId);
+      else if (p.testOk) handlers.current.closed(p.message || NEOPOS_TEST_OK, true, draftId);
+      else handlers.current.closed(p.message || (p.state === "cancelled" ? "Ödeme iptal edildi; satış kaydedilmedi." : "Ödeme alınamadı; satış kaydedilmedi."), false, draftId);
     },
     [clear]
   );
@@ -88,13 +89,11 @@ export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void
   }, [check]);
 
   // Hata fırlatır: çağıran, sunucu mesajını gösterir. Aynı anahtarla yeniden denemek ikinci ödeme açmaz.
-  const start = useCallback(
-    async (sale: ReturnType<typeof posPayload>, key: string, total: number) => {
-      if (!token) return;
-      const p = await startNeoposPayment(token, sale, key);
+  const begin = useCallback(
+    async (p: Awaited<ReturnType<typeof startNeoposPayment>>, total: number, draftId?: string) => {
       if (p.state !== "pending") return apply(p);
       if (!p.id || !safePaymentUrl(p.url)) throw new Error("Ödeme başlatılamadı.");
-      const next = { id: p.id, total };
+      const next: NeoposPending = { id: p.id, total, ...(draftId ? { draftId } : {}) };
       await setItemAsync(NEOPOS_PENDING_KEY, JSON.stringify(next));
       current.current = next;
       setPending(next);
@@ -102,7 +101,35 @@ export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void
         throw new Error(`Ödeme uygulaması açılamadı. ${NEOPOS_APPS_TEXT}`);
       });
     },
-    [token, apply]
+    [apply]
+  );
+
+  const start = useCallback(
+    async (sale: ReturnType<typeof posPayload>, key: string, total: number) => {
+      if (!token) return;
+      await begin(await startNeoposPayment(token, sale, key), total);
+    },
+    [token, begin]
+  );
+
+  // T-0130: taslaktan ödeme (müşteri bilgisi taslakta; yeniden ödemede yeniden girilmez).
+  const startDraft = useCallback(
+    async (draftId: string, key: string, total: number) => {
+      if (!token) return;
+      await begin(await startDraftNeoposPayment(token, draftId, key), total, draftId);
+    },
+    [token, begin]
+  );
+
+  // T-0130: sunucu "taslağın ödemesi sürüyor" (409, payment_id) dediyse o ödeme izlenir; ikinci ödeme açılmaz.
+  const resume = useCallback(
+    async (next: NeoposPending) => {
+      await setItemAsync(NEOPOS_PENDING_KEY, JSON.stringify(next));
+      current.current = next;
+      setPending(next);
+      check();
+    },
+    [check]
   );
 
   const cancel = useCallback(async () => {
@@ -116,5 +143,5 @@ export function useNeopos(token: string | null, on: { paid: (s: PosSale) => void
     }
   }, [token, apply]);
 
-  return { mode, visible, test: visible && test, pending, checking, start, check, cancel };
+  return { mode, visible, test: visible && test, pending, checking, start, startDraft, resume, check, cancel };
 }

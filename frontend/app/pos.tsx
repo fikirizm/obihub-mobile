@@ -1,7 +1,8 @@
 // D1 — Hızlı satış (POS). Web: pages/POSPage.js. Tam ekran, alttan açılır (sekme değil; PM kararı 12 Kas 2026).
 // Akış: barkod okut / ara → sepet (adet, genel indirim) → Tahsil et (Nakit / Kart) → POST /pos/sales (işlem anahtarlı) → özet.
 // Belirsiz sonuçta (ağ hatası / 5xx) sepet kilitlenir ve AYNI anahtarla AYNI sepet yeniden gönderilir; stok yalnız bir kez düşer.
-// Kart + Android + NeoPOS bağlı firma: "Temassız kartla al" (PayTR); satışı ödeme doğrulanınca sunucu yazar (../src/useNeopos).
+// Kart + Android + NeoPOS bağlı firma: "Temassız tahsil et" → müşteri formu → taslak → PayTR (T-0130); satışı ödeme doğrulanınca
+// sunucu taslaktan yazar (../src/useNeopos, ../src/pos-checkout).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
@@ -23,7 +24,11 @@ import type { Party } from "../src/types";
 import { markCatalogDirty } from "../src/catalogCache";
 import { useDebounce } from "../src/hooks/useDebounce";
 import { haptic } from "../src/haptics";
-import { manualSaleBody, NEOPOS_APPS_TEXT, NEOPOS_NOTE, openNeoposApp } from "../src/pos-neopos";
+import { NEOPOS_APPS_TEXT, NEOPOS_NOTE, openNeoposApp } from "../src/pos-neopos";
+import { completeCheckoutDraftManual, createCheckoutDraft, deleteCheckoutDraft, listCheckoutDrafts } from "../src/api-pos-checkout";
+import { type CheckoutDraft, customerBody, type CustomerForm, DRAFT_KEPT_TEXT, emptyForm, type FieldKey, serverFieldErrors } from "../src/pos-checkout";
+import { CheckoutCustomerSheet } from "../src/components/CheckoutCustomerSheet";
+import { CheckoutDrafts } from "../src/components/CheckoutDrafts";
 import { NeoposManualPanel } from "../src/components/NeoposManualPanel";
 import { useNeopos } from "../src/useNeopos";
 import { useTheme } from "../src/theme/ThemeProvider";
@@ -251,17 +256,36 @@ export default function PosScreen() {
     };
   }, [token]);
   const [testOk, setTestOk] = useState("");
-  // T-0123: anahtarsız NeoPOS — tutar PayTR Mağaza'da çekilir; panel açıkken sepet kilitli, onayla satış yazılır.
-  const [manualOpen, setManualOpen] = useState(false);
+  // T-0123: anahtarsız NeoPOS — tutar PayTR Mağaza'da çekilir; onayla satış yazılır.
+  // T-0130: temassız tahsilat önce müşteri formu → taslak (sepet + müşteri); ödeme taslaktan. Hata/iptalde taslak "Ödeme bekleyen
+  // satışlar"da kalır, tek dokunuşla yeniden ödenir. Manuel modda panel taslağa bağlıdır ("Ödeme alındı" → taslaktan tek satış).
+  const [manualDraft, setManualDraft] = useState<CheckoutDraft | null>(null);
+  const manualOpen = !!manualDraft;
+  const [drafts, setDrafts] = useState<CheckoutDraft[]>([]);
+  const [draftBusy, setDraftBusy] = useState("");
+  const [sheet, setSheet] = useState<{ initial: CustomerForm; errors?: Partial<Record<FieldKey, string>> } | null>(null);
+  const [sheetBusy, setSheetBusy] = useState(false);
+  const draftKey = useRef(newIdempotencyKey("checkout"));
+  const payKeys = useRef<Record<string, string>>({});
+  const reloadDrafts = useRef<() => void>(() => {});
+  const openReceipt = (id: string) => id && router.push({ pathname: "/pos-receipts/[id]", params: { id } } as any);
   const neopos = useNeopos(token, {
-    paid: (s) => {
+    paid: (s, draftId) => {
       setSale(s);
       setStage("done");
       setError("");
       markCatalogDirty();
       haptic.success();
+      if (draftId) {
+        reloadDrafts.current();
+        openReceipt(s.id);
+      }
     },
-    closed: (message, ok) => {
+    closed: (message, ok, draftId) => {
+      if (draftId) {
+        reloadDrafts.current();
+        message = ok ? message : `${message} ${DRAFT_KEPT_TEXT}`;
+      }
       keyRef.current = newIdempotencyKey("pos");
       if (ok) {
         // Test ödemesi onaylandı: satış yazılmadı, sepet korunur; başarı tonunda bildirilir.
@@ -366,15 +390,130 @@ export default function PosScreen() {
   );
 
   const openNeopos = () => openNeoposApp((u) => Linking.openURL(u)).catch((e: any) => setError(e?.message || "PayTR Mağaza açılamadı."));
-  const startManual = () => {
-    if (!cart.length) return;
-    setError("");
-    setTestOk("");
-    setManualOpen(true);
-    openNeopos();
+  const loadDrafts = useCallback(() => {
+    if (!token || neopos.mode === "off") return setDrafts([]);
+    listCheckoutDrafts(token).then(setDrafts).catch(() => {});
+  }, [token, neopos.mode]);
+  reloadDrafts.current = loadDrafts;
+  useEffect(() => {
+    loadDrafts();
+  }, [loadDrafts]);
+
+  // Ödemesi alınmış taslak (409 NEOPOS_DRAFT_COMPLETED): satış kayıtlı; liste yenilenir, fiş açılır.
+  const draftCompleted = (e: any) => {
+    loadDrafts();
+    toast(e?.message || "Bu taslağın ödemesi alındı; satış kaydedildi.", "success");
+    openReceipt(String(e?.data?.sale_id || ""));
   };
 
-  const charge = async (viaNeopos = false, manual = false) => {
+  const openCheckout = async () => {
+    if (!cart.length || locked) return;
+    if (discount === null) return setError("İndirim tutarı geçersiz: en çok 2 ondalık, ör. 12,50.");
+    const free = zeroPriceNames(cart);
+    if (free.length && !(await confirm({ title: "Fiyatsız ürün var", message: zeroPriceConfirmText(free), confirmLabel: "Yine de sat" }))) return;
+    setError("");
+    setTestOk("");
+    setSheet({ initial: emptyForm() });
+  };
+
+  const payDraft = async (d: CheckoutDraft) => {
+    if (!token || draftBusy) return;
+    setError("");
+    setTestOk("");
+    if (neopos.mode === "manual") {
+      setManualDraft(d);
+      openNeopos();
+      return;
+    }
+    const key = payKeys.current[d.id] || (payKeys.current[d.id] = newIdempotencyKey("neopos"));
+    setDraftBusy(d.id);
+    try {
+      await neopos.startDraft(d.id, key, d.total);
+      delete payKeys.current[d.id];
+    } catch (e: any) {
+      payKeys.current[d.id] = nextPosKey(key, e, () => newIdempotencyKey("neopos"));
+      const code = String(e?.code || "");
+      if (code === "NEOPOS_DRAFT_PAYMENT_PENDING" && e?.data?.payment_id) {
+        neopos.resume({ id: String(e.data.payment_id), total: d.total, draftId: d.id });
+      } else if (code === "NEOPOS_DRAFT_COMPLETED") {
+        draftCompleted(e);
+      } else {
+        setError(`${e?.message || "Ödeme başlatılamadı."} ${DRAFT_KEPT_TEXT}`);
+        loadDrafts();
+      }
+    } finally {
+      setDraftBusy("");
+    }
+  };
+
+  // Form onayı: taslak kaydedilir (stok/kasa yazmaz), sepet taslağa geçer, ödeme başlar.
+  const submitCheckout = async (form: CustomerForm) => {
+    if (!token || sheetBusy) return;
+    setSheetBusy(true);
+    try {
+      const d = await createCheckoutDraft(token, posPayload(cart, discount || 0, "kart", totals.total), customerBody(form), draftKey.current);
+      draftKey.current = newIdempotencyKey("checkout");
+      setSheet(null);
+      setCart([]);
+      setDiscountText("");
+      setPaidText("");
+      setSplitCashText("");
+      setStage("cart");
+      setDrafts((prev) => [d, ...prev.filter((x) => x.id !== d.id)]);
+      await payDraft(d);
+    } catch (e: any) {
+      draftKey.current = nextPosKey(draftKey.current, e, () => newIdempotencyKey("checkout"));
+      const fields = serverFieldErrors(e);
+      if (Object.keys(fields).length) setSheet((s) => (s ? { ...s, errors: fields } : s));
+      else toast(e?.message || "Satış taslağı kaydedilemedi.", "error");
+    } finally {
+      setSheetBusy(false);
+    }
+  };
+
+  const receiveManual = async () => {
+    if (!token || !manualDraft || sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    try {
+      const s = await completeCheckoutDraftManual(token, manualDraft.id);
+      setManualDraft(null);
+      setSale(s);
+      setStage("done");
+      setError("");
+      markCatalogDirty();
+      haptic.success();
+      loadDrafts();
+      openReceipt(s.id);
+    } catch (e: any) {
+      if (String(e?.code || "") === "NEOPOS_DRAFT_COMPLETED") {
+        setManualDraft(null);
+        draftCompleted(e);
+      } else setError(e?.message || "Satış kaydedilemedi. Yeniden deneyin; satış ikinci kez kaydedilmez.");
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  };
+
+  const removeDraft = async (d: CheckoutDraft) => {
+    if (!token || draftBusy) return;
+    const ok = await confirm({ title: "Taslak silinsin mi?", message: `${d.customerName} · ${formatTry(d.total)} ödeme bekleyen satış silinir. Stok ve kasa etkilenmez.`, confirmLabel: "Taslağı sil", destructive: true });
+    if (!ok) return;
+    setDraftBusy(d.id);
+    try {
+      await deleteCheckoutDraft(token, d.id);
+      setDrafts((prev) => prev.filter((x) => x.id !== d.id));
+    } catch (e: any) {
+      if (String(e?.code || "") === "NEOPOS_DRAFT_COMPLETED") draftCompleted(e);
+      else toast(e?.message || "Taslak silinemedi.", "error");
+      loadDrafts();
+    } finally {
+      setDraftBusy("");
+    }
+  };
+
+  const charge = async () => {
     if (!token || sending.current || !cart.length) return;
     if (discount === null) return setError("İndirim tutarı geçersiz: en çok 2 ondalık, ör. 12,50.");
     if (paidText.trim() && paid === null) return setError("Alınan tutar geçersiz: en çok 2 ondalık, ör. 1.234,56.");
@@ -384,7 +523,7 @@ export default function PosScreen() {
       if (toCents(splitCash) > totalCents) return setError("Nakit tutarı fiş toplamını aşamaz.");
       if (toCents(splitCash) <= 0 || toCents(splitCash) >= totalCents) return setError("Karma ödemede nakit ve kart tutarlarının ikisi de sıfırdan büyük olmalı.");
     }
-    if (usesCard && !cardAccountId && !manual) return setError(cardAccounts.length ? "Kart ödemesinin yazılacağı hesabı seçin." : NONE_TEXT);
+    if (usesCard && !cardAccountId) return setError(cardAccounts.length ? "Kart ödemesinin yazılacağı hesabı seçin." : NONE_TEXT);
     if (payment === "acik_hesap" && !customer) return setError("Açık hesap için satışın yazılacağı cariyi seçin.");
     // T-0070: fiyatı girilmemiş (₺0) ürün varsa satış onayla yapılır.
     const free = zeroPriceNames(cart);
@@ -399,27 +538,16 @@ export default function PosScreen() {
         cardAccountId: usesCard ? cardAccountId : undefined,
         customer: payment === "acik_hesap" ? customer : null,
       });
-      if (viaNeopos) {
-        await neopos.start(body, keyRef.current, totals.total);
-        return;
-      }
-      const s = await createPosSale(token, manual ? manualSaleBody(body) : body, keyRef.current);
-      setManualOpen(false);
+      const s = await createPosSale(token, body, keyRef.current);
       setSale(s);
       setStage("done");
       setUncertain(false);
       markCatalogDirty();
       haptic.success();
       // İlk kart satışı: işaretliyse seçilen hesap satış ekranının varsayılanı olur (Ayarlar yetkisi yoksa yalnız bilgi verilir).
-      const remember = usesCard && !manual ? rememberBody(cardConfigured, rememberCard, cardAccountId) : null;
+      const remember = usesCard ? rememberBody(cardConfigured, rememberCard, cardAccountId) : null;
       if (remember) rememberPosCardAccount(token, remember).then(loadCardAccounts).catch(() => toast(REMEMBER_FAILED, "info"));
     } catch (e: any) {
-      // NeoPOS başlatma: satış yazılmadı. Belirsizde (ağ, 5xx) aynı anahtar, kesin retten sonra yeni anahtar.
-      if (viaNeopos) {
-        keyRef.current = nextPosKey(keyRef.current, e, () => newIdempotencyKey("pos"));
-        setError(e?.message || "Ödeme başlatılamadı.");
-        return;
-      }
       const code = String(e?.code || "");
       if (reloadsSettings(code)) loadCardAccounts();
       // Kural ../src/pos-money (birim testli): belirsizde aynı anahtar + aynı sepet, kesin retten sonra yeni anahtar.
@@ -570,6 +698,37 @@ export default function PosScreen() {
               <Button size="sm" testID="pos-neopos-check" label="Durumu kontrol et" busy={neopos.checking} onPress={neopos.check} />
               <Button size="sm" variant="ghost" testID="pos-neopos-cancel" label="Ödemeden vazgeç" disabled={neopos.checking} onPress={() => neopos.cancel().catch((e: any) => setError(e?.message || "İptal edilemedi."))} />
             </View>
+          ) : null}
+          {manualDraft ? (
+            <View style={styles.block}>
+              <NeoposManualPanel
+                total={manualDraft.total}
+                busy={busy}
+                onOpen={openNeopos}
+                onReceived={receiveManual}
+                onCancel={() => {
+                  setManualDraft(null);
+                  setError("");
+                  toast(DRAFT_KEPT_TEXT, "info");
+                }}
+              />
+            </View>
+          ) : null}
+          {error && !(cart.length && stage === "pay") ? (
+            <View style={[styles.notice, { backgroundColor: colors.errorBg }]} testID="pos-top-error" accessibilityRole="alert">
+              <AlertIcon size={16} color={colors.error} />
+              <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>{error}</Text>
+            </View>
+          ) : null}
+          {stage === "cart" ? (
+            <CheckoutDrafts
+              drafts={drafts}
+              busyId={draftBusy}
+              disabled={!!neopos.pending || manualOpen || busy}
+              payLabel={neopos.mode === "manual" ? "NeoPOS'ta öde" : "Temassız öde"}
+              onPay={payDraft}
+              onDelete={removeDraft}
+            />
           ) : null}
           {stage === "cart" ? (
             <>
@@ -781,29 +940,17 @@ export default function PosScreen() {
               ) : null}
               {neopos.visible && stage === "pay" && payment === "kart" && !neopos.pending && !uncertain ? (
                 <>
-                  <Button testID="pos-neopos-start" label={`${neopos.test ? "TEST · " : ""}Temassız kartla ${formatTry(totals.total)} al`} busy={busy} onPress={() => charge(true)} />
+                  <Button testID="pos-neopos-start" label={`${neopos.test ? "TEST · " : ""}Temassız tahsil et · ${formatTry(totals.total)}`} busy={busy} onPress={openCheckout} />
+                  <Text style={[type.caption, { color: colors.textTertiary }]}>Önce müşteri bilgisi alınır; fatura bu bilgilerle kesilir.</Text>
                   <Text style={[type.caption, { color: colors.textTertiary }]}>{`PayTR NeoPOS açılır. ${NEOPOS_APPS_TEXT} ${NEOPOS_NOTE}`}</Text>
                   <Text style={[type.caption, { color: colors.textTertiary }]}>Para PayTR bakiyenize geçer; hesap olarak PayTR hesabınızı seçin. Başka bir POS cihazıyla aldıysanız aşağıdaki düğmeyle kaydedin.</Text>
                 </>
               ) : null}
               {neopos.mode === "manual" && stage === "pay" && payment === "kart" && !manualOpen && !uncertain ? (
                 <>
-                  <Button testID="pos-neopos-manual-start" label={`NeoPOS'ta öde · ${formatTry(totals.total)}`} disabled={busy} onPress={startManual} />
+                  <Button testID="pos-neopos-manual-start" label={`Temassız tahsil et · ${formatTry(totals.total)}`} disabled={busy} onPress={openCheckout} />
                   <Text style={[type.caption, { color: colors.textTertiary }]}>{`PayTR Mağaza açılır; tutarı NeoPOS'ta girip kartı okutun. ${NEOPOS_NOTE}`}</Text>
                 </>
-              ) : null}
-              {manualOpen && stage === "pay" ? (
-                <NeoposManualPanel
-                  total={totals.total}
-                  busy={busy}
-                  cancelDisabled={uncertain}
-                  onOpen={openNeopos}
-                  onReceived={() => charge(false, true)}
-                  onCancel={() => {
-                    setManualOpen(false);
-                    setError("");
-                  }}
-                />
               ) : null}
               {uncertain ? (
                 <View style={[styles.notice, { backgroundColor: colors.warningBg, marginHorizontal: 0 }]} testID="pos-uncertain">
@@ -856,6 +1003,17 @@ export default function PosScreen() {
           </View>
         ) : null}
       </KeyboardAvoidingView>
+      {sheet ? (
+        <CheckoutCustomerSheet
+          initial={sheet.initial}
+          total={totals.total}
+          busy={sheetBusy}
+          serverErrors={sheet.errors}
+          submitLabel={`Temassız tahsil et · ${formatTry(totals.total)}`}
+          onSubmit={submitCheckout}
+          onClose={() => !sheetBusy && setSheet(null)}
+        />
+      ) : null}
       {!cart.length ? (
         <View style={[styles.closeWrap, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
           <Button variant="secondary" label="Kapat" onPress={close} />

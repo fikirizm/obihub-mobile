@@ -12,7 +12,8 @@ export type NeoposStatus = { ready: boolean; mode?: string };
 // T-0122/T-0123: bridge = anahtarla tutar NeoPOS'a aktarılır (mevcut akış); manual = anahtar yok, tutar PayTR Mağaza
 // uygulamasında girilir, kasiyer dönüşte "Ödeme alındı" der; off = kapalı. Eski sunucu (mode yok): ready → bridge.
 export type NeoposMode = "bridge" | "manual" | "off";
-export type NeoposPending = { id: string; total: number };
+// draftId: T-0130 taslağa bağlı ödeme (hata/iptalde taslak "Ödeme bekleyen satışlar"da kalır).
+export type NeoposPending = { id: string; total: number; draftId?: string };
 export type NeoposState = "pending" | "paid" | "failed" | "cancelled";
 
 export function neoposVisible(os: string, status: NeoposStatus | null | undefined): boolean {
@@ -66,7 +67,7 @@ export const paymentTestOk = (d: any): boolean => d?.test_ok === true && d?.stat
 export function parsePending(raw: string | null | undefined): NeoposPending | null {
   try {
     const d = JSON.parse(String(raw || ""));
-    return d?.id ? { id: String(d.id), total: Number(d.total) || 0 } : null;
+    return d?.id ? { id: String(d.id), total: Number(d.total) || 0, ...(d.draftId ? { draftId: String(d.draftId) } : {}) } : null;
   } catch {
     return null;
   }

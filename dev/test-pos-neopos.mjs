@@ -59,8 +59,8 @@ t("dönüş bağlantısı app.json ile aynı; anahtarlar cihazda saklanmaz", () 
 });
 t("ayar satırı yalnız Android'de; kesin retten sonra işlem anahtarı yenilenir", () => {
   assert.match(read("app/settings.tsx"), /neoposAvailable && Platform\.OS === "android"/);
-  const catchBlock = read("app/pos.tsx").split("if (viaNeopos) {")[2].split("return;")[0];
-  assert.match(catchBlock, /nextPosKey\(keyRef\.current, e,/);
+  // T-0130: temassız ödeme taslaktan; belirsizde aynı anahtar, kesin retten sonra yeni anahtar.
+  assert.match(read("app/pos.tsx"), /payKeys\.current\[d\.id\] = nextPosKey\(key, e,/);
 });
 t("tahsilat hesabı: PayTR hesabı önde, uygun hesap yoksa boş", () => {
   const list = m.neoposAccounts({ card_candidates: [{ id: "a", name: "Akbank POS", provider: "" }, { id: "b", name: "PayTR bakiye", provider: "paytr" }, { id: "", name: "x" }] });
@@ -101,6 +101,6 @@ t("test modu etiketi satış ekranında ve düğmede; başarı iletisi hata gibi
   assert.match(pos, /testID="pos-neopos-test-badge"/);
   assert.match(pos, /neopos\.test \? "TEST · " : ""/);
   assert.match(pos, /testID="pos-neopos-test-ok"/);
-  assert.match(read("src/useNeopos.ts"), /handlers\.current\.closed\([^)]*true\)/);
+  assert.match(read("src/useNeopos.ts"), /handlers\.current\.closed\([^)]*true, draftId\)/);
 });
 console.log(`${n} test geçti`);
