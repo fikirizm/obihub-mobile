@@ -307,7 +307,7 @@ export default function PosScreen() {
     (p: PosProduct) => {
       if (locked) return;
       haptic.success();
-      if (isZeroPrice(p)) toast(`${p.name}: ${ZERO_PRICE_LABEL} (₺0).`, "error");
+      if (isZeroPrice(p)) toast(`${p.displayName}: ${ZERO_PRICE_LABEL} (₺0).`, "error");
       setCart((prev) => {
         const i = prev.findIndex((l) => l.product.id === p.id);
         if (i >= 0) return prev.map((l, j) => (j === i ? { ...l, quantity: l.quantity + 1 } : l));
@@ -325,7 +325,7 @@ export default function PosScreen() {
         const r = await findByBarcode(token, code);
         if (r.exact) {
           addProduct(r.exact);
-          toast(`${r.exact.name} eklendi.`, "success");
+          toast(`${r.exact.displayName} eklendi.`, "success");
         } else if (r.candidates.length) {
           setSearch(code);
           toast("Birden fazla ürün uyuyor; listeden seçin.");
@@ -378,7 +378,7 @@ export default function PosScreen() {
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>
-                            {p.name}
+                            {p.displayName}
                           </Text>
                           <Text style={[type.caption, tabular, { color: soldOut(p) ? colors.error : p.reserved > 0 ? colors.amber : colors.textTertiary }]} numberOfLines={2}>
                             {[p.barcode || p.sku, stockText(p)].filter(Boolean).join(" · ")}
@@ -768,7 +768,7 @@ export default function PosScreen() {
                 <View key={l.product.id} testID={`pos-line-${l.product.id}`} style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, reservedIds.includes(l.product.id) && { backgroundColor: colors.warningBg }]}>
                   <View style={styles.lineTop}>
                     <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>
-                      {l.product.name}
+                      {l.product.displayName}
                     </Text>
                     <Text style={[type.callout, tabular, styles.lineTotal, { color: colors.textPrimary }]}>{formatTry(l.product.price * l.quantity)}</Text>
                   </View>

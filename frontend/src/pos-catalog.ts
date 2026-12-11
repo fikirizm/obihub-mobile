@@ -6,6 +6,8 @@
 export type PosProduct = {
   id: string;
   name: string;
+  // T-0139: seçicide/sepette görünen ad ("Basic Tişört — Kırmızı / M"); sunucu display_name, yoksa kart adı. Satış kalemi `name`.
+  displayName: string;
   sku: string;
   barcode: string;
   ean: string;
@@ -45,6 +47,7 @@ export function posProductFromItem(it: any): PosProduct {
   return {
     id: String(it?.id || ""),
     name: String(it?.name || "Ürün"),
+    displayName: String(it?.display_name || it?.name || "Ürün"),
     sku: String(it?.sku || ""),
     barcode: String(it?.barcode || ""),
     ean: String(it?.ean || ""),

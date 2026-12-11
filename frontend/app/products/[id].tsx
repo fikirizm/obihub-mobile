@@ -36,6 +36,8 @@ import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { CatalogProduct, ChannelRef } from "../../src/types";
+import { VariantSection } from "../../src/components/VariantSection";
+import { consumeVariantChanged } from "../../src/api-varyant";
 
 // Koyu gradyan üzerinde okunabilen uyarı kırmızısı (koyu tema paletinden).
 const HERO_BAD = palette.dark.error;
@@ -301,6 +303,7 @@ export default function ProductDetailScreen() {
   // Bilgi düzenleme ekranından dönüldüğünde yeni ad ve kodlar önbellekten alınır.
   useFocusEffect(
     useCallback(() => {
+      if (consumeVariantChanged()) setPushKey((k) => k + 1);
       if (backFromMatch.current) {
         backFromMatch.current = false;
         setPushKey((k) => k + 1);
@@ -760,6 +763,19 @@ export default function ProductDetailScreen() {
             </PressableScale>
           ) : null}
         </DetailHero>
+
+        {/* T-0139: ana ürün bağı ve varyant seçimi (bağsız kartta "Varyant olarak bağla"). */}
+        {links && token ? (
+          <VariantSection
+            token={token}
+            productId={product.id}
+            productName={product.name}
+            groupId={links.groupId}
+            attributes={links.variantAttributes}
+            manage={canEditInfo}
+            onChanged={() => setPushKey((k) => k + 1)}
+          />
+        ) : null}
 
         {/* Faz A M4: normal / indirimli fiyat (mağazada normal fiyat üstü çizili görünür). */}
         {links ? (

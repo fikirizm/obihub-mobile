@@ -33,3 +33,9 @@ export function consumeCatalogDirty() {
   dirty = false;
   return d;
 }
+
+// T-0139: gruplu liste / ana ürün ekranından açılan varyant kartı önbellekte yoksa temel alanlarla eklenir
+// (kanal satırları ürün ayrıntısında yeniden okunur). Önbellekteki tam satırın üstüne yazılmaz.
+export function rememberIfMissing(p: CatalogProduct) {
+  if (!items.has(p.id)) items.set(p.id, p);
+}

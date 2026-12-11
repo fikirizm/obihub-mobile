@@ -35,6 +35,7 @@ import { StackHeader } from "../../src/ui/Header";
 import { SearchField } from "../../src/ui/SearchField";
 import { lowStockIds } from "../../src/low-stock";
 import type { CatalogProduct, ChannelRef } from "../../src/types";
+import { GroupedActions, GroupedCatalog } from "../../src/components/GroupedCatalog";
 
 const PER_PAGE = 30;
 // Düşük stok / stok bitti görünümü: ürünler 100'erli sayfalarla taranır, sunucunun kümesiyle süzülür (src/low-stock.ts).
@@ -106,8 +107,12 @@ export default function ProductsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [channels, setChannels] = useState<ChannelRef[]>([]);
   // Panel uyarısından gelindiğinde ilgili süzgeç açık gelir. "out" = web "Stok bitti" (sunucuda stock_state=zero).
-  const [filter, setFilter] = useState<"all" | "low" | "out">(params.filter === "low" || params.filter === "out" ? params.filter : "all");
-  const filtered = filter !== "all";
+  // T-0139: "grouped" = ana ürün altında varyantlar (GET /product-groups/catalog; GroupedCatalog kendi listesini okur).
+  const [filter, setFilter] = useState<"all" | "low" | "out" | "grouped">(
+    params.filter === "low" || params.filter === "out" || params.filter === "grouped" ? params.filter : "all",
+  );
+  const grouped = filter === "grouped";
+  const filtered = filter === "low" || filter === "out";
   const readFilterIds = () => (filter === "out" ? lowStockIds((path) => request<unknown>(path, { method: "GET" }, token || undefined), "zero") : readLowIds());
   const readFilterIdsRef = useRef(readFilterIds);
   readFilterIdsRef.current = readFilterIds;
@@ -134,6 +139,11 @@ export default function ProductsScreen() {
     async (nextPage: number, mode: "reset" | "more" | "refresh") => {
       if (!token) return;
       const id = ++requestId.current;
+      if (grouped) {
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
       if (mode === "reset") setLoading(true);
       if (mode === "more") setLoadingMore(true);
       try {
@@ -213,7 +223,7 @@ export default function ProductsScreen() {
     },
     // "filter" ref üzerinden okunur ama bağımlılıkta kalmalı: düşük ↔ bitti geçişinde liste yeniden okunur.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [token, debounced, filter, filtered, readLowIds],
+    [token, debounced, filter, filtered, grouped, readLowIds],
   );
 
   useEffect(() => {
@@ -272,9 +282,11 @@ export default function ProductsScreen() {
         subtitle={
           loading
             ? undefined
-            : filtered
-              ? `${total} ${filter === "out" ? "stoğu biten" : "düşük stoklu"} ürün`
-              : `${total} ürün`
+            : grouped
+              ? "Ana ürün ve varyantlar"
+              : filtered
+                ? `${total} ${filter === "out" ? "stoğu biten" : "düşük stoklu"} ürün`
+                : `${total} ürün`
         }
         right={
           canCreate ? (
@@ -326,7 +338,7 @@ export default function ProductsScreen() {
       <ChipRow>
         <Chip
           label="Tümü"
-          selected={!filtered}
+          selected={filter === "all"}
           onPress={() => setFilter("all")}
           testID="products-filter-all"
         />
@@ -342,8 +354,16 @@ export default function ProductsScreen() {
           onPress={() => setFilter("out")}
           testID="products-filter-out"
         />
+        <Chip
+          label="Gruplu"
+          selected={grouped}
+          onPress={() => setFilter("grouped")}
+          testID="products-filter-grouped"
+        />
       </ChipRow>
-      {loading ? (
+      {grouped && token ? (
+        <GroupedCatalog token={token} search={debounced} canManage={canCreate} header={canCreate ? <GroupedActions /> : undefined} />
+      ) : loading ? (
         <View
           style={{
             paddingHorizontal: spacing.lg,

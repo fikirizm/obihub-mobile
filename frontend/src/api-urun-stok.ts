@@ -211,6 +211,9 @@ export type ProductLinks = {
   // T-0042: düşük stok kararı sunucudan; kritik seviye yoksa null.
   isLow: boolean;
   criticalStock: import("./low-stock").CriticalStock;
+  // T-0139: ana ürün bağı ve varyant öznitelikleri (yalnız /product-groups yazar).
+  groupId: string;
+  variantAttributes: { name: string; value: string }[];
 };
 
 export async function getProductLinks(token: string, productId: string): Promise<ProductLinks> {
@@ -237,6 +240,10 @@ export async function getProductLinks(token: string, productId: string): Promise
     push: obj(p?.channel_push),
     isLow: p?.is_low === true,
     criticalStock: p?.critical_stock ?? null,
+    groupId: String(p?.group_id || ""),
+    variantAttributes: (Array.isArray(p?.variant_attributes) ? p.variant_attributes : [])
+      .map((a: any) => ({ name: String(a?.name || "").trim(), value: String(a?.value || "").trim() }))
+      .filter((a: { name: string; value: string }) => a.name && a.value),
   };
 }
 

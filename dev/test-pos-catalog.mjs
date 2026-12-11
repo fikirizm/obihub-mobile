@@ -24,6 +24,14 @@ function t(name, fn) { fn(); n++; console.log("ok -", name); }
 const item = (o = {}) => ({ id: "p1", kind: "goods", name: "Kupa", sku: "K1", barcode: "869", ean: null, image_url: "https://x/a.webp",
   vat_rate: 20, unit_price_gross: "120.50", tracks_stock: true, available: 2, physical_quantity: 5, reserved_quantity: 3, ...o });
 
+t("T-0139 görünen ad: sunucu display_name varsa o, yoksa kart adı; satır adı (name) değişmez", () => {
+  const v = pc.posProductFromItem(item({ name: "Basic Tişört — Kırmızı / M", display_name: "Basic Tişört — Kırmızı / M" }));
+  assert.equal(v.displayName, "Basic Tişört — Kırmızı / M");
+  const w = pc.posProductFromItem(item({ name: "Tişört", display_name: "Tişört — Mavi / S" }));
+  assert.equal(w.displayName, "Tişört — Mavi / S");
+  assert.equal(w.name, "Tişört");
+  assert.equal(pc.posProductFromItem(item()).displayName, "Kupa");
+});
 t("katalog satırı → POS ürünü: brüt fiyat, satılabilir stok, mevcut, rezerve", () => {
   const p = pc.posProductFromItem(item());
   assert.equal(p.id, "p1"); assert.equal(p.price, 120.5); assert.equal(p.vatRate, 20);
