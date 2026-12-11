@@ -1,5 +1,6 @@
 // Dalga 2 / B2 — web "Stok" sayfasının mobil karşılığı (Ürünler ekranının başında, liste içi; gezinme değişmez).
 // GET /stock/summary toplamları: Elde / Ayrılmış / Satılabilir. Altında açılır "Son stok hareketleri" (tüm ürünler).
+// T-0142 madde 4: varsayılan tek satırlık katlanır bant (src/product-screen stockBand); dokununca tam kart açılır. Arama ve ürünler ilk ekranda.
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
@@ -7,6 +8,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { getStockSummary, type StockTotals } from "../api-urun-stok";
 import { haptic } from "../haptics";
 import { stockCountCells, stockCountsNote } from "../low-stock";
+import { stockBand } from "../product-screen";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
 import { ArrowRightIcon, PackageIcon } from "./Icons";
@@ -21,6 +23,7 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
   const [totals, setTotals] = useState<StockTotals | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "hidden">("loading");
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [moveKey, setMoveKey] = useState(0);
 
   const load = useCallback(async () => {
@@ -47,6 +50,37 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
 
   if (state === "hidden") return null;
 
+  const band = stockBand(totals);
+  if (!expanded) {
+    return (
+      <Pressable
+        testID="stock-band"
+        onPress={() => {
+          haptic.select();
+          setExpanded(true);
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: false }}
+        accessibilityLabel={`Stok özeti: ${band?.text || "yükleniyor"}. Ayrıntı için dokunun`}
+        style={[styles.band, { backgroundColor: colors.surface }]}
+      >
+        <View style={[styles.iconTile, { backgroundColor: band?.alert ? colors.warningBg : colors.primarySoft }]}>
+          <PackageIcon size={16} color={band?.alert ? colors.amber : colors.primary} />
+        </View>
+        {band ? (
+          <Text style={[type.footnote, tabular, { color: colors.textPrimary, flex: 1, minWidth: 0, fontWeight: "600" }]} numberOfLines={1}>
+            {band.text}
+          </Text>
+        ) : (
+          <Skeleton width={180} height={12} style={{ flex: 1 }} />
+        )}
+        <View style={{ transform: [{ rotate: "90deg" }] }}>
+          <ArrowRightIcon size={16} color={colors.textTertiary} />
+        </View>
+      </Pressable>
+    );
+  }
+
   const cells: { key: string; label: string; value: number; tone?: string }[] = totals
     ? [
         { key: "onhand", label: "Elde", value: totals.onHand },
@@ -58,7 +92,17 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
   return (
     <View style={styles.wrap} testID="stock-overview">
       <View style={[styles.card, { backgroundColor: colors.surface }]}>
-        <View style={styles.head}>
+        <Pressable
+          testID="stock-band-collapse"
+          onPress={() => {
+            haptic.select();
+            setExpanded(false);
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: true }}
+          accessibilityLabel="Stok özetini daralt"
+          style={styles.head}
+        >
           <View style={[styles.iconTile, { backgroundColor: colors.primarySoft }]}>
             <PackageIcon size={16} color={colors.primary} />
           </View>
@@ -66,7 +110,10 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
           {totals ? (
             <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${fmt(totals.products)} ürün`}</Text>
           ) : null}
-        </View>
+          <View style={{ transform: [{ rotate: "-90deg" }] }}>
+            <ArrowRightIcon size={16} color={colors.textTertiary} />
+          </View>
+        </Pressable>
         <View style={styles.cells}>
           {state === "loading"
             ? [0, 1, 2].map((i) => (
@@ -157,6 +204,7 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: spacing.sm },
+  band: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.lg, marginBottom: spacing.sm },
   card: { borderRadius: radius.lg, overflow: "hidden" },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.md },
   iconTile: { width: 30, height: 30, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },

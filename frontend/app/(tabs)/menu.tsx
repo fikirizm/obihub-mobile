@@ -9,7 +9,11 @@ import { badgeText, capsPath as mqCapsPath, countsPath as mqCountsPath, question
 import { useNotifications } from "../../src/notifications/store";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, type } from "../../src/theme/tokens";
-import { BellIcon, ChartIcon, UserIcon, LogoutIcon, MailIcon, PackageIcon, PhoneIcon, RefreshIcon, SettingsIcon, SparkleIcon, TruckIcon, WalletIcon } from "../../src/components/Icons";
+import { BellIcon, ChartIcon, DownloadIcon, FileTextIcon, UserIcon, LogoutIcon, MailIcon, PackageIcon, PhoneIcon, ReceiptIcon, RefreshIcon, SearchIcon, SettingsIcon, SparkleIcon, TruckIcon, WalletIcon } from "../../src/components/Icons";
+import { EmptyState } from "../../src/components/EmptyState";
+import { SearchField } from "../../src/ui/SearchField";
+import { loadCache, saveCache } from "../../src/offlineCache";
+import { favorites, groupMenu, pushRecent, RECENT_KEY, searchMenu, type MenuEntry } from "../../src/menu-items";
 import { canAccess, canManage, canSeeReceipts, canSell } from "../../src/auth/permissions";
 import { TabHeader } from "../../src/ui/Header";
 import { useFeedback } from "../../src/ui/Feedback";
@@ -96,8 +100,77 @@ export default function MenuScreen() {
 
   const canProducts = canAccess(user, "catalog") || canAccess(user, "inventory");
   const canReports = canAccess(user, "reports");
-  const canPos = canSell(user);
-  const showOps = canPos || canSeeReceipts(user) || canAccess(user, "settings") || canProducts || canReports || canAccess(user, "catalog") || hepsijet;
+  const billing = canAccess(user, "billing");
+
+  // T-0142 madde 7: üstte arama (tüm öğeler), "Sık kullanılanlar" (son açılan 4, cihazda), 4 grup. Görünürlük kuralları aynen korunur.
+  const [query, setQuery] = useState("");
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => {
+    loadCache<string[]>(RECENT_KEY).then((r) => setRecent(Array.isArray(r) ? r : [])).catch(() => {});
+  }, []);
+
+  const pill = (count: number, urgent: boolean, testID: string) =>
+    count > 0 ? (
+      <View testID={testID} style={[styles.countPill, { backgroundColor: urgent ? colors.destructive : colors.primary }]}>
+        <Text style={[type.caption, { color: urgent ? colors.onSolid : colors.onPrimary, fontWeight: "700" }]}>{count > 99 ? "99+" : String(count)}</Text>
+      </View>
+    ) : undefined;
+  const ic = (Icon: typeof WalletIcon) => <IconTile><Icon size={18} color={colors.primary} /></IconTile>;
+
+  type Item = MenuEntry & { leading: React.ReactNode; route: Href; trailing?: React.ReactNode; show: boolean };
+  const all: Item[] = [
+    // Ticaret
+    { key: "pos", group: "trade", title: "Hızlı satış", subtitle: "Barkod okut, sepete ekle, tahsil et", leading: ic(WalletIcon), route: "/pos", show: canSell(user) },
+    { key: "pos-receipts", group: "trade", title: "Satış Fişleri", subtitle: "Mağaza satışları, fiş detayı ve fatura bağlantısı", leading: ic(ReceiptIcon), route: "/pos-receipts" as Href, show: canSeeReceipts(user) },
+    { key: "web-store", group: "trade", title: "Web Mağaza", subtitle: "Yayın, sepet rezervasyonu ve ödemeler", leading: ic(SparkleIcon), route: "/website" as Href, show: canAccess(user, "settings") },
+    { key: "returns", group: "trade", title: "İade talepleri", subtitle: "Pazaryeri iadeleri: onay, ret, stok önerisi", leading: ic(RefreshIcon), route: "/marketplace-returns" as Href, show: canAccess(user, "orders") },
+    { key: "questions", group: "trade", title: "Müşteri Soruları", subtitle: "Pazaryeri soruları; cevabınız pazaryerine gider", leading: ic(MailIcon), route: "/marketplace-questions" as Href, show: canQuestions && questions.visible, trailing: questions.count > 0 ? <View testID="menu-questions-badge" style={[styles.countPill, { backgroundColor: questions.urgent ? colors.destructive : colors.primary }]}><Text style={[type.caption, { color: questions.urgent ? colors.onSolid : colors.onPrimary, fontWeight: "700" }]}>{badgeText(questions.count)}</Text></View> : undefined },
+    { key: "dealers", group: "trade", title: "Web Bayileri", subtitle: "Bayi başvuruları, davetler ve bayi kartları", leading: ic(UserIcon), route: "/dealers" as Href, show: dealers.visible, trailing: pill(dealers.pending, false, "menu-dealers-badge") },
+    { key: "reports", group: "trade", title: "Sipariş Raporu", subtitle: "Ciro, kanal ve ürün performansı", leading: ic(ChartIcon), route: "/reports", show: canReports },
+    // Ürün ve lojistik
+    { key: "products", group: "product", title: "Ürünler", subtitle: "Arama, barkod, stok ve fiyat", leading: ic(PackageIcon), route: "/products", show: canProducts },
+    { key: "channel-import", group: "product", title: "Ürünleri kanaldan çek", subtitle: "Pazaryeri ve mağaza ürünlerini önizle, eşleştir, aktar", leading: ic(DownloadIcon), route: "/channel-import" as Href, show: canManage(user, "catalog") },
+    { key: "dispatch", group: "product", title: "İrsaliyeler", subtitle: "Giden ve gelen irsaliyeler, e-İrsaliye", leading: ic(FileTextIcon), route: "/dispatch" as Href, show: canAccess(user, "inventory") },
+    { key: "hepsijet", group: "product", title: "HepsiJet", subtitle: "Manuel gönderi, etiket ve alıcılar", leading: ic(TruckIcon), route: "/hepsijet", show: hepsijet },
+    { key: "jobs", group: "product", title: "Senkron işleri", subtitle: "Ürün eşitleme sonuçları", leading: ic(RefreshIcon), route: "/jobs", show: canAccess(user, "catalog") },
+    // Finans ve belgeler (Finans sekmesindeki aynı ekranlar; aramada bulunsun diye burada da)
+    { key: "local-invoices", group: "finance", title: "Satış faturaları", subtitle: "ObiHub'da oluşturulan faturalar", leading: ic(ReceiptIcon), route: "/local-invoices", show: billing },
+    { key: "customers", group: "finance", title: "Cariler", subtitle: "Bakiye, ekstre ve tahsilat", leading: ic(UserIcon), route: "/customers", show: canAccess(user, "customers") },
+    { key: "cash", group: "finance", title: "Kasa ve bankalar", subtitle: "Hesap bakiyeleri ve hareketler", leading: ic(WalletIcon), route: "/cash", show: billing || canReports },
+    { key: "finance-reports", group: "finance", title: "Finans raporları", subtitle: "Satışlar, giderler, KDV, kasa/banka, nakit akışı", leading: ic(ChartIcon), route: "/finance-reports" as Href, show: canReports },
+    // İletişim ve sistem
+    { key: "sms", group: "system", title: "SMS", subtitle: "Netgsm, sipariş SMS'leri ve toplu SMS", leading: ic(PhoneIcon), route: "/sms" as Href, show: canAccess(user, "settings") },
+    { key: "notifications", group: "system", title: "Bildirimler", subtitle: unread > 0 ? `${unread} okunmamış` : "Okunmamış bildirim yok", leading: ic(BellIcon), route: "/notifications", show: true },
+    // Kullanıcı kararı 29 Kas: "Obi'ye Sor" Panel kartı + Menü girişi; destek modülü kapalıysa gizli.
+    { key: "obi", group: "system", title: "Obi'ye Sor", subtitle: "Takıldığınız yerde adım adım yardım", leading: <IconTile><Image source={OBI_FACE} style={{ width: 32, height: 22 }} accessibilityIgnoresInvertColors /></IconTile>, route: "/obi/new" as Href, show: supportEnabled },
+    { key: "support", group: "system", title: "Destek Taleplerim", subtitle: "Talepleriniz ve yanıtlar", leading: ic(MailIcon), route: "/support", show: supportEnabled },
+    { key: "settings", group: "system", title: "Ayarlar", subtitle: "Profil ve görünüm", leading: ic(SettingsIcon), route: "/settings", show: true },
+  ];
+  const visible = all.filter((i) => i.show);
+
+  const open = (item: Item) => {
+    const next = pushRecent(recent, item.key);
+    setRecent(next);
+    saveCache(RECENT_KEY, next).catch(() => {});
+    router.push(item.route);
+  };
+  const row = (item: Item, i: number, prefix = "menu") => (
+    <ListRow
+      key={item.key}
+      testID={`${prefix}-${item.key}`}
+      divider={i > 0}
+      leading={item.leading}
+      title={item.title}
+      subtitle={item.subtitle}
+      trailing={item.trailing}
+      chevron
+      onPress={() => open(item)}
+    />
+  );
+
+  const q = query.trim();
+  const results = q ? searchMenu(visible, q) : [];
+  const fav = favorites(recent, visible);
 
   const onLogout = async () => {
     const ok = await confirm({
@@ -112,236 +185,44 @@ export default function MenuScreen() {
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="menu-screen">
       <TabHeader title="Menü" eyebrow={user?.company_name || undefined} />
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }}>
-        {showOps ? (
+      <SearchField testID="menu-search" value={query} onChangeText={setQuery} placeholder="Menüde ara" />
+      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        {q ? (
+          results.length > 0 ? (
+            <>
+              <SectionTitle title={`${results.length} sonuç`} />
+              <Card style={styles.block}>{results.map((it, i) => row(it, i))}</Card>
+            </>
+          ) : (
+            <EmptyState
+              icon={<SearchIcon size={30} color={colors.primary} />}
+              title="Sonuç yok"
+              description={`"${q}" ile eşleşen menü öğesi bulunamadı.`}
+              actionLabel="Aramayı temizle"
+              onAction={() => setQuery("")}
+            />
+          )
+        ) : (
           <>
-        <SectionTitle title="Operasyon" />
-        <Card style={styles.block}>
-          {canPos ? (
-            <ListRow
-              testID="menu-pos"
-              leading={<IconTile><WalletIcon size={18} color={colors.success} /></IconTile>}
-              title="Hızlı satış"
-              subtitle="Barkod okut, sepete ekle, tahsil et"
-              chevron
-              onPress={() => router.push("/pos")}
-            />
-          ) : null}
-          {canAccess(user, "settings") ? (
-            <ListRow
-              testID="menu-web-store"
-              divider={canPos || canSeeReceipts(user)}
-              leading={<IconTile><SparkleIcon size={18} color={colors.primary} /></IconTile>}
-              title="Web Mağaza"
-              subtitle="Yayın, sepet rezervasyonu ve ödemeler"
-              chevron
-              onPress={() => router.push("/website" as Href)}
-            />
-          ) : null}
-          {canAccess(user, "orders") ? (
-            <ListRow
-              testID="menu-returns"
-              divider
-              leading={<IconTile><RefreshIcon size={18} color={colors.warning} /></IconTile>}
-              title="İade talepleri"
-              subtitle="Pazaryeri iadeleri: onay, ret, stok önerisi"
-              chevron
-              onPress={() => router.push("/marketplace-returns" as Href)}
-            />
-          ) : null}
-          {canQuestions && questions.visible ? (
-            <ListRow
-              testID="menu-questions"
-              divider
-              leading={<IconTile><MailIcon size={18} color={colors.info} /></IconTile>}
-              title="Müşteri Soruları"
-              subtitle="Pazaryeri soruları; cevabınız pazaryerine gider"
-              trailing={
-                questions.count > 0 ? (
-                  <View testID="menu-questions-badge" style={[styles.countPill, { backgroundColor: questions.urgent ? colors.destructive : colors.primary }]}>
-                    <Text style={[type.caption, { color: questions.urgent ? colors.onSolid : colors.onPrimary, fontWeight: "700" }]}>{badgeText(questions.count)}</Text>
-                  </View>
-                ) : undefined
-              }
-              chevron
-              onPress={() => router.push("/marketplace-questions" as Href)}
-            />
-          ) : null}
-          {canAccess(user, "settings") ? (
-            <ListRow
-              testID="menu-sms"
-              divider
-              leading={<IconTile><PhoneIcon size={18} color={colors.primary} /></IconTile>}
-              title="SMS"
-              subtitle="Netgsm, sipariş SMS'leri ve toplu SMS"
-              chevron
-              onPress={() => router.push("/sms" as Href)}
-            />
-          ) : null}
-          {canSeeReceipts(user) ? (
-            <ListRow
-              testID="menu-pos-receipts"
-              divider={canPos || canAccess(user, "settings")}
-              leading={<IconTile><WalletIcon size={18} color={colors.success} /></IconTile>}
-              title="Satış Fişleri"
-              subtitle="Mağaza satışları, fiş detayı ve fatura bağlantısı"
-              chevron
-              onPress={() => router.push("/pos-receipts" as Href)}
-            />
-          ) : null}
-          {canAccess(user, "catalog") || canAccess(user, "inventory") ? (
-            <ListRow
-              testID="menu-products"
-              divider={canPos || canSeeReceipts(user)}
-              leading={<IconTile><PackageIcon size={18} color={colors.primary} /></IconTile>}
-              title="Ürünler"
-              subtitle="Arama, barkod, stok ve fiyat"
-              chevron
-              onPress={() => router.push("/products")}
-            />
-          ) : null}
-          {canManage(user, "catalog") ? (
-            <ListRow
-              testID="menu-channel-import"
-              divider
-              leading={<IconTile><RefreshIcon size={18} color={colors.primary} /></IconTile>}
-              title="Ürünleri kanaldan çek"
-              subtitle="Pazaryeri ve mağaza ürünlerini önizle, eşleştir, aktar"
-              chevron
-              onPress={() => router.push("/channel-import" as Href)}
-            />
-          ) : null}
-          {canAccess(user, "inventory") ? (
-            <ListRow
-              testID="menu-dispatch"
-              divider
-              leading={<IconTile><PackageIcon size={18} color={colors.primary} /></IconTile>}
-              title="İrsaliyeler"
-              subtitle="Giden ve gelen irsaliyeler, e-İrsaliye"
-              chevron
-              onPress={() => router.push("/dispatch" as any)}
-            />
-          ) : null}
-          {hepsijet ? (
-            <ListRow
-              testID="menu-hepsijet"
-              divider={canPos || canProducts}
-              leading={<IconTile><TruckIcon size={18} color={colors.hepsijet} /></IconTile>}
-              title="HepsiJet"
-              subtitle="Manuel gönderi, etiket ve alıcılar"
-              chevron
-              onPress={() => router.push("/hepsijet")}
-            />
-          ) : null}
-          {canAccess(user, "reports") ? (
-            <ListRow
-              testID="menu-reports"
-              divider={canProducts || canPos || hepsijet}
-              leading={<IconTile><ChartIcon size={18} color={colors.primary} /></IconTile>}
-              title="Sipariş Raporu"
-              subtitle="Ciro, kanal ve ürün performansı"
-              chevron
-              onPress={() => router.push("/reports")}
-            />
-          ) : null}
-          {canAccess(user, "reports") ? (
-            <ListRow
-              testID="menu-finance-reports"
-              divider
-              leading={<IconTile><ChartIcon size={18} color={colors.primary} /></IconTile>}
-              title="Finans raporları"
-              subtitle="Satışlar, giderler, KDV, kasa/banka, nakit akışı"
-              chevron
-              onPress={() => router.push("/finance-reports" as Href)}
-            />
-          ) : null}
-          {canAccess(user, "catalog") ? (
-            <ListRow
-              testID="menu-jobs"
-              divider={canProducts || canReports || canPos || hepsijet}
-              leading={<IconTile><RefreshIcon size={18} color={colors.info} /></IconTile>}
-              title="Senkron işleri"
-              subtitle="Ürün eşitleme sonuçları"
-              chevron
-              onPress={() => router.push("/jobs")}
-            />
-          ) : null}
-        </Card>
+            {fav.length > 0 ? (
+              <>
+                <SectionTitle title="Sık kullanılanlar" />
+                <Card style={styles.block}>{fav.map((it, i) => row(it, i, "menu-fav"))}</Card>
+              </>
+            ) : null}
+            {groupMenu(visible).map((g) => (
+              <React.Fragment key={g.key}>
+                <SectionTitle title={g.title} />
+                <Card style={styles.block}>{g.items.map((it, i) => row(it, i))}</Card>
+              </React.Fragment>
+            ))}
           </>
-        ) : null}
-
-        {dealers.visible ? (
-          <>
-            <SectionTitle title="Müşteriler" />
-            <Card style={styles.block}>
-              <ListRow
-                testID="menu-dealers"
-                leading={<IconTile><UserIcon size={18} color={colors.primary} /></IconTile>}
-                title="Web Bayileri"
-                subtitle="Bayi başvuruları, davetler ve bayi kartları"
-                trailing={
-                  dealers.pending > 0 ? (
-                    <View testID="menu-dealers-badge" style={[styles.countPill, { backgroundColor: colors.primary }]}>
-                      <Text style={[type.caption, { color: colors.onPrimary, fontWeight: "700" }]}>{dealers.pending > 99 ? "99+" : String(dealers.pending)}</Text>
-                    </View>
-                  ) : undefined
-                }
-                chevron
-                onPress={() => router.push("/dealers" as Href)}
-              />
-            </Card>
-          </>
-        ) : null}
-
-        {/* Hesap: Ayarlar · Obi · Destek · Bildirimler · Çıkış. Görünüm ayrı satır değil (tema düğmesi üst çubukta). */}
-        <SectionTitle title="Hesap" />
-        <Card style={styles.block}>
-          <ListRow
-            testID="menu-settings"
-            leading={<IconTile><SettingsIcon size={18} color={colors.primary} /></IconTile>}
-            title="Ayarlar"
-            subtitle="Profil ve görünüm"
-            chevron
-            onPress={() => router.push("/settings")}
-          />
-          {/* Kullanıcı kararı 29 Kas: "Obi'ye Sor" Panel kartı + Menü girişi (sekmeler değişmez); destek modülü kapalıysa gizli. */}
-          {supportEnabled ? (
-            <ListRow
-              testID="menu-obi"
-              divider
-              leading={<IconTile><Image source={OBI_FACE} style={{ width: 32, height: 22 }} accessibilityIgnoresInvertColors /></IconTile>}
-              title="Obi'ye Sor"
-              subtitle="Takıldığınız yerde adım adım yardım"
-              chevron
-              onPress={() => router.push("/obi/new" as Href)}
-            />
-          ) : null}
-          {supportEnabled ? (
-            <ListRow
-              testID="menu-support"
-              divider
-              leading={<IconTile><MailIcon size={18} color={colors.primary} /></IconTile>}
-              title="Destek Taleplerim"
-              subtitle="Talepleriniz ve yanıtlar"
-              chevron
-              onPress={() => router.push("/support")}
-            />
-          ) : null}
-          <ListRow
-            testID="menu-notifications"
-            divider
-            leading={<IconTile><BellIcon size={18} color={colors.amber} /></IconTile>}
-            title="Bildirimler"
-            subtitle={unread > 0 ? `${unread} okunmamış` : "Okunmamış bildirim yok"}
-            chevron
-            onPress={() => router.push("/notifications")}
-          />
-        </Card>
+        )}
 
         <Card style={[styles.block, { marginTop: spacing.xl }]}>
           <ListRow
             testID="menu-logout"
-            leading={<IconTile><LogoutIcon size={18} color={colors.error} /></IconTile>}
+            leading={<IconTile tone="error"><LogoutIcon size={18} color={colors.error} /></IconTile>}
             title="Çıkış yap"
             destructive
             onPress={onLogout}
@@ -356,4 +237,8 @@ export default function MenuScreen() {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { flex: 1 }, block: { marginHorizontal: spacing.lg }, countPill: { minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11, alignItems: "center", justifyContent: "center" } });
+const styles = StyleSheet.create({
+  wrap: { flex: 1 },
+  block: { marginHorizontal: spacing.lg },
+  countPill: { minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+});

@@ -16,9 +16,14 @@ export const TAB_LABELS: Record<TabName, string> = {
   menu: "Menü",
 };
 
-// Mağaza sekmesi entegrasyon yetkisi olmayan rollerde gizlenir; rozet ortada kalsın diye yerinde boş yer tutucu (null) durur.
-export function tabSlots(access: { integrations: boolean }): { left: (TabName | null)[]; center: TabName; right: TabName[] } {
-  return { left: [access.integrations ? "integrations" : null, "orders"], center: CENTER_TAB, right: ["finance", "menu"] };
+// T-0142 madde 8 (kullanıcı onayı 12 Ara): Mağaza sekmesi yetkisi olmayan rolde de yerinde durur (eskiden boş yer tutucu vardı,
+// çubuk dengesizdi). Kilitli/soluk gösterilmez; ekranı yetki yoksa Sipariş'e yönlendiren açıklama gösterir. 4 sekme + merkez rozet.
+export function tabSlots(_access: { integrations: boolean }): { left: (TabName | null)[]; center: TabName; right: TabName[] } {
+  return { left: ["integrations", "orders"], center: CENTER_TAB, right: ["finance", "menu"] };
+}
+
+export function tabLocked(_name: TabName, _access: { integrations: boolean }): boolean {
+  return false;
 }
 
 export function tabOrder(access: { integrations: boolean }): TabName[] {

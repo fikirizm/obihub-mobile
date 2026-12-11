@@ -1,6 +1,6 @@
 import { OPEN_UNSHIPPED_STATUSES, openListTitle } from "../../src/order-status";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Platform, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Linking, Platform, RefreshControl, StyleSheet, Text, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
@@ -14,7 +14,9 @@ import { createHepsiJetShipment } from "../../src/api";
 import { canAccess, canManage } from "../../src/auth/permissions";
 import { Button } from "../../src/ui/Button";
 import { isStoreIntegration, providerLabel } from "../../src/utils";
-import { ChartIcon, InboxIcon, PrinterIcon, TrashIcon } from "../../src/components/Icons";
+import { AlertIcon, ChartIcon, InboxIcon, PlugIcon, PrinterIcon, TrashIcon } from "../../src/components/Icons";
+import { emptyCopy, emptyKind, WEB_INTEGRATIONS_URL } from "../../src/empty-kind";
+import { isConnectionProblem } from "../../src/integration-sync";
 import { PressableScale } from "../../src/components/KPICard";
 import { printOrderLabel } from "../../src/labels";
 import { useFeedback } from "../../src/ui/Feedback";
@@ -115,6 +117,8 @@ export default function OrdersScreen() {
   const special = staleOnly || openOnly;
   const [integrationId, setIntegrationId] = useState<string>("");
   const [integrations, setIntegrations] = useState<Integration[]>([]);
+  // T-0142 madde 6: boş liste ayrımı için mağaza listesi okundu mu (okunamazsa "bağlı değil" denmez).
+  const [storesKnown, setStoresKnown] = useState(false);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search.trim(), 350);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -173,8 +177,11 @@ export default function OrdersScreen() {
     if (!token) return;
     getIntegrations(token)
       // Kargo ve muhasebe bağlantıları sipariş döndürmez; mağaza çiplerinde yer almaz.
-      .then((list) => setIntegrations((Array.isArray(list) ? list : []).filter(isStoreIntegration)))
-      .catch(() => {});
+      .then((list) => {
+        setIntegrations((Array.isArray(list) ? list : []).filter(isStoreIntegration));
+        setStoresKnown(Array.isArray(list));
+      })
+      .catch(() => setStoresKnown(false));
   }, [token]);
 
   const fetchPage = useCallback(
@@ -481,17 +488,32 @@ export default function OrdersScreen() {
             </>
             );
           }}
-          ListEmptyComponent={
-            error ? (
-              <EmptyState icon={<InboxIcon size={30} color={colors.error} />} title="Siparişler yüklenemedi" description={error} actionLabel="Tekrar dene" onAction={() => fetchPage(1, "reset")} />
-            ) : (
+          ListEmptyComponent={(() => {
+            const kind = emptyKind({
+              error,
+              sourceCount: storesKnown ? integrations.length : null,
+              filtersActive: Boolean(debouncedSearch) || filter !== "all" || special || Boolean(integrationId),
+              syncFailed: integrations.filter(isConnectionProblem).length,
+            });
+            const c = emptyCopy("orders", kind, { error: error || undefined, syncFailed: integrations.filter(isConnectionProblem).length });
+            const canStores = canAccess(user, "integrations");
+            const act =
+              c.action === "retry" ? () => fetchPage(1, "reset")
+              : c.action === "clear" ? () => { setSearch(""); setFilter("all"); setStaleOnly(false); setOpenOnly(false); setIntegrationId(""); }
+              : c.action === "web" ? () => Linking.openURL(WEB_INTEGRATIONS_URL).catch(() => {})
+              : c.action === "stores" && canStores ? () => router.push("/(tabs)/integrations")
+              : undefined;
+            const Icon = kind === "error" || kind === "sync_error" ? AlertIcon : kind === "no_source" ? PlugIcon : InboxIcon;
+            return (
               <EmptyState
-                icon={<InboxIcon size={30} color={colors.primary} />}
-                title={debouncedSearch ? "Sonuç bulunamadı" : "Sipariş yok"}
-                description={debouncedSearch ? "Arama ifadesini veya süzgeci değiştirin." : "Bu süzgece uyan sipariş bulunmuyor."}
+                icon={<Icon size={30} color={kind === "error" ? colors.error : kind === "sync_error" ? colors.warning : colors.primary} />}
+                title={c.title}
+                description={c.description}
+                actionLabel={act ? c.actionLabel : undefined}
+                onAction={act}
               />
-            )
-          }
+            );
+          })()}
           ListFooterComponent={
             loadingMore ? (
               <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} />

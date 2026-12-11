@@ -5,7 +5,11 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native
 import { router } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canAccess } from "../../src/auth/permissions";
-import { getFinanceOverview, request, getCashAccounts } from "../../src/api";
+import { getFinanceOverview, request } from "../../src/api";
+import { getAccountsList, getFxRates } from "../../src/api-finans";
+import { currencyTotals } from "../../src/kasa-ui";
+import { cashHeadline } from "../../src/finance-cash";
+import type { Rates } from "../../src/fx";
 import { capsPath as mfCapsPath, financeMenuVisible } from "../../src/marketplace-finance";
 import { getExpenseModuleEnabled, hasNonBizimhesapIncomingSource } from "../../src/api-gider";
 import { todayIso } from "../../src/finance";
@@ -47,10 +51,24 @@ export default function FinanceScreen() {
 
   // Kasa uyarıları: okunamazsa gösterilmez (özet yine açılır).
   const [cashAccounts, setCashAccounts] = useState<CashAccount[]>([]);
+  // T-0142 madde 3: nakit başlığı Kasa ve bankalar ekranıyla aynı kaynaktan (hesap listesi toplamları + TCMB kuru).
+  const [cashTotals, setCashTotals] = useState<{ currency: string; amount: number }[] | null>(null);
+  const [fx, setFx] = useState<{ rates: Rates; date: string | null }>({ rates: null, date: null });
 
   const load = useCallback(async () => {
     if (!token || !financeRead) return;
-    getCashAccounts(token).then(setCashAccounts).catch(() => setCashAccounts([]));
+    getAccountsList(token, "active")
+      .then((l) => {
+        setCashAccounts(l.items);
+        setCashTotals(currencyTotals(l));
+      })
+      .catch(() => {
+        setCashAccounts([]);
+        setCashTotals(null);
+      });
+    getFxRates(token)
+      .then((r) => setFx({ rates: r?.rates || null, date: r?.rate_date || r?.date || null }))
+      .catch(() => setFx({ rates: null, date: null }));
     request<any>(mfCapsPath, { method: "GET" }, token)
       .then((r) => setMfVisible(financeMenuVisible(r)))
       .catch(() => setMfVisible(false));
@@ -85,6 +103,7 @@ export default function FinanceScreen() {
   }
 
   const incomingVisible = !bizimhesap || altIncomingSource;
+  const cash = cashHeadline(cashTotals, data?.cash_balance || 0, fx.rates, fx.date);
   const invoiceSource = parasutConnected ? "Paraşüt" : accountingProvider === "bizimhesap" ? "BizimHesap" : null;
   const upcoming = (data?.upcoming || []).slice(0, 5);
   // Sunucunun "bugün"ü UTC'dir; gece yarısından sonra geride kalabildiği için cihazın günü ilerideyse o kullanılır.
@@ -124,15 +143,30 @@ export default function FinanceScreen() {
         {financeRead && data ? (
           <>
             <HeroCard style={{ marginTop: spacing.xs }}>
-              <Text style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>Kasa ve banka toplamı</Text>
+              <Text testID="finance-cash-label" style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>{cash.label}</Text>
               <Text
                 testID="finance-cash-balance"
                 style={[tabular, { color: ON_HERO.text, fontSize: 36, lineHeight: 42, fontWeight: "800", letterSpacing: -1, marginTop: 2 }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
-                {formatTry(data.cash_balance)}
+                {formatTry(cash.tryAmount)}
               </Text>
+              {cash.foreign.length > 0 ? (
+                <View testID="finance-cash-foreign" style={styles.fxBlock}>
+                  <Text style={styles.fxLabel}>Döviz hesapları (toplama katılmaz)</Text>
+                  <Text style={[tabular, styles.fxValue]} numberOfLines={2}>
+                    {cash.foreign.map((x) => formatMoney(x.amount, x.currency)).join(" · ")}
+                  </Text>
+                  {cash.approx ? (
+                    <Text testID="finance-cash-approx" style={[tabular, styles.fxNote]} numberOfLines={2}>
+                      {`≈ ${formatTry(cash.approx.amount)} toplam TL (yaklaşık) · ${cash.approx.note}`}
+                    </Text>
+                  ) : cash.missingRateNote ? (
+                    <Text style={styles.fxNote}>{cash.missingRateNote}</Text>
+                  ) : null}
+                </View>
+              ) : null}
               <View style={styles.heroFoot}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: ON_HERO.soft, fontSize: 12, fontWeight: "500" }}>Bu ay giren</Text>
@@ -146,8 +180,8 @@ export default function FinanceScreen() {
             </HeroCard>
             <CashWarnings accounts={cashAccounts} />
             <View style={styles.stats}>
-              <StatCard label="Alacak" value={formatTry(data.receivable)} tone="success" />
-              <StatCard label="Borç" value={formatTry(data.payable)} />
+              <StatCard label={data.multiCurrency ? "Alacak (TL)" : "Alacak"} value={formatTry(data.receivable)} tone="success" />
+              <StatCard label={data.multiCurrency ? "Borç (TL)" : "Borç"} value={formatTry(data.payable)} />
             </View>
             {data.overdue_receivable > 0 || data.overdue_payable > 0 ? (
               <View style={styles.stats}>
@@ -344,4 +378,8 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   stats: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   heroFoot: { flexDirection: "row", marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
+  fxBlock: { marginTop: spacing.sm, gap: 2 },
+  fxLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
+  fxValue: { color: ON_HERO.text, fontSize: 16, fontWeight: "700" },
+  fxNote: { color: ON_HERO.soft, fontSize: 12, marginTop: 2 },
 });

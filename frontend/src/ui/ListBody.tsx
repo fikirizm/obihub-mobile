@@ -29,6 +29,7 @@ export function ListBody<T extends { id: string }>({
   header,
   icon,
   emptyAction,
+  errorTitle,
 }: {
   state: ListState<T>;
   renderItem: (item: T, index: number) => React.ReactElement;
@@ -38,6 +39,8 @@ export function ListBody<T extends { id: string }>({
   icon?: React.ReactNode;
   // G4: boş listede yönlendiren eylem (ör. "Cari ekle"); hata durumunda yerine "Tekrar dene" çıkar.
   emptyAction?: { label: string; onPress: () => void } | null;
+  // T-0142: hata başlığı ekrana özgü olabilir (ör. "Fatura kaynağına ulaşılamadı").
+  errorTitle?: string;
 }) {
   const { colors } = useTheme();
   if (state.loading) {
@@ -71,7 +74,7 @@ export function ListBody<T extends { id: string }>({
       ListEmptyComponent={
         <EmptyState
           icon={icon || <InboxIcon size={30} color={colors.textTertiary} />}
-          title={state.error ? "Yüklenemedi" : emptyTitle}
+          title={state.error ? errorTitle || "Yüklenemedi" : emptyTitle}
           description={state.error || emptyDescription}
           actionLabel={state.error ? "Tekrar dene" : emptyAction?.label}
           onAction={state.error ? state.reload : emptyAction?.onPress}

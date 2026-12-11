@@ -1,6 +1,7 @@
 import { todoCard } from "../../src/order-status";
 import { alertText, stockAlertParams } from "../../src/low-stock";
 import { greeting } from "../../src/greeting";
+import { attentionItems, chartCompact, compactLine, type AttentionItem } from "../../src/dashboard-attention";
 import { channelParts } from "../../src/dashboard-channels";
 import React, { useCallback, useMemo, useState } from "react";
 import { InlineEmpty } from "../../src/components/InlineEmpty";
@@ -40,10 +41,11 @@ type DashData = {
   alerts: SmartAlert[];
   recent: Order[];
   overdueReceivable: number;
+  overduePayable: number;
 };
 
-const EMPTY: DashData = { stats: null, today: null, daily: null, alerts: [], recent: [], overdueReceivable: 0 };
-const CACHE_KEY = "dashboard_v4";
+const EMPTY: DashData = { stats: null, today: null, daily: null, alerts: [], recent: [], overdueReceivable: 0, overduePayable: 0 };
+const CACHE_KEY = "dashboard_v5";
 
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -95,15 +97,17 @@ export default function DashboardScreen() {
       }
       try {
         // Rakamlar sunucuda hesaplanır; web paneliyle aynı uçlar kullanılır.
-        const [stats, daily, alerts, recent, overdueReceivable] = await Promise.all([
+        const [stats, daily, alerts, recent, overdue] = await Promise.all([
           getDashboardStats(token),
           getDailySales(token).catch(() => null),
           getSmartAlerts(token).catch(() => []),
           // Web panosuyla aynı uç; okunamazsa sipariş listesinin ilk sayfası.
           getRecentOrders(token, 5).catch(() => getOrdersPage(token, { page: 1, perPage: 5 }).then((r) => r.items)).catch(() => []),
-          billing ? getFinanceOverview(token).then((f) => f.overdue_receivable).catch(() => 0) : Promise.resolve(0),
+          billing
+            ? getFinanceOverview(token).then((f) => ({ r: f.overdue_receivable, p: f.overdue_payable })).catch(() => ({ r: 0, p: 0 }))
+            : Promise.resolve({ r: 0, p: 0 }),
         ]);
-        const next: DashData = { stats, today: null, daily, alerts, recent, overdueReceivable };
+        const next: DashData = { stats, today: null, daily, alerts, recent, overdueReceivable: overdue.r, overduePayable: overdue.p };
         setData(next);
         setOffline(false);
         setFailed(false);
@@ -135,8 +139,54 @@ export default function DashboardScreen() {
     const today = points.length > 0 ? points[points.length - 1].date : dayKey(new Date());
     return points.map((p) => (p.date === today ? Math.max(Number(p.total || 0), todayRevenue) : Number(p.total || 0)));
   }, [points, todayRevenue]);
+  // T-0142 madde 1: dönemde satış yoksa grafik tek satıra iner.
+  const compact = chartCompact(points, periodReady);
   const todayLabel = new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const stats = data.stats;
+  // T-0142 madde 1: Dikkat isteyenler ciro grafiğinin üstünde (gecikmiş alacak/borç · kritik stok · bekleyen sipariş · diğer).
+  const todo = todoCard(stats);
+  const attention = attentionItems({ overdueReceivable: data.overdueReceivable, overduePayable: data.overduePayable || 0, alerts: data.alerts, pendingOrders: todo });
+  const todoInAttention = attention.some((a) => a.key === "orders-pending");
+  const attentionRow = (a: AttentionItem, i: number) => {
+    const tone = a.severity === "error" ? "error" : "warning";
+    const leading = (
+      <IconTile tone={tone}>
+        <AlertIcon size={18} color={tone === "error" ? colors.error : colors.warning} />
+      </IconTile>
+    );
+    if (a.group === "money")
+      return (
+        <ListRow
+          key={a.key}
+          testID={a.key === "receivable" ? "todo-overdue" : "todo-overdue-payable"}
+          divider={i > 0}
+          leading={leading}
+          title={a.title || ""}
+          subtitle={`${formatTry(a.amount || 0)} ${a.key === "receivable" ? "tahsil edilmeyi" : "ödenmeyi"} bekliyor`}
+          chevron
+          // Tutar Finans özetinden gelir; aynı rakam o ekranda görünür.
+          onPress={() => router.push("/(tabs)/finance")}
+        />
+      );
+    if (a.pending)
+      return (
+        <ListRow
+          key={a.key}
+          testID={`todo-${todo.key}`}
+          divider={i > 0}
+          leading={leading}
+          title={`${a.pending.value} sipariş · ${a.pending.label}`}
+          subtitle={a.pending.hint}
+          chevron
+          accessibilityLabel={`${a.pending.label} siparişler, ${a.pending.value}`}
+          onPress={() => router.push({ pathname: "/(tabs)/orders", params: { ...(a.pending!.params || {}), t: String(Date.now()) } })}
+        />
+      );
+    const go = a.alert ? alertTarget(a.alert as SmartAlert, user) : undefined;
+    return (
+      <ListRow key={a.key} testID={`alert-${a.alert?.type}`} divider={i > 0} leading={leading} {...alertText(a.alert!)} chevron={Boolean(go)} onPress={go} />
+    );
+  };
 
   // Rolün erişebildiği kısayollar.
   const shortcuts = [
@@ -178,6 +228,14 @@ export default function DashboardScreen() {
           <SafeAnimatedView entering={FadeInDown.duration(380)}>
             <ObiCard />
           </SafeAnimatedView>
+          {attention.length > 0 ? (
+            <SafeAnimatedView entering={FadeInDown.duration(400)}>
+              <SectionTitle title="Dikkat isteyenler" />
+              <View testID="dash-attention">
+                <Card style={styles.block}>{attention.map(attentionRow)}</Card>
+              </View>
+            </SafeAnimatedView>
+          ) : null}
           {/* Ciro kartı: bugün, dönem cirosu ve günlük grafik */}
           <SafeAnimatedView entering={FadeInDown.duration(420)}>
           <HeroCard style={{ marginTop: spacing.md }}>
@@ -221,6 +279,13 @@ export default function DashboardScreen() {
               {channelLine ? <Text testID="dash-today-channels" style={styles.heroSub}>{channelLine}</Text> : null}
             </PressableScale>
 
+            {compact ? (
+              <View testID="dash-chart-compact" style={styles.compactRow} accessible accessibilityLabel={compactLine(range)}>
+                <View style={[styles.liveDot, { backgroundColor: ON_HERO.soft }]} />
+                <Text style={styles.heroSub}>{compactLine(range)}</Text>
+              </View>
+            ) : (
+              <>
             <View
               style={styles.chartWrap}
               onLayout={(e) => setChartWidth(Math.floor(e.nativeEvent.layout.width))}
@@ -262,6 +327,8 @@ export default function DashboardScreen() {
                 </Text>
               </View>
             </View>
+              </>
+            )}
           </HeroCard>
           </SafeAnimatedView>
           {canSell(user) ? (
@@ -275,7 +342,7 @@ export default function DashboardScreen() {
             <SectionTitle title="Siparişler" />
             <Card style={styles.block}>
               {[
-                { ...todoCard(stats), Icon: PackageIcon },
+                ...(todoInAttention ? [] : [{ ...todo, Icon: PackageIcon }]),
                 { key: "shipped", label: "Kargoda", hint: "Teslimat bekleniyor", value: stats.shipped_orders, params: { filter: "shipped", open: "", stale: "" }, Icon: TruckIcon },
               ].map((k, i) => (
                 <ListRow
@@ -293,45 +360,6 @@ export default function DashboardScreen() {
               ))}
             </Card>
           </SafeAnimatedView>
-
-          {/* Dikkat isteyenler */}
-          {data.alerts.length > 0 || (data.overdueReceivable || 0) > 0 ? (
-            <SafeAnimatedView entering={FadeInDown.delay(140).duration(420)}>
-              <SectionTitle title="Dikkat isteyenler" />
-              <Card style={styles.block}>
-                {(data.overdueReceivable || 0) > 0 ? (
-                  <ListRow
-                    testID="todo-overdue"
-                    leading={<IconTile tone="error"><AlertIcon size={18} color={colors.error} /></IconTile>}
-                    title="Vadesi geçen alacak"
-                    subtitle={`${formatTry(data.overdueReceivable)} tahsil edilmeyi bekliyor`}
-                    chevron
-                    // Tutar Finans özetinden gelir (yerel faturalar ve muhasebe programından alınan belgeler); aynı rakam o ekranda görünür.
-                    onPress={() => router.push("/(tabs)/finance")}
-                  />
-                ) : null}
-                {data.alerts.map((a, i) => {
-                  const isError = a.severity === "error";
-                  const go = alertTarget(a, user);
-                  return (
-                    <ListRow
-                      key={`${a.type}-${i}`}
-                      testID={`alert-${a.type}`}
-                      divider={i > 0 || (data.overdueReceivable || 0) > 0}
-                      leading={
-                        <IconTile tone={isError ? "error" : "warning"}>
-                          <AlertIcon size={18} color={isError ? colors.error : colors.warning} />
-                        </IconTile>
-                      }
-                      {...alertText(a)}
-                      chevron={Boolean(go)}
-                      onPress={go}
-                    />
-                  );
-                })}
-              </Card>
-            </SafeAnimatedView>
-          ) : null}
 
           {/* Hızlı işlemler */}
           {shortcuts.length > 0 ? (
@@ -397,6 +425,7 @@ const styles = StyleSheet.create({
   heroValue: { color: ON_HERO.text, fontSize: 40, lineHeight: 46, fontWeight: "800", letterSpacing: -1.2 },
   heroSub: { color: ON_HERO.soft, fontSize: 14, fontWeight: "500", marginTop: 2 },
   chartWrap: { marginTop: spacing.md, minHeight: 64 },
+  compactRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
   heroFoot: { flexDirection: "row", alignItems: "center", marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
   heroCell: { flex: 1, alignItems: "center", paddingHorizontal: 4 },
   heroCellLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },

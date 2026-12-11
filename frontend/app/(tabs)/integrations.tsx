@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { integrationStatus, isConnectionProblem } from "../../src/integration-sync";
-import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { FadeInDown } from "react-native-reanimated";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
@@ -22,6 +22,8 @@ import { NetworkErrorBanner } from "../../src/components/NetworkErrorBanner";
 import { saveCache, loadCache } from "../../src/offlineCache";
 import { useFocusLoad } from "../../src/hooks/useFocusLoad";
 import type { Integration } from "../../src/types";
+import { canAccess } from "../../src/auth/permissions";
+import { emptyCopy, emptyKind, WEB_INTEGRATIONS_URL } from "../../src/empty-kind";
 
 type Counts = { all: number; pending: number; shipped: number };
 type IntegCache = { list: Integration[]; orderCounts: Record<string, Counts> };
@@ -34,8 +36,11 @@ function statusOf(item: Integration, colors: { success: string; error: string; w
 }
 
 export default function IntegrationsScreen() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { colors } = useTheme();
+  // T-0142 madde 8: sekme her rolde görünür; entegrasyon yetkisi yoksa liste istenmez, açıklama + Sipariş'e yönlendirme.
+  const noAccess = !canAccess(user, "integrations");
+  const [failed, setFailed] = useState<string | null>(null);
   const [list, setList] = useState<Integration[]>([]);
   const [orderCounts, setOrderCounts] = useState<Record<string, Counts>>({});
   const [loading, setLoading] = useState(true);
@@ -43,7 +48,7 @@ export default function IntegrationsScreen() {
   const [isOffline, setIsOffline] = useState(false);
 
   const load = useCallback(async (silent = false) => {
-    if (!token) return;
+    if (!token || noAccess) return setLoading(false);
     if (!silent) setLoading(true);
     if (!silent) {
       const cached = await loadCache<IntegCache>("integrations_cache");
@@ -74,8 +79,10 @@ export default function IntegrationsScreen() {
       });
       setOrderCounts(counts);
       setIsOffline(false);
+      setFailed(null);
       await saveCache("integrations_cache", { list: intList, orderCounts: counts });
-    } catch {
+    } catch (e: any) {
+      setFailed(e?.message && !/^Sunucu hatası/.test(e.message) ? e.message : "Bağlantınızı kontrol edip yeniden deneyin.");
       if (list.length === 0 && !silent) {
         const cached = await loadCache<IntegCache>("integrations_cache");
         if (cached) { setList((cached.list || []).filter(isStoreIntegration)); setOrderCounts(cached.orderCounts || {}); setIsOffline(true); }
@@ -84,7 +91,7 @@ export default function IntegrationsScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [token]);
+  }, [token, noAccess]);
 
   useFocusLoad(load, { hasData: list.length > 0 });
 
@@ -116,7 +123,7 @@ export default function IntegrationsScreen() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="integrations-screen">
-      <TabHeader title="Mağazalar" eyebrow={`${totalConnected} bağlı mağaza`} />
+      <TabHeader title="Mağazalar" eyebrow={noAccess ? "Mağaza bağlantıları" : `${totalConnected} bağlı mağaza`} />
       <NetworkErrorBanner visible={isOffline} offline />
 
       {loading ? (
@@ -140,12 +147,25 @@ export default function IntegrationsScreen() {
           ))}
         </ScrollView>
       ) : list.length === 0 ? (
-        <ScrollView contentContainerStyle={styles.emptyWrap} refreshControl={refreshControl}>
-          <EmptyState
-            icon={<PlugIcon size={30} color={colors.primary} />}
-            title="Bağlı mağaza bulunamadı"
-            description="Trendyol, Hepsiburada, n11 veya WooCommerce mağazalarınızı ObiHub web panelinden bağlayın."
-          />
+        <ScrollView contentContainerStyle={styles.emptyWrap} refreshControl={noAccess ? undefined : refreshControl}>
+          {(() => {
+            const kind = emptyKind({ error: failed && !isOffline ? failed : null, noAccess, sourceCount: 0 });
+            const c = emptyCopy("stores", kind, { error: failed || undefined });
+            const act =
+              c.action === "web" ? () => Linking.openURL(WEB_INTEGRATIONS_URL).catch(() => {})
+              : c.action === "orders" ? () => router.push("/(tabs)/orders")
+              : c.action === "retry" ? () => load()
+              : undefined;
+            return (
+              <EmptyState
+                icon={kind === "error" ? <AlertIcon size={30} color={colors.error} /> : <PlugIcon size={30} color={colors.primary} />}
+                title={c.title}
+                description={c.description}
+                actionLabel={c.actionLabel}
+                onAction={act}
+              />
+            );
+          })()}
         </ScrollView>
       ) : (
         <FlatList

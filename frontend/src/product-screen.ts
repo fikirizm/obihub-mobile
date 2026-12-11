@@ -1,0 +1,39 @@
+// Ürünler listesi ve ürün detayı yerleşimi (saf modül; birim testi dev/test-product-screen.mjs). T-0142 madde 4-5.
+// Stok özeti tek satırlık katlanır bant; Toplu sayım/Depolar/Transferler tek "Stok araçları" menüsünde (yetki web ile aynı:
+// sayım stok yönetimi, depo/transfer stok görüntüleme). Detayda satılabilir stok bir kez gösterilir.
+
+type Counts = { out?: number; negative?: number; low?: number; levelDefined?: number };
+type Totals = { products: number; onHand: number; reserved: number; sellable: number; counts?: Counts | null };
+
+const fmt = (n: number) => Math.round(Number(n || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+export function stockBand(t: Totals | null | undefined): { text: string; alert: boolean } | null {
+  if (!t) return null;
+  const out = num(t.counts?.out), low = num(t.counts?.low), neg = num(t.counts?.negative);
+  // Ürün sayısı ekran başlığında; bant 360 pt genişlikte tek satıra sığsın diye tekrar edilmez.
+  const parts = [`Satılabilir ${fmt(t.sellable)}`];
+  if (out > 0) parts.push(`Tükendi ${fmt(out)}`);
+  if (low > 0) parts.push(`Kritik ${fmt(low)}`);
+  return { text: parts.join(" · "), alert: out > 0 || neg > 0 || low > 0 };
+}
+
+export type StockTool = { key: "count" | "warehouses" | "transfers"; label: string; route: string };
+export function stockTools(access: { read: boolean; manage: boolean }): StockTool[] {
+  if (!access.read) return [];
+  const tools: StockTool[] = [];
+  if (access.manage) tools.push({ key: "count", label: "Toplu sayım", route: "/products/count" });
+  tools.push({ key: "warehouses", label: "Depolar", route: "/warehouses" });
+  tools.push({ key: "transfers", label: "Transferler", route: "/stock-transfers" });
+  return tools;
+}
+
+// Satılabilir üstteki ana rakamdır; kırılımda tekrarlanmaz. Ayrılmış yoksa Elde = Satılabilir olduğundan kırılım gösterilmez.
+export function heroFigures(s: { onHand: number; reserved: number; sellable: number }) {
+  if (!num(s.reserved) && num(s.onHand) === num(s.sellable)) return [];
+  return [
+    { key: "on-hand", label: "Elde", value: num(s.onHand) },
+    { key: "reserved", label: "Ayrılmış", value: num(s.reserved) },
+  ];
+}
+export const heroLeading = (hasImage: boolean): "image" | null => (hasImage ? "image" : null);

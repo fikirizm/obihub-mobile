@@ -34,6 +34,9 @@ import { Chip, ChipRow } from "../../src/ui/Chip";
 import { StackHeader } from "../../src/ui/Header";
 import { SearchField } from "../../src/ui/SearchField";
 import { lowStockIds } from "../../src/low-stock";
+import { stockTools } from "../../src/product-screen";
+import { emptyCopy, emptyKind } from "../../src/empty-kind";
+import { useFeedback } from "../../src/ui/Feedback";
 import type { CatalogProduct, ChannelRef } from "../../src/types";
 import { GroupedActions, GroupedCatalog } from "../../src/components/GroupedCatalog";
 
@@ -95,6 +98,8 @@ export default function ProductsScreen() {
   const canCreate = canManage(user, "catalog");
   // D1: hızlı satış girişi (PM kararı) fatura/kasa yönetme yetkisinde.
   const canPos = canSell(user);
+  const tools = stockTools({ read: canAccess(user, "inventory"), manage: canManage(user, "inventory") });
+  const { choose } = useFeedback();
   const { colors, shadows } = useTheme();
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search.trim(), 350);
@@ -327,12 +332,21 @@ export default function ProductsScreen() {
           ) : null}
         </SafeAnimatedView>
       ) : null}
-      {/* Dalga 4: barkodla toplu sayım (stok yönetimi yetkisi). 29 Kas: depolar arası transfer (web Stok > Transferler; okuma stok görüntüleme). */}
-      {canAccess(user, "inventory") ? (
+      {/* Dalga 4 sayım, 29 Kas depo/transfer. T-0142 madde 4: üçü tek "Stok araçları" menüsünde (yetki aynı). */}
+      {tools.length > 0 ? (
         <View style={styles.stockActions}>
-          {canManage(user, "inventory") ? <Button testID="products-count" size="sm" variant="ghost" label="Toplu sayım" onPress={() => router.push("/products/count" as any)} /> : null}
-          <Button testID="products-warehouses" size="sm" variant="ghost" label="Depolar" onPress={() => router.push("/warehouses" as any)} />
-          <Button testID="products-transfers" size="sm" variant="ghost" label="Transferler" onPress={() => router.push("/stock-transfers" as any)} />
+          <Button
+            testID="products-stock-tools"
+            size="sm"
+            variant="ghost"
+            label="Stok araçları"
+            icon={<PackageIcon size={16} color={colors.primary} />}
+            onPress={async () => {
+              const key = await choose({ title: "Stok araçları", options: tools.map((x) => ({ value: x.key, label: x.label })) });
+              const tool = tools.find((x) => x.key === key);
+              if (tool) router.push(tool.route as any);
+            }}
+          />
         </View>
       ) : null}
       <ChipRow>
@@ -580,35 +594,27 @@ export default function ProductsScreen() {
               row
             );
           }}
-          ListEmptyComponent={
-            <EmptyState
-              icon={
-                <PackageIcon
-                  size={30}
-                  color={error ? colors.error : colors.primary}
-                />
-              }
-              title={
-                error
-                  ? "Ürünler yüklenemedi"
-                  : filtered
-                    ? filter === "out" ? "Stoğu biten ürün yok" : "Düşük stoklu ürün yok"
-                    : debounced
-                      ? "Sonuç bulunamadı"
-                      : "Ürün yok"
-              }
-              description={
-                error ||
-                (filtered
-                  ? `${filter === "out" ? "Stoğu biten" : "Kritik stok seviyesine inen"} ürün yok.${scanLimit ? ` Yalnızca ilk ${scanLimit} ürün tarandı.` : ""}`
-                  : debounced
-                    ? "Farklı bir ad, SKU veya barkod deneyin."
-                    : "Ürünler web panelinden eklenir.")
-              }
-              actionLabel={error ? "Tekrar dene" : undefined}
-              onAction={error ? () => fetchPage(1, "reset") : undefined}
-            />
-          }
+          ListEmptyComponent={(() => {
+            // T-0142 madde 6: hata / süzgeç-arama sonucu boş (Filtreleri temizle) / gerçekten ürün yok ayrımı.
+            const kind = emptyKind({ error, filtersActive: filtered || Boolean(debounced) });
+            const c = emptyCopy("products", kind, { error: error || undefined, canImport: canManage(user, "catalog"), canCreate });
+            const desc = kind === "filtered" && filtered && scanLimit ? `${c.description} Yalnızca ilk ${scanLimit} ürün tarandı.` : c.description;
+            const act =
+              c.action === "retry" ? () => fetchPage(1, "reset")
+              : c.action === "clear" ? () => { setSearch(""); setFilter("all"); }
+              : c.action === "import" ? () => router.push("/channel-import" as any)
+              : c.action === "new" ? () => router.push("/products/new")
+              : undefined;
+            return (
+              <EmptyState
+                icon={<PackageIcon size={30} color={error ? colors.error : colors.primary} />}
+                title={kind === "filtered" && filtered && !debounced ? (filter === "out" ? "Stoğu biten ürün yok" : "Düşük stoklu ürün yok") : c.title}
+                description={desc}
+                actionLabel={c.actionLabel}
+                onAction={act}
+              />
+            );
+          })()}
           ListFooterComponent={
             loadingMore ? (
               <ActivityIndicator

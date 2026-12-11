@@ -40,6 +40,7 @@ import {
 import { Skeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button, ButtonGroup } from "../../src/ui/Button";
+import { ACTION_LABELS, actionLayout, type DocAction } from "../../src/doc-actions";
 import { useFeedback } from "../../src/ui/Feedback";
 import { DeleteGuardSheet } from "../../src/components/DeleteGuardSheet";
 import { doneText, type GuardAction } from "../../src/delete-guard";
@@ -98,6 +99,12 @@ function DetailSkeleton() {
   );
 }
 
+// T-0142: eski testID'ler korunur.
+const EXP_IDS: Partial<Record<DocAction, string>> = {
+  pay: "expense-pay-btn", pdf: "expense-pdf-btn", copy: "expense-copy-btn", events: "expense-history-btn",
+  archive: "expense-archive-btn", unarchive: "expense-unarchive-btn", delete: "expense-delete-btn",
+};
+
 export default function ExpenseDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = String(params.id || "");
@@ -111,7 +118,7 @@ export default function ExpenseDetailScreen() {
   // Ödeme kapısı (web ExpenseInvoicesPage canPay): modül açık ve sunucu yeteneği payable_payment.
   const [payCap, setPayCap] = useState(false);
   // 16 Kas: silme / arşivleme (Paraşüt gibi; engelleri sunucu söyler).
-  const { toast } = useFeedback();
+  const { toast, choose } = useFeedback();
   const [life, setLife] = useState<GuardAction | null>(null);
   const [unarchiving, setUnarchiving] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -224,6 +231,58 @@ export default function ExpenseDetailScreen() {
     ["Genel toplam (borç)", money(d.totals.payable)],
   ];
 
+  const manage = canManage(user, "billing");
+  const docTitle = [d.supplier.name, d.document_number].filter(Boolean).join(" · ");
+  const layout = actionLayout(
+    [canPay && "pay", "pdf", manage && "copy", "events", manage && (d.archived ? "unarchive" : "archive"), manage && "delete"].filter(Boolean) as DocAction[],
+  );
+  const expLabel = (a: DocAction) => (a === "pdf" ? "PDF" : ACTION_LABELS[a]);
+  const onPdf = async () => {
+    if (!token || pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      const b64 = await getExpensePdf(token, d.id);
+      if (Platform.OS === "web") toast("PDF hazır (web önizlemesinde açılmaz).", "info");
+      else {
+        const path = `${FileSystem.cacheDirectory}${String(d.document_number || "gider").replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+        await FileSystem.writeAsStringAsync(path, b64, { encoding: FileSystem.EncodingType.Base64 });
+        await printOrShare(path);
+      }
+    } catch (e: any) {
+      toast(e?.message || "PDF alınamadı.", "error");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+  const onUnarchive = async () => {
+    if (!token || unarchiving) return;
+    setUnarchiving(true);
+    try {
+      await runExpenseLifecycle(token, d.id, "unarchive");
+      toast("Fatura arşivden çıkarıldı.", "success");
+      load();
+    } catch (e: any) {
+      toast(e?.message && !/^Sunucu hatası/.test(e.message) ? e.message : "Fatura arşivden çıkarılamadı.", "error");
+    } finally {
+      setUnarchiving(false);
+    }
+  };
+  const none = () => {};
+  const run: Record<DocAction, () => void> = {
+    pay: () => router.push({ pathname: "/expenses/pay", params: { ref: d.payable!.ref, title: docTitle } }),
+    pdf: onPdf,
+    copy: () => router.push({ pathname: "/expenses/new", params: { copy: d.id } }),
+    events: () => router.push({ pathname: "/expenses/history", params: { ref: d.id, title: docTitle } } as any),
+    archive: () => setLife("archive"),
+    unarchive: onUnarchive,
+    delete: () => setLife("delete"),
+    collect: none, cheque: none, officialize: none, remind: none, share: none, edit: none, meta: none, return: none, dispatch: none, cancel: none,
+  };
+  const openMore = async () => {
+    const pick = await choose<DocAction>({ title: "Diğer işlemler", message: docTitle || undefined, options: layout.more.map((a) => ({ value: a, label: expLabel(a) })) });
+    if (pick) run[pick]();
+  };
+
   return (
     <View
       style={[styles.wrap, { backgroundColor: colors.background }]}
@@ -287,29 +346,18 @@ export default function ExpenseDetailScreen() {
           </View>
         ) : null}
 
-        {canPay ? (
-          <SafeAnimatedView
-            entering={FadeInDown.delay(60).duration(380)}
-            style={styles.payWrap}
-          >
-            <Button
-              testID="expense-pay-btn"
-              label="Ödeme ekle"
-              icon={<WalletIcon size={18} color={colors.onPrimary} />}
-              onPress={() =>
-                router.push({
-                  pathname: "/expenses/pay",
-                  params: {
-                    ref: d.payable!.ref,
-                    title: [d.supplier.name, d.document_number]
-                      .filter(Boolean)
-                      .join(" · "),
-                  },
-                })
-              }
-            />
-          </SafeAnimatedView>
-        ) : null}
+        {/* T-0142 madde 2: satış faturasıyla aynı hiyerarşi — ana işlem Ödeme ekle, bağlamsal 3, Diğer işlemler, en altta Riskli işlemler. */}
+        <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)} style={styles.payWrap}>
+          {layout.primary ? (
+            <Button testID="expense-pay-btn" label={ACTION_LABELS[layout.primary]} icon={<WalletIcon size={18} color={colors.onPrimary} />} onPress={run[layout.primary]} />
+          ) : null}
+          <ButtonGroup>
+            {layout.contextual.map((a) => (
+              <Button key={a} testID={EXP_IDS[a]} size="sm" variant="secondary" label={expLabel(a)} busy={a === "pdf" && pdfBusy} onPress={run[a]} />
+            ))}
+            {layout.more.length ? <Button testID="expense-more-btn" size="sm" variant="ghost" label="Diğer işlemler" onPress={openMore} /> : null}
+          </ButtonGroup>
+        </SafeAnimatedView>
 
         <SafeAnimatedView entering={FadeInDown.delay(100).duration(380)}>
           <SectionTitle title="Bilgiler" />
@@ -483,69 +531,14 @@ export default function ExpenseDetailScreen() {
             })}
           </Card>
         </SafeAnimatedView>
-        {/* Dalga 1 P1.3: özet PDF (resmi e-Fatura görüntüsü değil), kopya ve geçmiş. */}
-        <ButtonGroup style={styles.extraRow}>
-          <Button
-            testID="expense-pdf-btn"
-            size="sm"
-            variant="secondary"
-            label="PDF"
-            busy={pdfBusy}
-            onPress={async () => {
-              if (!token || pdfBusy) return;
-              setPdfBusy(true);
-              try {
-                const b64 = await getExpensePdf(token, d.id);
-                if (Platform.OS === "web") toast("PDF hazır (web önizlemesinde açılmaz).", "info");
-                else {
-                  const path = `${FileSystem.cacheDirectory}${String(d.document_number || "gider").replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
-                  await FileSystem.writeAsStringAsync(path, b64, { encoding: FileSystem.EncodingType.Base64 });
-                  await printOrShare(path);
-                }
-              } catch (e: any) {
-                toast(e?.message || "PDF alınamadı.", "error");
-              } finally {
-                setPdfBusy(false);
-              }
-            }}
-          />
-          {canManage(user, "billing") ? (
-            <Button testID="expense-copy-btn" size="sm" variant="secondary" label="Kopyasını oluştur" onPress={() => router.push({ pathname: "/expenses/new", params: { copy: d.id } })} />
-          ) : null}
-          <Button
-            testID="expense-history-btn"
-            size="sm"
-            variant="ghost"
-            label="Geçmiş"
-            onPress={() => router.push({ pathname: "/expenses/history", params: { ref: d.id, title: [d.supplier.name, d.document_number].filter(Boolean).join(" · ") } } as any)}
-          />
-        </ButtonGroup>
-        {canManage(user, "billing") ? (
-          <View style={styles.lifeWrap}>
-            {d.archived ? (
-              <Button
-                testID="expense-unarchive-btn"
-                variant="secondary"
-                label="Arşivden çıkar"
-                busy={unarchiving}
-                onPress={async () => {
-                  if (!token || unarchiving) return;
-                  setUnarchiving(true);
-                  try {
-                    await runExpenseLifecycle(token, d.id, "unarchive");
-                    toast("Fatura arşivden çıkarıldı.", "success");
-                    load();
-                  } catch (e: any) {
-                    toast(e?.message && !/^Sunucu hatası/.test(e.message) ? e.message : "Fatura arşivden çıkarılamadı.", "error");
-                  } finally {
-                    setUnarchiving(false);
-                  }
-                }}
-              />
-            ) : (
-              <Button testID="expense-archive-btn" variant="secondary" label="Faturayı arşivle" onPress={() => setLife("archive")} />
-            )}
-            <Button testID="expense-delete-btn" variant="destructive" label="Faturayı sil" onPress={() => setLife("delete")} />
+        {layout.risky.length ? (
+          <View testID="expense-risky">
+            <SectionTitle title="Riskli işlemler" />
+            <ButtonGroup style={styles.lifeWrap}>
+              {layout.risky.map((a) => (
+                <Button key={a} testID={EXP_IDS[a]} size="sm" variant="destructive" label={ACTION_LABELS[a]} onPress={run[a]} />
+              ))}
+            </ButtonGroup>
           </View>
         ) : null}
       </ScrollView>
@@ -598,9 +591,8 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radius.md,
   },
-  payWrap: { marginHorizontal: spacing.lg, marginTop: spacing.md },
-  extraRow: { flexDirection: "row", gap: spacing.xs, marginHorizontal: spacing.lg, marginTop: spacing.xl },
-  lifeWrap: { marginHorizontal: spacing.lg, marginTop: spacing.md, gap: spacing.xs },
+  payWrap: { marginHorizontal: spacing.lg, marginTop: spacing.md, gap: spacing.sm },
+  lifeWrap: { marginHorizontal: spacing.lg },
   emptyRow: {
     flexDirection: "row",
     alignItems: "center",

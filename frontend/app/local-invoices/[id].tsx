@@ -39,6 +39,7 @@ import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Skeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button, ButtonGroup } from "../../src/ui/Button";
+import { ACTION_LABELS, actionLayout, type DocAction } from "../../src/doc-actions";
 import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
 import { POS_PREPAID_NOTE, posPrepaid } from "../../src/pos-invoice";
@@ -49,6 +50,14 @@ import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { LocalInvoice } from "../../src/types";
 
 // Sunucu kalem tutarını `line_total` adıyla döndürür.
+// T-0142: işlem → test kimliği ve meşgul anahtarı (eski testID'ler korunur).
+const ACTION_IDS: Record<DocAction, string> = {
+  collect: "invoice-collect", pay: "invoice-pay", cheque: "invoice-cheque", officialize: "invoice-officialize", remind: "invoice-remind",
+  share: "invoice-share", edit: "invoice-edit", pdf: "invoice-pdf", meta: "invoice-meta", copy: "invoice-copy", return: "invoice-return",
+  dispatch: "invoice-dispatch", archive: "invoice-archive", unarchive: "invoice-archive", events: "invoice-events", cancel: "invoice-cancel", delete: "invoice-delete",
+};
+const ACTION_BUSY: Partial<Record<DocAction, string>> = { collect: "payment", officialize: "official", pdf: "pdf", copy: "copy", archive: "archive", unarchive: "archive", delete: "delete" };
+
 function lineTotal(l: { total?: number; line_total?: number }) {
   return l.line_total ?? l.total;
 }
@@ -111,6 +120,8 @@ export default function LocalInvoiceDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState<"official" | "payment" | "edoc" | "resend" | "delete" | "void" | "copy" | "archive" | "pdf" | null>(null);
+  // T-0142: tahsilat takibinden hatırlatma koşulu ve alıcı ("Hatırlat" bağlamsal işlem).
+  const [followup, setFollowup] = useState<{ canRemind: boolean; recipient?: string } | null>(null);
   const [voidingId, setVoidingId] = useState<string | null>(null);
   // C4 eki: firmada tahsilatı Paraşüt'e yazma açık mı (okunamazsa kapalı).
   const [caps, setCaps] = useState<{ payment_sync: boolean }>({ payment_sync: false });
@@ -268,6 +279,52 @@ export default function LocalInvoiceDetailScreen() {
   // İade faturasına tahsilat alınmaz (sunucu 409 INVOICE_IS_REFUND).
   // Web SalesInvoiceFormOS.canCollect: taslağa tahsilat alınmaz (sunucu reddeder) ve işlem kilidi (resmileştirme sürerken) yokken.
   const canCollect = mayWrite && !readOnly && !isCancelled && inv.status !== "taslak" && !(inv as any).officialize_lock && inv?.money_state !== "refund" && remaining > 0.004 && inv?.edoc_state !== "blocked_mismatch" && !posPrepaid(inv);
+
+  const docTitle = [inv.invoice_number, inv.customer_name].filter(Boolean).join(" · ");
+  const canDispatch = canManage(user, "inventory") && inv.invoice_type !== "iade" && inv.invoice_type !== "teklif" && !isCancelled && inv.status !== "taslak" && (inv as any).stock_mode !== "with_document";
+  const canRemind = mayWrite && !readOnly && !isCancelled && inv.status !== "taslak" && Boolean(followup?.canRemind);
+  const available = ([
+    canCollect && "collect",
+    canCollect && cur === "TRY" && "cheque",
+    canOfficialize && "officialize",
+    canRemind && "remind",
+    mayWrite && lc.share && "share",
+    canEditInvoice && "edit",
+    lc.preview && "pdf",
+    mayWrite && lc.edit_meta && !canEditInvoice && "meta",
+    mayWrite && lc.copy && "copy",
+    mayWrite && lc.return && "return",
+    canDispatch && "dispatch",
+    mayWrite && lc.archive && (inv.archived ? "unarchive" : "archive"),
+    "events",
+    mayWrite && lc.cancel && "cancel",
+    canDelete && "delete",
+  ].filter(Boolean) as DocAction[]);
+  const layout = actionLayout(available);
+  const actionLabel = (a: DocAction) => (a === "pdf" && lc.official_pdf ? "Resmi PDF" : ACTION_LABELS[a]);
+  const run: Record<DocAction, () => void> = {
+    collect: () => onCollect(),
+    pay: () => {},
+    cheque: () => router.push({ pathname: "/cheques/receive", params: { invoiceId: inv.id, amount: String(remaining.toFixed(2)), title: docTitle, drawer: inv.customer_name || "" } } as any),
+    officialize: () => onOfficialize(),
+    remind: () => router.push({ pathname: "/local-invoices/reminder", params: { id: inv.id, title: inv.invoice_number || "Fatura", to: followup?.recipient || "" } } as any),
+    share: () => router.push({ pathname: "/quotes/share", params: { id: inv.id, kind: "invoice", title: docTitle } }),
+    edit: () => router.push({ pathname: "/local-invoices/new", params: { id: inv.id } }),
+    pdf: () => onPdf(),
+    meta: () => router.push({ pathname: "/local-invoices/meta", params: { id: inv.id, title: inv.invoice_number || "" } }),
+    copy: () => onCopy(),
+    return: () => router.push({ pathname: "/local-invoices/returns", params: { id: inv.id, title: docTitle } }),
+    dispatch: () => router.push({ pathname: "/dispatch/new", params: { invoiceId: inv.id, title: docTitle } } as any),
+    archive: () => onArchive(),
+    unarchive: () => onArchive(),
+    events: () => router.push({ pathname: "/local-invoices/events", params: { id: inv.id, title: inv.invoice_number || "" } }),
+    cancel: () => router.push({ pathname: "/local-invoices/cancel", params: { id: inv.id, title: [inv.invoice_number, inv.customer_name, formatMoney(inv.total, cur)].filter(Boolean).join(" · ") } }),
+    delete: () => onDelete(),
+  };
+  const openMore = async () => {
+    const pick = await choose<DocAction>({ title: "Diğer işlemler", message: docTitle || undefined, options: layout.more.map((a) => ({ value: a, label: actionLabel(a) })) });
+    if (pick) run[pick]();
+  };
 
   // Dalga 2: resmileştirme ayrı onay sayfasında (internet satışı, iade e-belgesi).
   const onOfficialize = () =>
@@ -655,106 +712,24 @@ export default function LocalInvoiceDetailScreen() {
         {posPrepaid(inv) && remaining > 0.004 ? (
           <Text testID="invoice-pos-prepaid" style={[type.caption, { color: colors.textTertiary, marginHorizontal: spacing.lg }]}>{POS_PREPAID_NOTE}</Text>
         ) : null}
-        {canOfficialize || canCollect || canEditInvoice ? (
-          <SafeAnimatedView entering={FadeInDown.delay(80).duration(380)}>
-            <ButtonGroup style={styles.actions}>
-              {canCollect ? <Button testID="invoice-collect" label="Tahsilat ekle" busy={busy === "payment"} disabled={Boolean(busy)} onPress={onCollect} /> : null}
-              {canCollect && cur === "TRY" ? (
-                <Button
-                  testID="invoice-cheque"
-                  label="Çek al"
-                  variant="secondary"
-                  disabled={Boolean(busy)}
-                  onPress={() => router.push({ pathname: "/cheques/receive", params: { invoiceId: inv.id, amount: String(remaining.toFixed(2)), title: [inv.invoice_number, inv.customer_name].filter(Boolean).join(" · "), drawer: inv.customer_name || "" } } as any)}
-                />
-              ) : null}
-              {canOfficialize ? (
-                <Button testID="invoice-officialize" label="Resmileştir" variant="secondary" busy={busy === "official"} disabled={Boolean(busy)} onPress={onOfficialize} />
-              ) : null}
-              {canEditInvoice ? (
-                <Button testID="invoice-edit" label="Düzenle" variant="secondary" disabled={Boolean(busy)} onPress={() => router.push({ pathname: "/local-invoices/new", params: { id: inv.id } })} />
-              ) : null}
-            </ButtonGroup>
-          </SafeAnimatedView>
-        ) : null}
-
-
-        {/* D-12 yaşam döngüsü: düğmeler sunucunun actions'ına göre (iptal, iade, kopya, arşiv, geçmiş, PDF). */}
-        {mayWrite || lc.preview ? (
-          <SafeAnimatedView entering={FadeInDown.delay(100).duration(380)}>
-            <SectionTitle title="Belge işlemleri" action={inv.archived ? <StatusBadge label="Arşivde" kind="neutral" size="sm" /> : undefined} />
-            <ButtonGroup style={styles.docActions}>
-              {lc.preview ? <Button testID="invoice-pdf" size="sm" variant="secondary" label={lc.official_pdf ? "Resmi PDF" : "PDF / Yazdır"} busy={busy === "pdf"} disabled={Boolean(busy)} onPress={onPdf} /> : null}
-              {mayWrite && lc.edit_meta && !canEditInvoice ? (
-                <Button
-                  testID="invoice-meta"
-                  size="sm"
-                  variant="secondary"
-                  label="Fatura ismi ve bilgiler"
-                  disabled={Boolean(busy)}
-                  onPress={() => router.push({ pathname: "/local-invoices/meta", params: { id: inv.id, title: inv.invoice_number || "" } })}
-                />
-              ) : null}
-              {mayWrite && lc.share ? (
-                <Button
-                  testID="invoice-share"
-                  size="sm"
-                  variant="secondary"
-                  label="E-posta ile paylaş"
-                  disabled={Boolean(busy)}
-                  onPress={() => router.push({ pathname: "/quotes/share", params: { id: inv.id, kind: "invoice", title: [inv.invoice_number, inv.customer_name].filter(Boolean).join(" · ") } })}
-                />
-              ) : null}
-              {mayWrite && lc.copy ? <Button testID="invoice-copy" size="sm" variant="secondary" label="Kopyasını oluştur" busy={busy === "copy"} disabled={Boolean(busy)} onPress={onCopy} /> : null}
-              {mayWrite && lc.return ? (
-                <Button
-                  testID="invoice-return"
-                  size="sm"
-                  variant="secondary"
-                  label="İade oluştur"
-                  disabled={Boolean(busy)}
-                  onPress={() => router.push({ pathname: "/local-invoices/returns", params: { id: inv.id, title: [inv.invoice_number, inv.customer_name].filter(Boolean).join(" · ") } })}
-                />
-              ) : null}
-              {mayWrite && lc.cancel ? (
-                <Button
-                  testID="invoice-cancel"
-                  size="sm"
-                  variant="destructive"
-                  label="Faturayı iptal et"
-                  disabled={Boolean(busy)}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/local-invoices/cancel",
-                      params: { id: inv.id, title: [inv.invoice_number, inv.customer_name, formatMoney(inv.total, cur)].filter(Boolean).join(" · ") },
-                    })
-                  }
-                />
-              ) : null}
-              {mayWrite && lc.archive ? (
-                <Button testID="invoice-archive" size="sm" variant="secondary" label={inv.archived ? "Arşivden çıkar" : "Faturayı arşivle"} busy={busy === "archive"} disabled={Boolean(busy)} onPress={onArchive} />
-              ) : null}
-              {/* Dalga 5a: faturadan irsaliye (yalnız stok çıkışı faturayla yapılmamışsa; aksi 409 INVOICE_MOVES_STOCK). */}
-              {canManage(user, "inventory") && inv.invoice_type !== "iade" && inv.invoice_type !== "teklif" && !isCancelled && inv.status !== "taslak" && (inv as any).stock_mode !== "with_document" ? (
-                <Button
-                  testID="invoice-dispatch"
-                  size="sm"
-                  variant="secondary"
-                  label="İrsaliye oluştur"
-                  disabled={Boolean(busy)}
-                  onPress={() => router.push({ pathname: "/dispatch/new", params: { invoiceId: inv.id, title: [inv.invoice_number, inv.customer_name].filter(Boolean).join(" · ") } } as any)}
-                />
-              ) : null}
-              {canDelete ? <Button testID="invoice-delete" size="sm" variant="destructive" label="Faturayı sil" busy={busy === "delete"} disabled={Boolean(busy)} onPress={onDelete} /> : null}
-              <Button
-                testID="invoice-events"
-                size="sm"
-                variant="ghost"
-                label="Geçmiş"
-                onPress={() => router.push({ pathname: "/local-invoices/events", params: { id: inv.id, title: inv.invoice_number || "" } })}
-              />
-            </ButtonGroup>
-            {inv.cancel_reason && !archiveText(inv) ? <Text style={[type.caption, styles.note, { color: colors.textSecondary }]}>{`İptal gerekçesi: ${inv.cancel_reason}`}</Text> : null}
+        {/* T-0142 madde 2: tek ana işlem · bağlamsal 3 · "Diğer işlemler" sayfası; İptal/Sil en altta "Riskli işlemler". */}
+        {layout.primary || layout.contextual.length || layout.more.length ? (
+          <SafeAnimatedView entering={FadeInDown.delay(80).duration(380)} style={styles.actionsWrap}>
+            {inv.archived ? <StatusBadge label="Arşivde" kind="neutral" size="sm" /> : null}
+            {layout.primary ? (
+              <Button testID={ACTION_IDS[layout.primary]} label={ACTION_LABELS[layout.primary]} busy={busy === ACTION_BUSY[layout.primary]} disabled={Boolean(busy)} onPress={run[layout.primary]} />
+            ) : null}
+            {layout.contextual.length || layout.more.length ? (
+              <ButtonGroup>
+                {layout.contextual.map((a) => (
+                  <Button key={a} testID={ACTION_IDS[a]} size="sm" variant="secondary" label={actionLabel(a)} busy={busy === ACTION_BUSY[a]} disabled={Boolean(busy)} onPress={run[a]} />
+                ))}
+                {layout.more.length ? (
+                  <Button testID="invoice-more" size="sm" variant="ghost" label="Diğer işlemler" disabled={Boolean(busy)} onPress={openMore} />
+                ) : null}
+              </ButtonGroup>
+            ) : null}
+            {inv.cancel_reason && !archiveText(inv) ? <Text style={[type.caption, { color: colors.textSecondary }]}>{`İptal gerekçesi: ${inv.cancel_reason}`}</Text> : null}
           </SafeAnimatedView>
         ) : null}
 
@@ -813,7 +788,7 @@ export default function LocalInvoiceDetailScreen() {
 
         {/* Dalga 2: tahsilat takibi (vade, gecikme, hatırlatma); satış faturası, kesilmiş, aynalı değil. */}
         {token && !readOnly && !isCancelled && inv.invoice_type !== "iade" && inv.invoice_type !== "teklif" && inv.status !== "taslak" ? (
-          <CollectionFollowupCard token={token} invoiceId={inv.id} title={inv.invoice_number || "Fatura"} mayWrite={mayWrite} reloadKey={inv} />
+          <CollectionFollowupCard token={token} invoiceId={inv.id} title={inv.invoice_number || "Fatura"} mayWrite={mayWrite} reloadKey={inv} onView={setFollowup} hideRemind />
         ) : null}
 
         {payments.length > 0 ? (
@@ -881,12 +856,23 @@ export default function LocalInvoiceDetailScreen() {
             </Card>
           </SafeAnimatedView>
         ) : null}
+        {layout.risky.length ? (
+          <View testID="invoice-risky">
+            <SectionTitle title="Riskli işlemler" />
+            <ButtonGroup style={styles.docActions}>
+              {layout.risky.map((a) => (
+                <Button key={a} testID={ACTION_IDS[a]} size="sm" variant="destructive" label={ACTION_LABELS[a]} busy={busy === ACTION_BUSY[a]} disabled={Boolean(busy)} onPress={run[a]} />
+              ))}
+            </ButtonGroup>
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  actionsWrap: { marginHorizontal: spacing.lg, marginTop: spacing.md, gap: spacing.sm },
   classRow: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
   docActions: { marginHorizontal: spacing.lg },
   badges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },

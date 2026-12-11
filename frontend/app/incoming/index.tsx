@@ -32,6 +32,7 @@ import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { ListBody } from "../../src/ui/ListBody";
+import { emptyCopy, emptyKind } from "../../src/empty-kind";
 import { IconTile } from "../../src/ui/ListRow";
 import { RowCard } from "../../src/ui/RowCard";
 import { SearchField } from "../../src/ui/SearchField";
@@ -125,6 +126,8 @@ export default function IncomingInvoicesScreen() {
   useEffect(() => {
     setSelected([]);
   }, [view, q, source]);
+  // T-0142 madde 6: süzgeç sonucu boş (Filtreleri temizle) ile kaynakta hiç fatura yok ayrımı; kaynak yoksa ayrı ekran, hata ListBody'de.
+  const incomingEmpty = emptyCopy("incoming", emptyKind({ filtersActive: Boolean(q) || (inboxServed && view !== "all") }));
   const hasPdf = Boolean(source);
   const caps = meta?.capabilities || {};
   const canArchive = inboxServed && mayWrite && caps.archive !== false;
@@ -286,8 +289,10 @@ export default function IncomingInvoicesScreen() {
           <ListBody
             state={list}
             icon={<InboxIcon size={30} color={colors.amber} />}
-            emptyTitle={inboxServed && view !== "all" ? "Bu görünümde fatura yok" : "Gelen fatura yok"}
-            emptyDescription={inboxServed && (view !== "all" || q) ? "Görünümü ya da aramayı değiştirin." : "Bu kaynakta gelen e-fatura bulunmuyor."}
+            emptyTitle={incomingEmpty.title}
+            emptyDescription={incomingEmpty.description}
+            errorTitle={emptyCopy("incoming", "sync_error").title}
+            emptyAction={incomingEmpty.action === "clear" ? { label: incomingEmpty.actionLabel || "Filtreleri temizle", onPress: () => { setView("all"); setSearch(""); } } : null}
             header={
               !selecting ? (
                 <View style={[styles.note, { backgroundColor: colors.amberSoft }]}>

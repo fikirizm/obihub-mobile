@@ -31,6 +31,7 @@ import { ProductMedia, ProductSalesStatus } from "../../src/components/ProductMe
 import { ProductInsightsCard } from "../../src/components/ProductInsightsCard";
 import { ProductNutritionCard } from "../../src/components/ProductNutritionCard";
 import { DetailHero } from "../../src/ui/DetailHero";
+import { heroFigures, heroLeading } from "../../src/product-screen";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
@@ -656,6 +657,7 @@ export default function ProductDetailScreen() {
   const lowStock = outOfStock || Boolean(links?.isLow);
   const reserved = Number(product.reserved || 0);
   const onHand = typeof product.onHand === "number" ? product.onHand : product.stock + reserved;
+  const figures = heroFigures({ onHand, reserved, sellable: product.stock });
   // Özet kartının başlığı iki satırla sınırlıdır; uzun adlar ve kodlar kesilmeden, seçilebilir biçimde altında gösterilir.
   const longName = product.name.length > 40;
   const codes = [
@@ -674,14 +676,13 @@ export default function ProductDetailScreen() {
       >
         <DetailHero
           testID="product-hero"
+          // T-0142 madde 5: görsel yoksa büyük dekoratif simge yok (başlık sola yaslanır, üst alan küçülür).
           leading={
-            <View style={styles.image}>
-              {hasImage ? (
+            heroLeading(hasImage) === "image" ? (
+              <View style={styles.image}>
                 <ExpoImage source={{ uri: product.image_url as string }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-              ) : (
-                <PackageIcon size={28} color={ON_HERO.soft} />
-              )}
-            </View>
+              </View>
+            ) : undefined
           }
           title={product.name}
           subtitle={codes.length === 0 ? "Kod yok" : undefined}
@@ -723,19 +724,20 @@ export default function ProductDetailScreen() {
               valueTestID="product-price"
             />
           </View>
-          <View style={styles.figures} testID="product-stock-figures" accessible accessibilityLabel={`Elde ${onHand}, ayrılmış ${reserved}, satılabilir ${product.stock}`}>
-            {[
-              { k: "on-hand", label: "Elde", v: onHand },
-              { k: "reserved", label: "Ayrılmış", v: reserved },
-              { k: "sellable", label: "Satılabilir", v: product.stock },
-            ].map((f) => (
-              <View key={f.k} style={styles.figure} testID={`product-stock-figures-${f.k}`}>
-                <Text style={styles.figureLabel}>{f.label}</Text>
-                <Text style={[styles.figureValue, tabular, f.v < 0 && { color: HERO_BAD }]}>{f.v.toLocaleString("tr-TR")}</Text>
+          {/* Satılabilir üstte bir kez; kırılım yalnız ayrılmış stok varken (Elde · Ayrılmış). */}
+          {figures.length > 0 ? (
+            <>
+              <View style={styles.figures} testID="product-stock-figures" accessible accessibilityLabel={`Elde ${onHand}, ayrılmış ${reserved}`}>
+                {figures.map((f) => (
+                  <View key={f.key} style={styles.figure} testID={`product-stock-figures-${f.key}`}>
+                    <Text style={styles.figureLabel}>{f.label}</Text>
+                    <Text style={[styles.figureValue, tabular, f.value < 0 && { color: HERO_BAD }]}>{f.value.toLocaleString("tr-TR")}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
-          <Text style={styles.figureHint}>Ayrılmış: stoğu düşülmüş, henüz kargoya verilmemiş siparişler.</Text>
+              <Text style={styles.figureHint}>Ayrılmış: stoğu düşülmüş, henüz kargoya verilmemiş siparişler.</Text>
+            </>
+          ) : null}
           {links ? (
             <Text testID="product-critical-stock" style={styles.figureHint}>Kritik seviye: {criticalText(links.criticalStock, whNames)}</Text>
           ) : null}

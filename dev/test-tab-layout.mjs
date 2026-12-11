@@ -32,11 +32,14 @@ t("HepsiJet sekmede yok; Panel ayrı bir sekme değil, rozetin kendisi", () => {
   assert.equal(all.includes("hepsijet"), false);
   assert.equal(all.filter((x) => x === "dashboard").length, 1);
 });
-t("Mağaza yetkisi yoksa rozet ortada kalır: solda boş yer tutucu", () => {
+t("T-0142: Mağaza yetkisi yoksa da 4 sekme + merkez rozet simetrik; boş yer tutucu yok, Mağaza kilitsiz görünür", () => {
   const s = m.tabSlots({ integrations: false });
-  assert.deepEqual(s.left, [null, "orders"]);
+  assert.deepEqual(s.left, ["integrations", "orders"]);
   assert.deepEqual(s.right, ["finance", "menu"]);
-  assert.deepEqual(m.tabOrder({ integrations: false }), ["orders", "dashboard", "finance", "menu"]);
+  assert.equal(s.left.length, s.right.length);
+  assert.ok(![...s.left, ...s.right].includes(null));
+  assert.deepEqual(m.tabOrder({ integrations: false }), ["integrations", "orders", "dashboard", "finance", "menu"]);
+  assert.equal(m.tabLocked("integrations", { integrations: false }), false, "kilit simgesi/soluk sekme yok");
 });
 t("Panel yönlendirmesi değişmedi: rozet dashboard rotasını açar", () => {
   assert.equal(m.PANEL_ROUTE, "/(tabs)/dashboard");

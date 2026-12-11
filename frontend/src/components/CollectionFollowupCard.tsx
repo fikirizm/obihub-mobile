@@ -11,7 +11,24 @@ import { formatDate, formatMoney } from "../utils";
 import { Button, ButtonGroup } from "../ui/Button";
 import { Card, SectionTitle } from "../ui/ListRow";
 
-export function CollectionFollowupCard({ token, invoiceId, title, mayWrite, reloadKey }: { token: string; invoiceId: string; title: string; mayWrite: boolean; reloadKey?: unknown }) {
+// T-0142: hatırlatma fatura detayında bağlamsal işlem ("Hatırlat"); onView ile koşul ve alıcı üst ekrana verilir, hideRemind ile kartta tekrar edilmez.
+export function CollectionFollowupCard({
+  token,
+  invoiceId,
+  title,
+  mayWrite,
+  reloadKey,
+  onView,
+  hideRemind,
+}: {
+  token: string;
+  invoiceId: string;
+  title: string;
+  mayWrite: boolean;
+  reloadKey?: unknown;
+  onView?: (v: { canRemind: boolean; recipient?: string } | null) => void;
+  hideRemind?: boolean;
+}) {
   const { colors } = useTheme();
   const [raw, setRaw] = useState<any>(null);
   useEffect(() => {
@@ -23,6 +40,13 @@ export function CollectionFollowupCard({ token, invoiceId, title, mayWrite, relo
       live = false;
     };
   }, [token, invoiceId, reloadKey]);
+  useEffect(() => {
+    if (!onView) return;
+    const v = raw ? followupView(raw) : null;
+    onView(v ? { canRemind: Boolean(v.canRemind), recipient: v.recipient } : null);
+    // onView her çizimde yeni olabilir; yalnız veri değişince bildirilir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raw]);
   if (!raw) return null;
   const f = followupView(raw);
   if (f.remaining <= 0.004 && !f.reminderCount) return null;
@@ -49,12 +73,12 @@ export function CollectionFollowupCard({ token, invoiceId, title, mayWrite, relo
           <Text style={[type.caption, { color: colors.textTertiary }]}>{`${f.reminderCount} hatırlatma gönderildi · son ${formatDate(String(f.lastReminder || ""))}`}</Text>
         ) : null}
         {f.notice ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{f.notice}</Text> : null}
-        {mayWrite && (f.canDue || f.canRemind) ? (
+        {mayWrite && (f.canDue || (f.canRemind && !hideRemind)) ? (
           <ButtonGroup style={styles.acts}>
             {f.canDue ? (
               <Button testID="followup-due-change" size="sm" variant="secondary" label="Vadeyi değiştir" onPress={() => router.push({ pathname: "/local-invoices/meta", params: { id: invoiceId, title } })} />
             ) : null}
-            {f.canRemind ? (
+            {f.canRemind && !hideRemind ? (
               <Button
                 testID="followup-remind"
                 size="sm"
