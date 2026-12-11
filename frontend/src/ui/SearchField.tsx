@@ -11,7 +11,12 @@ export function SearchField({
   placeholder,
   testID,
   inset = true,
+  large,
+  autoFocus,
 }: {
+  // Tam ekran seçicinin ana arama alanı (ör. POS müşteri adımı): daha yüksek, büyük yazı.
+  large?: boolean;
+  autoFocus?: boolean;
   value: string;
   onChangeText: (v: string) => void;
   placeholder: string;
@@ -22,7 +27,7 @@ export function SearchField({
   const { colors } = useTheme();
   const [focus, setFocus] = useState(false);
   return (
-    <View style={[styles.wrap, !inset && { marginHorizontal: 0 }, { backgroundColor: colors.fill, borderColor: focus ? colors.primary : "transparent" }]}>
+    <View style={[styles.wrap, !inset && { marginHorizontal: 0 }, large && styles.large, { backgroundColor: colors.fill, borderColor: focus ? colors.primary : "transparent" }]}>
       <SearchIcon size={18} color={colors.textTertiary} />
       <TextInput
         testID={testID}
@@ -36,8 +41,9 @@ export function SearchField({
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
+        autoFocus={autoFocus}
         clearButtonMode="never"
-        style={[styles.input, { color: colors.textPrimary }]}
+        style={[styles.input, large && styles.largeInput, { color: colors.textPrimary }]}
       />
       {value ? (
         <PressableScale onPress={() => onChangeText("")} accessibilityRole="button" accessibilityLabel="Aramayı temizle" style={styles.clear}>
@@ -59,6 +65,8 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.sm,
     marginHorizontal: spacing.lg,
   },
+  large: { minHeight: 56, borderRadius: radius.lg, paddingLeft: spacing.md },
+  largeInput: { fontSize: 18, minHeight: 56 },
   input: { flex: 1, fontSize: 15, paddingVertical: 8, minHeight: 44 },
   clear: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 });

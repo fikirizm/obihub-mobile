@@ -118,6 +118,7 @@ await t("API: /pos/checkout yolları, anahtar başlığı ve gövdeler", async (
     "./api": { request: async (path, opts) => { calls.push({ path, method: opts.method, body: opts.body, key: opts.headers?.["Idempotency-Key"] }); return reply; } },
     "./api-pos": { posSaleFrom: (x) => ({ id: x?.id }) },
     "./pos-checkout": m,
+    "./pos-customer-pick": load("src/pos-customer-pick.ts", { "./pos-checkout": m }),
   });
   reply = { auto_invoice: true };
   assert.deepEqual(await api.getCheckoutSettings("tk"), { autoInvoice: true });

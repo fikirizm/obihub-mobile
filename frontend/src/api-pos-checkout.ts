@@ -2,6 +2,7 @@
 import { request } from "./api";
 import { posSaleFrom } from "./api-pos";
 import { draftFrom } from "./pos-checkout";
+import { type CustomerHit, canSearch, cleanQuery, hitsFrom } from "./pos-customer-pick";
 
 const BASE = "/pos/checkout";
 const enc = encodeURIComponent;
@@ -17,8 +18,16 @@ export async function saveCheckoutSettings(token: string, autoInvoice: boolean):
 }
 
 // Aynı anahtar + aynı sepet/müşteri yeniden gönderilirse aynı taslak döner (ağ belirsizliğinde güvenli).
-export async function createCheckoutDraft(token: string, sale: Record<string, any>, customer: Record<string, string>, idempotencyKey: string) {
-  return draftFrom(await request<any>(`${BASE}/drafts`, { method: "POST", body: JSON.stringify({ sale, customer }), headers: { "Idempotency-Key": idempotencyKey } }, token));
+// T-0141: customerId = mevcut cari kartı (sunucu kartla birleştirir; customer yalnız eksik alanları taşır).
+export async function createCheckoutDraft(token: string, sale: Record<string, any>, customer: Record<string, string>, idempotencyKey: string, customerId?: string) {
+  const body = customerId ? { sale, customer_id: customerId, customer } : { sale, customer };
+  return draftFrom(await request<any>(`${BASE}/drafts`, { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": idempotencyKey } }, token));
+}
+
+// T-0141: hızlı cari arama (ad/unvan, telefon, e-posta, VKN/TCKN; en az 2 harf, en çok 20). Kısa sorguda istek atılmaz.
+export async function searchCheckoutCustomers(token: string, q: string): Promise<CustomerHit[]> {
+  if (!canSearch(q)) return [];
+  return hitsFrom(await request<any>(`${BASE}/customers?q=${enc(cleanQuery(q))}`, { method: "GET" }, token));
 }
 
 export async function listCheckoutDrafts(token: string) {

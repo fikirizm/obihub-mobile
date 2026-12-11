@@ -26,7 +26,7 @@ export const DUMMY_TCKN = "11111111111";
 export const TCKN_NOTE = "TC kimlik no girilmezse fatura nihai tüketici adına (11111111111) kesilir.";
 export const KIND_OPTIONS: { value: CustomerKind; label: string }[] = [
   { value: "individual", label: "Bireysel" },
-  { value: "company", label: "Şirket" },
+  { value: "company", label: "Kurumsal" },
 ];
 
 export const LABEL: Record<FieldKey, string> = {

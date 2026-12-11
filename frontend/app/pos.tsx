@@ -25,9 +25,9 @@ import { markCatalogDirty } from "../src/catalogCache";
 import { useDebounce } from "../src/hooks/useDebounce";
 import { haptic } from "../src/haptics";
 import { NEOPOS_APPS_TEXT, NEOPOS_NOTE, openNeoposApp } from "../src/pos-neopos";
-import { completeCheckoutDraftManual, createCheckoutDraft, deleteCheckoutDraft, listCheckoutDrafts } from "../src/api-pos-checkout";
-import { type CheckoutDraft, customerBody, type CustomerForm, DRAFT_KEPT_TEXT, emptyForm, type FieldKey, serverFieldErrors } from "../src/pos-checkout";
-import { CheckoutCustomerSheet } from "../src/components/CheckoutCustomerSheet";
+import { completeCheckoutDraftManual, createCheckoutDraft, deleteCheckoutDraft, listCheckoutDrafts, searchCheckoutCustomers } from "../src/api-pos-checkout";
+import { type CheckoutDraft, DRAFT_KEPT_TEXT, type FieldKey, serverFieldErrors } from "../src/pos-checkout";
+import { type CheckoutCustomerChoice, CheckoutCustomerSheet, rememberCustomer } from "../src/components/CheckoutCustomerSheet";
 import { CheckoutDrafts } from "../src/components/CheckoutDrafts";
 import { NeoposManualPanel } from "../src/components/NeoposManualPanel";
 import { useNeopos } from "../src/useNeopos";
@@ -263,7 +263,7 @@ export default function PosScreen() {
   const manualOpen = !!manualDraft;
   const [drafts, setDrafts] = useState<CheckoutDraft[]>([]);
   const [draftBusy, setDraftBusy] = useState("");
-  const [sheet, setSheet] = useState<{ initial: CustomerForm; errors?: Partial<Record<FieldKey, string>> } | null>(null);
+  const [sheet, setSheet] = useState<{ errors?: Partial<Record<FieldKey, string>> } | null>(null);
   const [sheetBusy, setSheetBusy] = useState(false);
   const draftKey = useRef(newIdempotencyKey("checkout"));
   const payKeys = useRef<Record<string, string>>({});
@@ -413,7 +413,7 @@ export default function PosScreen() {
     if (free.length && !(await confirm({ title: "Fiyatsız ürün var", message: zeroPriceConfirmText(free), confirmLabel: "Yine de sat" }))) return;
     setError("");
     setTestOk("");
-    setSheet({ initial: emptyForm() });
+    setSheet({});
   };
 
   const payDraft = async (d: CheckoutDraft) => {
@@ -447,11 +447,16 @@ export default function PosScreen() {
   };
 
   // Form onayı: taslak kaydedilir (stok/kasa yazmaz), sepet taslağa geçer, ödeme başlar.
-  const submitCheckout = async (form: CustomerForm) => {
+  const searchCustomers = useCallback((q: string) => (token ? searchCheckoutCustomers(token, q) : Promise.resolve([])), [token]);
+
+  // T-0141: mevcut cari seçildiyse customerId + yalnız eksik alanlar; yeni müşteride tam bilgi.
+  const submitCheckout = async (choice: CheckoutCustomerChoice) => {
     if (!token || sheetBusy) return;
     setSheetBusy(true);
     try {
-      const d = await createCheckoutDraft(token, posPayload(cart, discount || 0, "kart", totals.total), customerBody(form), draftKey.current);
+      const customerId = choice.customerId;
+      const d = await createCheckoutDraft(token, posPayload(cart, discount || 0, "kart", totals.total), choice.customer, draftKey.current, customerId);
+      if (choice.hit) rememberCustomer(choice.hit);
       draftKey.current = newIdempotencyKey("checkout");
       setSheet(null);
       setCart([]);
@@ -1005,11 +1010,11 @@ export default function PosScreen() {
       </KeyboardAvoidingView>
       {sheet ? (
         <CheckoutCustomerSheet
-          initial={sheet.initial}
           total={totals.total}
           busy={sheetBusy}
           serverErrors={sheet.errors}
           submitLabel={`Temassız tahsil et · ${formatTry(totals.total)}`}
+          search={searchCustomers}
           onSubmit={submitCheckout}
           onClose={() => !sheetBusy && setSheet(null)}
         />
