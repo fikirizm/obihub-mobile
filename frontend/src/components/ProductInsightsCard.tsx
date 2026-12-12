@@ -3,10 +3,11 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { getProductInsights, type ProductInsights } from "../api-urun-stok";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../theme/tokens";
+import { spacing, tabular, type } from "../theme/tokens";
 import { formatTry } from "../utils";
 import { Chip, ChipRow } from "../ui/Chip";
 import { LineGroup, SectionTitle } from "../ui/ListRow";
+import { Figures } from "../ui/Studio";
 import { PlatformLogo } from "./PlatformLogo";
 import { Skeleton } from "./Skeleton";
 
@@ -57,26 +58,23 @@ export function ProductInsightsCard({ token, productId, refreshKey = 0 }: { toke
         ))}
       </ChipRow>
       <LineGroup style={styles.card}>
-        <View style={styles.cells}>
-          {state === "loading" && !data
-            ? [0, 1, 2].map((i) => (
-                <View key={i} style={[styles.cell, { backgroundColor: colors.surfaceMuted }]}>
-                  <Skeleton width={40} height={11} />
-                  <Skeleton width={60} height={20} style={{ marginTop: 6 }} />
-                </View>
-              ))
-            : cells.map((c) => (
-                <View key={c.k} style={[styles.cell, { backgroundColor: colors.surfaceMuted, opacity: state === "loading" ? 0.5 : 1 }]}>
-                  <Text style={[type.caption, { color: colors.textSecondary }]}>{c.k}</Text>
-                  <Text style={[styles.big, tabular, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
-                    {c.v}
-                  </Text>
-                </View>
-              ))}
-        </View>
+        {state === "loading" && !data ? (
+          <View style={[styles.cells, { borderColor: colors.border }]}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={styles.cell}>
+                <Skeleton width={40} height={11} />
+                <Skeleton width={60} height={20} style={{ marginTop: 6 }} />
+              </View>
+            ))}
+          </View>
+        ) : (
+          <View style={{ opacity: state === "loading" ? 0.5 : 1 }}>
+            <Figures items={cells.map((c) => ({ label: c.k, value: c.v }))} />
+          </View>
+        )}
         {data && data.byProvider.length ? (
           data.byProvider.map((p, i) => (
-            <View key={`${p.provider}-${i}`} style={[styles.row, { borderTopColor: colors.border }]}>
+            <View key={`${p.provider}-${i}`} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
               <PlatformLogo provider={p.provider} size="xs" />
               <Text style={[type.callout, { color: colors.textPrimary, flex: 1 }]} numberOfLines={1}>
                 {p.label}
@@ -86,7 +84,7 @@ export function ProductInsightsCard({ token, productId, refreshKey = 0 }: { toke
             </View>
           ))
         ) : data && state === "ready" ? (
-          <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md, paddingTop: 0 }]}>Bu dönemde satış yok.</Text>
+          <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Bu dönemde satış yok.</Text>
         ) : null}
       </LineGroup>
     </View>
@@ -94,9 +92,8 @@ export function ProductInsightsCard({ token, productId, refreshKey = 0 }: { toke
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: spacing.lg, overflow: "hidden" },
-  cells: { flexDirection: "row", gap: spacing.xs, padding: spacing.md },
-  cell: { flex: 1, minWidth: 0, alignItems: "center", paddingVertical: spacing.sm, borderRadius: radius.md },
-  big: { fontSize: 18, fontWeight: "800", marginTop: 2 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  card: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
+  cells: { flexDirection: "row", gap: 8, paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  cell: { flex: 1, minWidth: 0 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 52, paddingVertical: spacing.sm },
 });

@@ -45,7 +45,7 @@ export function ProductMedia({
   canEdit: boolean;
   onChanged: (imageUrl: string | null) => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, studio } = useTheme();
   const { toast, confirm, choose } = useFeedback();
   const [busy, setBusy] = useState<string | null>(null);
   const images = links?.images || [];
@@ -150,7 +150,7 @@ export function ProductMedia({
             disabled={!canEdit}
             accessibilityRole="button"
             accessibilityLabel={u === main ? "Ana görsel" : "Görsel"}
-            style={[styles.thumb, { borderColor: u === main ? colors.primary : colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}
+            style={[styles.thumb, { borderColor: u === main ? colors.primary : colors.borderSubtle, backgroundColor: studio.merch }]}
           >
             <ExpoImage source={{ uri: u }} style={styles.img} contentFit="cover" transition={150} />
             {u === main ? (
@@ -171,7 +171,7 @@ export function ProductMedia({
             onPress={pick}
             accessibilityRole="button"
             accessibilityLabel="Görsel ekle"
-            style={[styles.thumb, styles.add, { borderColor: colors.border, backgroundColor: colors.surface }]}
+            style={[styles.thumb, styles.add, { borderColor: colors.border }]}
           >
             {busy === "upload" ? <ActivityIndicator color={colors.primary} /> : <PlusIcon size={22} color={colors.primary} />}
             <Text style={[type.caption, { color: colors.primary, fontWeight: "600" }]}>{busy === "upload" ? "Yükleniyor" : "Ekle"}</Text>

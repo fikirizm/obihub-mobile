@@ -14,7 +14,7 @@ import { PlatformLogo } from "../../src/components/PlatformLogo";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Note } from "../../src/components/sms/SmsParts";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
@@ -94,7 +94,7 @@ export default function QuestionDetailScreen() {
         </LineGroup>
         {productUrl ? <Button testID="question-open-product" size="sm" variant="ghost" label="Ürünü pazaryerinde aç" onPress={() => Linking.openURL(productUrl)} /> : null}
 
-        <View style={[styles.bubble, { backgroundColor: colors.surface, borderColor: colors.border }]} testID="question-text">
+        <View style={[styles.bubble, { borderLeftColor: colors.border }]} testID="question-text">
           <Text style={[type.body, { color: colors.textPrimary }]}>{q.question}</Text>
           <Text style={[type.caption, { color: colors.textTertiary }]}>{[q.customer_name, dayText(q.created_at), q.subject].filter(Boolean).join(" · ")}</Text>
         </View>
@@ -102,7 +102,7 @@ export default function QuestionDetailScreen() {
           <Text style={[type.footnote, { color: colors.textSecondary }]}>{`${q.deadline_source === "estimated" ? "Tahmini son gün" : "Son gün"}: ${dayText(q.answer_deadline)}`}</Text>
         ) : null}
         {q.answer?.text ? (
-          <View style={[styles.bubble, styles.answer, { backgroundColor: colors.infoBg, borderColor: colors.border }]} testID="question-answer">
+          <View style={[styles.bubble, styles.answer, { borderLeftColor: colors.primary }]} testID="question-answer">
             <Text style={[type.body, { color: colors.textPrimary }]}>{q.answer.text}</Text>
             <Text style={[type.caption, { color: colors.textTertiary }]}>{answerMeta(q.answer)}</Text>
           </View>
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   body: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.huge },
   product: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md },
-  bubble: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, gap: spacing.xs, marginRight: spacing.xl },
+  bubble: { borderLeftWidth: 2, paddingLeft: spacing.md, paddingVertical: spacing.xs, gap: spacing.xs, marginRight: spacing.xl },
   answer: { marginRight: 0, marginLeft: spacing.xl },
   meta: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
 });

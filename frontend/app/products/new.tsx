@@ -12,15 +12,15 @@ import { getUiCapabilities } from "../../src/api-gider";
 import { markCatalogDirty, rememberCatalog } from "../../src/catalogCache";
 import { isUncertainWrite } from "../../src/api-finans";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { formatTry } from "../../src/utils";
-import { AlertIcon, PackageIcon, PlusIcon } from "../../src/components/Icons";
+import { PackageIcon, PlusIcon } from "../../src/components/Icons";
 import { EmptyState } from "../../src/components/EmptyState";
 import { Button } from "../../src/ui/Button";
 import { parseAmount, useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
+import { DetailHead, MerchThumb, Notice } from "../../src/ui/Studio";
 import { SectionTitle } from "../../src/ui/ListRow";
 import { DraftBanner } from "../../src/ui/DraftBanner";
 import { useFormDraft } from "../../src/hooks/useFormDraft";
@@ -125,31 +125,15 @@ export default function NewProductScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {draft.pending ? <DraftBanner at={draft.pending.at} onRestore={restoreDraft} onDiscard={draft.discard} /> : null}
-          <HeroCard>
-            <View style={styles.heroRow}>
-              <View style={styles.heroIcon}>
-                <PackageIcon size={22} color={ON_HERO.text} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.heroName} numberOfLines={2}>
-                  {name.trim() || "Ürün adı"}
-                </Text>
-                <Text style={styles.heroSub} numberOfLines={1}>
-                  {[sku.trim() && `SKU ${sku.trim()}`, barcode.trim() && `Barkod ${barcode.trim()}`].filter(Boolean).join(" · ") || "Kod yok"}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.heroStats}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.heroLabel}>Fiyat</Text>
-                <Text style={[styles.heroValue, tabular]}>{formatTry(price || 0)}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.heroLabel}>Açılış stoğu</Text>
-                <Text style={[styles.heroValue, tabular]}>{`${stock ?? 0} adet`}</Text>
-              </View>
-            </View>
-          </HeroCard>
+          <DetailHead
+            leading={<MerchThumb size={52} />}
+            title={name.trim() || "Ürün adı"}
+            subtitle={[sku.trim() && `SKU ${sku.trim()}`, barcode.trim() && `Barkod ${barcode.trim()}`].filter(Boolean).join(" · ") || "Kod yok"}
+            stats={[
+              { label: "Fiyat", value: formatTry(price || 0) },
+              { label: "Açılış stoğu", value: `${stock ?? 0} adet` },
+            ]}
+          />
 
           <SectionTitle title="Ürün bilgileri" />
           <View style={styles.form}>
@@ -165,23 +149,18 @@ export default function NewProductScreen() {
               <FormField testID="np-stock" label="Açılış stoğu" value={stockText} onChangeText={setStockText} keyboardType="number-pad" error={errors.stock} style={{ flex: 1 }} />
             </View>
             {ownerAccounting ? (
-              <View style={[styles.notice, { backgroundColor: colors.surfaceMuted }]}>
-                <AlertIcon size={16} color={colors.textSecondary} />
-                <Text style={[type.footnote, { color: colors.textSecondary, flex: 1 }]}>
-                  Stok sahibi muhasebe programınız; ürün programla eşleşince stok oradan gelir.
-                </Text>
-              </View>
+              <Notice tone="info" last text="Stok sahibi muhasebe programınız; ürün programla eşleşince stok oradan gelir." />
             ) : null}
             <Text style={[type.caption, { color: colors.textTertiary }]}>
               Görsel, kategori ve pazaryeri eşleştirmesini kayıttan sonra ürün detayından ekleyebilirsiniz.
             </Text>
             {uncertain ? (
-              <View style={[styles.notice, { backgroundColor: colors.warningBg }]} testID="np-uncertain">
-                <AlertIcon size={16} color={colors.amber} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-                  Önceki gönderimin sonucu alınamadı; ürün oluşmuş olabilir. Yeniden göndermeden önce Ürünler listesinde arayın.
-                </Text>
-              </View>
+              <Notice
+                testID="np-uncertain"
+                tone="warn"
+                last
+                text="Önceki gönderimin sonucu alınamadı; ürün oluşmuş olabilir. Yeniden göndermeden önce Ürünler listesinde arayın."
+              />
             ) : null}
             <Button testID="np-save" label={uncertain ? "Yine de oluştur" : "Ürünü oluştur"} icon={<PlusIcon size={18} color={uncertain ? colors.error : colors.onPrimary} />} busy={busy} onPress={submit} variant={uncertain ? "destructive" : "primary"} />
           </View>
@@ -196,12 +175,4 @@ const styles = StyleSheet.create({
   body: { paddingTop: spacing.xs, paddingBottom: spacing.huge },
   form: { paddingHorizontal: spacing.lg, gap: spacing.md },
   row2: { flexDirection: "row", gap: spacing.sm },
-  notice: { flexDirection: "row", gap: spacing.xs, alignItems: "flex-start", padding: spacing.sm, borderRadius: radius.md },
-  heroRow: { flexDirection: "row", gap: spacing.sm, alignItems: "center" },
-  heroIcon: { width: 48, height: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: ON_HERO.faint },
-  heroName: { color: ON_HERO.text, fontSize: 18, fontWeight: "800" },
-  heroSub: { color: ON_HERO.soft, fontSize: 12, marginTop: 2 },
-  heroStats: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
-  heroLabel: { color: ON_HERO.soft, fontSize: 12 },
-  heroValue: { color: ON_HERO.text, fontSize: 20, fontWeight: "800", marginTop: 2 },
 });

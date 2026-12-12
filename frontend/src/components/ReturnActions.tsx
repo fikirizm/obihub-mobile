@@ -18,10 +18,11 @@ import {
   type ReturnMode,
 } from "../marketplace-returns";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, type } from "../theme/tokens";
+import { spacing, type } from "../theme/tokens";
 import { Button, ButtonGroup } from "../ui/Button";
 import { useFeedback } from "../ui/Feedback";
 import { FormField } from "../ui/FormField";
+import { Notice } from "../ui/Studio";
 import { OptionPicker } from "./OptionPicker";
 
 type Photo = { uri: string; name: string; type: string };
@@ -119,12 +120,18 @@ export function ReturnActions({ row, token, canAct, onUpdated }: { row: any; tok
 
   if (v.support) {
     return (
-      <View style={[styles.note, { backgroundColor: colors.surfaceMuted }]} testID={`return-support-${id}`}>
-        <Text style={[type.footnote, { color: colors.textSecondary }]}>
-          <Text style={{ fontWeight: "700" }}>{v.support}. </Text>
-          {v.note}
-        </Text>
-      </View>
+      <Notice
+        testID={`return-support-${id}`}
+        tone="info"
+        last
+        style={styles.note}
+        text={
+          <Text style={[type.footnote, { color: colors.textSecondary }]}>
+            <Text style={{ fontWeight: "700" }}>{v.support}. </Text>
+            {v.note}
+          </Text>
+        }
+      />
     );
   }
   const reason = (reasons || []).find((x) => x.id === reasonId);
@@ -158,7 +165,7 @@ export function ReturnActions({ row, token, canAct, onUpdated }: { row: any; tok
         </ButtonGroup>
       ) : null}
       {rejecting ? (
-        <View style={[styles.panel, { borderColor: colors.border, backgroundColor: colors.surfaceMuted }]} testID={`return-reject-panel-${id}`}>
+        <View style={[styles.panel, { borderColor: colors.border }]} testID={`return-reject-panel-${id}`}>
           <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{v.rejectMode === "request" ? "Ret talebi" : "İadeyi reddet"}</Text>
           {reasonsError ? <Text style={[type.footnote, { color: colors.error }]}>{reasonsError}</Text> : null}
           <OptionPicker
@@ -220,7 +227,7 @@ export function ReturnActions({ row, token, canAct, onUpdated }: { row: any; tok
 }
 
 const styles = StyleSheet.create({
-  note: { borderRadius: radius.md, padding: spacing.sm, marginTop: spacing.xs },
+  note: { paddingVertical: spacing.sm, marginTop: spacing.xs },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, justifyContent: "flex-end", marginTop: spacing.xs },
-  panel: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm, marginTop: spacing.xs },
+  panel: { borderTopWidth: StyleSheet.hairlineWidth * 2, paddingTop: spacing.md, gap: spacing.sm, marginTop: spacing.xs },
 });

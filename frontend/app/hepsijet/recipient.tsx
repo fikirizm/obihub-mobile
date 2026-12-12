@@ -276,7 +276,7 @@ function Field({
         style={[
           type.body,
           styles.input,
-          { backgroundColor: colors.surfaceMuted, color: colors.textPrimary, borderColor: focused ? colors.primary : colors.border },
+          { backgroundColor: colors.surface, color: colors.textPrimary, borderColor: focused ? colors.primary : colors.border },
           multiline && styles.inputMultiline,
         ]}
       />

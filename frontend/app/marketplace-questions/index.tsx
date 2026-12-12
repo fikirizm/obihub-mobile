@@ -23,7 +23,7 @@ import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { RowCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
 
 export default function MarketplaceQuestionsScreen() {
@@ -168,28 +168,32 @@ export default function MarketplaceQuestionsScreen() {
               }
             />
           ) : (
-            items.map((it) => {
-              const b = badgeView(it);
-              return (
-                <RowCard
-                  key={it.id}
-                  testID={`question-${it.id}`}
-                  leading={<PlatformLogo provider={String(it.provider || "")} size="sm" />}
-                  title={productTitle(it)}
-                  subtitle={rowMeta(it)}
-                  footer={
-                    <Text style={[type.footnote, { color: colors.textSecondary }]} numberOfLines={2}>
-                      {String(it.question || "")}
-                    </Text>
-                  }
-                  badge={b.label ? <StatusBadge label={b.label} kind={b.kind} size="sm" /> : undefined}
-                  onPress={() => {
-                    setQuestion(it);
-                    router.push({ pathname: "/marketplace-questions/[id]" as any, params: { id: it.id } });
-                  }}
-                />
-              );
-            })
+            <LineGroup>
+              {items.map((it, i) => {
+                const b = badgeView(it);
+                return (
+                  <ListRow
+                    key={it.id}
+                    divider={i > 0}
+                    testID={`question-${it.id}`}
+                    leading={<PlatformLogo provider={String(it.provider || "")} size="sm" />}
+                    title={productTitle(it)}
+                    subtitle={rowMeta(it)}
+                    footer={
+                      <Text style={[type.footnote, { color: colors.textSecondary }]} numberOfLines={2}>
+                        {String(it.question || "")}
+                      </Text>
+                    }
+                    trailing={b.label ? <StatusBadge label={b.label} kind={b.kind} size="sm" /> : undefined}
+                    chevron
+                    onPress={() => {
+                      setQuestion(it);
+                      router.push({ pathname: "/marketplace-questions/[id]" as any, params: { id: it.id } });
+                    }}
+                  />
+                );
+              })}
+            </LineGroup>
           )}
           {!error && page < totalPages ? (
             more ? (

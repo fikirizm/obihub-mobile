@@ -10,7 +10,7 @@ import { haptic } from "../haptics";
 import { stockCountCells, stockCountsNote } from "../low-stock";
 import { stockBand } from "../product-screen";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../theme/tokens";
+import { spacing, tabular, type } from "../theme/tokens";
 import { ArrowRightIcon, PackageIcon } from "./Icons";
 import { Skeleton } from "./Skeleton";
 import { StockMovements } from "./StockMovements";
@@ -62,10 +62,10 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
         accessibilityRole="button"
         accessibilityState={{ expanded: false }}
         accessibilityLabel={`Stok özeti: ${band?.text || "yükleniyor"}. Ayrıntı için dokunun`}
-        style={[styles.band, { backgroundColor: colors.surface }]}
+        style={[styles.band, { borderBottomColor: colors.border }]}
       >
-        <View style={[styles.iconTile, { backgroundColor: band?.alert ? colors.warningBg : colors.primarySoft }]}>
-          <PackageIcon size={16} color={band?.alert ? colors.amber : colors.primary} />
+        <View style={styles.iconTile}>
+          <PackageIcon size={18} color={band?.alert ? colors.amber : colors.textPrimary} />
         </View>
         {band ? (
           <Text style={[type.footnote, tabular, { color: colors.textPrimary, flex: 1, minWidth: 0, fontWeight: "600" }]} numberOfLines={1}>
@@ -91,7 +91,7 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
 
   return (
     <View style={styles.wrap} testID="stock-overview">
-      <View style={[styles.card, { backgroundColor: colors.surface }]}>
+      <View style={[styles.card, { borderBottomColor: colors.border }]}>
         <Pressable
           testID="stock-band-collapse"
           onPress={() => {
@@ -103,8 +103,8 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
           accessibilityLabel="Stok özetini daralt"
           style={styles.head}
         >
-          <View style={[styles.iconTile, { backgroundColor: colors.primarySoft }]}>
-            <PackageIcon size={16} color={colors.primary} />
+          <View style={styles.iconTile}>
+            <PackageIcon size={18} color={colors.textPrimary} />
           </View>
           <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>Stok özeti</Text>
           {totals ? (
@@ -114,16 +114,16 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
             <ArrowRightIcon size={16} color={colors.textTertiary} />
           </View>
         </Pressable>
-        <View style={styles.cells}>
+        <View style={[styles.cells, { borderTopColor: colors.border }]}>
           {state === "loading"
             ? [0, 1, 2].map((i) => (
-                <View key={i} style={[styles.cell, { backgroundColor: colors.surfaceMuted }]}>
+                <View key={i} style={styles.cell}>
                   <Skeleton width={48} height={11} />
                   <Skeleton width={64} height={22} style={{ marginTop: 6 }} />
                 </View>
               ))
             : cells.map((c) => (
-                <View key={c.key} style={[styles.cell, { backgroundColor: colors.surfaceMuted }]} testID={`stock-total-${c.key}`}>
+                <View key={c.key} style={styles.cell} testID={`stock-total-${c.key}`}>
                   <Text style={[type.caption, { color: colors.textSecondary }]}>{c.label}</Text>
                   <Text
                     style={[styles.big, tabular, { color: c.tone || colors.textPrimary }]}
@@ -136,7 +136,7 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
               ))}
         </View>
         {totals && stockCountCells(totals.counts).length > 0 ? (
-          <View style={styles.cells}>
+          <View style={[styles.cells, { borderTopColor: colors.border }]}>
             {stockCountCells(totals.counts).map((c) => (
               <Pressable
                 key={c.key}
@@ -145,7 +145,7 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
                 onPress={() => c.filter && onFilter?.(c.filter)}
                 accessibilityRole={c.filter && onFilter ? "button" : undefined}
                 accessibilityLabel={`${c.label}: ${fmt(c.value)}`}
-                style={[styles.cell, { backgroundColor: colors.surfaceMuted }]}
+                style={styles.cell}
               >
                 <Text style={[type.caption, { color: colors.textSecondary }]}>{c.label}</Text>
                 <Text style={[styles.big, tabular, { color: c.value > 0 && c.key !== "low" ? colors.error : c.value > 0 ? colors.amber : colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -204,15 +204,15 @@ export function StockOverview({ refreshKey = 0, onFilter }: { refreshKey?: numbe
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: spacing.sm },
-  band: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.lg, marginBottom: spacing.sm },
-  card: { borderRadius: radius.lg, overflow: "hidden" },
-  head: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.md },
-  iconTile: { width: 30, height: 30, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
-  cells: { flexDirection: "row", gap: spacing.xs, padding: spacing.md },
-  cell: { flex: 1, minWidth: 0, borderRadius: radius.md, paddingVertical: spacing.sm, alignItems: "center" },
-  big: { fontSize: 22, fontWeight: "800", letterSpacing: -0.4, marginTop: 2 },
-  hint: { paddingHorizontal: spacing.md, marginTop: -spacing.xs, paddingBottom: spacing.sm },
-  toggle: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 44 },
+  band: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 48, paddingVertical: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth * 2, marginBottom: spacing.sm },
+  card: { borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  head: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 48, paddingVertical: spacing.xs },
+  iconTile: { width: 22, alignItems: "center", justifyContent: "center" },
+  cells: { flexDirection: "row", gap: 8, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth * 2 },
+  cell: { flex: 1, minWidth: 0, justifyContent: "space-between" },
+  big: { fontSize: 22, fontWeight: "700", letterSpacing: -0.5, marginTop: 6 },
+  hint: { paddingBottom: spacing.sm },
+  toggle: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth * 2, minHeight: 44 },
   moves: { marginTop: spacing.sm, marginHorizontal: -spacing.lg },
   allLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, marginTop: spacing.xs },
 });

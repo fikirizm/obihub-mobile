@@ -4,11 +4,12 @@ import { Linking, StyleSheet, Text, View } from "react-native";
 import { request } from "../../api";
 import { hbParcelView, parcelBody, parcelErrorText, parcelSavedText, PARCEL_MAX } from "../../parcels";
 import { useTheme } from "../../theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../theme/tokens";
+import { spacing, tabular, type } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { useFeedback } from "../../ui/Feedback";
 import { PressableScale } from "../KPICard";
-import { AlertIcon, PackageIcon } from "../Icons";
+import { PackageIcon } from "../Icons";
+import { Notice } from "../../ui/Studio";
 
 // − n + seçici (en az 1, en çok `max`). Hızlı art arda dokunuş işlevsel güncellemeyle sayılır.
 export function ParcelStepper({ value, onChange, max = PARCEL_MAX, disabled, testID }: { value: number; onChange: (fn: (n: number) => number) => void; max?: number; disabled?: boolean; testID?: string }) {
@@ -106,10 +107,7 @@ export function HbParcelCard({ token, orderId, canWrite, onSaved }: { token: str
   return (
     <View style={[styles.pad, { gap: spacing.sm }]} testID="hb-parcel">
       {v.suggest ? (
-        <View accessibilityRole="alert" style={[styles.warn, { backgroundColor: colors.warningBg }]} testID="hb-parcel-suggest">
-          <AlertIcon size={14} color={colors.amber} />
-          <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{v.suggest}</Text>
-        </View>
+        <Notice testID="hb-parcel-suggest" tone="warn" style={styles.warn} text={v.suggest} />
       ) : null}
       <View style={styles.head}>
         <PackageIcon size={16} color={colors.textSecondary} />
@@ -127,7 +125,7 @@ export function HbParcelCard({ token, orderId, canWrite, onSaved }: { token: str
 const styles = StyleSheet.create({
   pad: { paddingVertical: spacing.sm },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  warn: { flexDirection: "row", gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, alignItems: "flex-start" },
+  warn: { paddingVertical: spacing.sm },
   stepper: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   stepBtn: { width: 34, height: 34, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   stepValue: { minWidth: 28, textAlign: "center" },

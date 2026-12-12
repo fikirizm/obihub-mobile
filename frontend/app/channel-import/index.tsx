@@ -25,7 +25,8 @@ import {
   stepForRun,
 } from "../../src/channel-import";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, tabular, type } from "../../src/theme/tokens";
+import { Figures } from "../../src/ui/Studio";
 import { EmptyState } from "../../src/components/EmptyState";
 import { PackageIcon } from "../../src/components/Icons";
 import { Note } from "../../src/components/sms/SmsParts";
@@ -221,13 +222,8 @@ export default function ChannelImportScreen() {
     const v = reviewView(run);
     body = (
       <>
-        <View style={[styles.block, styles.stats]} testID="ci-review-stats">
-          {v.stats.map((s) => (
-            <View key={s.label} style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[type.caption, { color: colors.textTertiary }]}>{s.label}</Text>
-              <Text style={[type.headline, tabular, { color: s.value && s.tone === "warning" ? colors.amber : colors.textPrimary }]}>{s.value.toLocaleString("tr-TR")}</Text>
-            </View>
-          ))}
+        <View style={styles.block} testID="ci-review-stats">
+          <Figures items={v.stats.map((s) => ({ label: s.label, value: s.value.toLocaleString("tr-TR"), tone: s.value && s.tone === "warning" ? ("warn" as const) : undefined }))} />
         </View>
         <View style={[styles.block, { gap: spacing.xs, marginTop: spacing.sm }]}>
           <Text style={[type.caption, { color: colors.textTertiary }]}>{`${label} · ${v.total.toLocaleString("tr-TR")} ürün bulundu. Henüz hiçbir şey yazılmadı.`}</Text>
@@ -243,14 +239,14 @@ export default function ChannelImportScreen() {
             <ActivityIndicator style={{ margin: spacing.md }} color={colors.primary} />
           ) : rows.items.length ? (
             rows.items.map((r, i) => (
-              <View key={r.id || i} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+              <View key={r.id || i} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                 <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>{`${r.name}${r.variant ? ` · ${r.variant}` : ""}`}</Text>
                 <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{rowCodes(r)}</Text>
                 <Text style={[type.caption, { color: r.decision === "ambiguous" ? colors.amber : r.decision === "skip" ? colors.textTertiary : colors.success }]}>{rowDecisionText(r)}</Text>
               </View>
             ))
           ) : (
-            <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu grupta ürün yok.</Text>
+            <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Bu grupta ürün yok.</Text>
           )}
         </LineGroup>
         {rows.total > 50 ? (
@@ -272,14 +268,13 @@ export default function ChannelImportScreen() {
       <View style={[styles.block, { gap: spacing.sm, marginTop: spacing.md }]} testID="ci-done">
         <Text style={[type.headline, { color: colors.textPrimary }]}>{d.title}</Text>
         {d.message ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{d.message}</Text> : null}
-        <View style={styles.stats}>
-          {d.stats.map((s) => (
-            <View key={s.label} style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[type.caption, { color: colors.textTertiary }]}>{s.label}</Text>
-              <Text style={[type.headline, tabular, { color: s.value && s.tone === "error" ? colors.error : s.value && s.tone === "warning" ? colors.amber : colors.textPrimary }]}>{s.value.toLocaleString("tr-TR")}</Text>
-            </View>
-          ))}
-        </View>
+        <Figures
+          items={d.stats.map((s) => ({
+            label: s.label,
+            value: s.value.toLocaleString("tr-TR"),
+            tone: s.value && s.tone === "error" ? ("bad" as const) : s.value && s.tone === "warning" ? ("warn" as const) : undefined,
+          }))}
+        />
         {error ? <Note tone="error">{error}</Note> : null}
         {d.retry ? <Button testID="ci-retry" variant="secondary" label="Kalanları yeniden dene" onPress={apply} /> : null}
         {d.queued ? <Button testID="ci-open-queue" variant="secondary" label="Onay bekleyenleri gör" onPress={() => router.push({ pathname: "/channel-import/queue", params: { integrationId: integ?.id || "" } } as any)} /> : null}
@@ -300,8 +295,6 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   center: { alignItems: "center", gap: spacing.sm, marginTop: spacing.xl },
-  stats: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  stat: { flexBasis: "48%", flexGrow: 1, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
-  row: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: 2 },
+  row: { paddingVertical: spacing.sm, gap: 2 },
   pager: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.xs },
 });

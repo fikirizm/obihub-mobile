@@ -25,8 +25,8 @@ import type { ChannelRef } from "../../src/types";
 import { useDebounce } from "../../src/hooks/useDebounce";
 import { haptic } from "../../src/haptics";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
-import { AlertIcon, CheckIcon, LinkIcon, PackageIcon, SearchIcon } from "../../src/components/Icons";
+import { spacing, tabular, type } from "../../src/theme/tokens";
+import { AlertIcon, CheckIcon, LinkIcon, SearchIcon } from "../../src/components/Icons";
 import { EmptyState } from "../../src/components/EmptyState";
 import { PressableScale } from "../../src/components/KPICard";
 import { PlatformLogo } from "../../src/components/PlatformLogo";
@@ -37,6 +37,7 @@ import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { SearchField } from "../../src/ui/SearchField";
+import { DetailHead, GUTTER, MerchThumb, Notice, SectionHead } from "../../src/ui/Studio";
 
 const PER_PAGE = 50;
 const norm = (s: string) => s.trim().toLocaleLowerCase("tr-TR");
@@ -59,7 +60,7 @@ export default function ProductMatchScreen() {
   const target = String(params.target || "");
   const isParasut = target === "parasut";
   const { token, user } = useAuth();
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const { toast, confirm } = useFeedback();
   const insets = useSafeAreaInsets();
   const allowed = canManage(user, "catalog");
@@ -253,56 +254,48 @@ export default function ProductMatchScreen() {
   const header = (
     <View>
       <SafeAnimatedView entering={FadeInDown.duration(360)}>
-        <View style={[styles.productCard, { backgroundColor: colors.surface }]}>
-          <View style={[styles.productIcon, { backgroundColor: colors.primarySoft }]}>
-            <PackageIcon size={20} color={colors.primary} />
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[type.caption, { color: colors.textTertiary }]}>ObiHub ürünü</Text>
-            <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>
-              {links?.name || cachedProduct?.name || "Ürün"}
-            </Text>
-            <Text style={[type.caption, tabular, { color: colors.textSecondary, marginTop: 2 }]} numberOfLines={1}>
-              {[productSku && `SKU ${productSku}`, productBarcode && `Barkod ${productBarcode}`].filter(Boolean).join(" · ") || "Kod yok"}
-            </Text>
-          </View>
-        </View>
+        <DetailHead
+          leading={<MerchThumb size={44} />}
+          eyebrow="ObiHub ürünü"
+          title={links?.name || cachedProduct?.name || "Ürün"}
+          subtitle={[productSku && `SKU ${productSku}`, productBarcode && `Barkod ${productBarcode}`].filter(Boolean).join(" · ") || "Kod yok"}
+        />
       </SafeAnimatedView>
 
       {current ? (
         <SafeAnimatedView entering={FadeInDown.delay(60).duration(360)}>
-          <View
+          <Notice
             testID="match-current"
-            style={[styles.currentCard, { backgroundColor: current.otherStore ? colors.warningBg : colors.successBg }]}
-          >
-            <View style={styles.currentHead}>
-              {current.otherStore ? <AlertIcon size={16} color={colors.amber} /> : <CheckIcon size={16} color={colors.success} />}
-              <Text style={[type.callout, { color: colors.textPrimary, fontWeight: "600", flex: 1 }]}>
-                {current.otherStore ? `Başka bir ${targetName === "Mağaza" ? "mağaza" : "mağazayla"} eşleşik` : "Şu an eşleşik"}
-              </Text>
-            </View>
-            <Text style={[type.caption, tabular, { color: colors.textSecondary }]} numberOfLines={2}>
-              {[current.name || null, `Kimlik ${current.externalId}`, current.barcode ? `Barkod ${current.barcode}` : null].filter(Boolean).join(" · ")}
-            </Text>
-            {current.otherStore ? (
-              <Text style={[type.caption, { color: colors.textSecondary }]}>Yeni seçim bu bağlantının yerini alır.</Text>
-            ) : null}
-            <Button
-              testID="match-unlink"
-              size="sm"
-              variant="secondary"
-              label="Eşleşmeyi kaldır"
-              busy={unlinking}
-              onPress={unlink}
-              style={{ alignSelf: "flex-start" }}
-            />
-          </View>
+            tone={current.otherStore ? "warn" : "good"}
+            icon={current.otherStore ? <AlertIcon /> : <CheckIcon />}
+            style={styles.currentCard}
+            title={current.otherStore ? `Başka bir ${targetName === "Mağaza" ? "mağaza" : "mağazayla"} eşleşik` : "Şu an eşleşik"}
+            text={
+              <View style={{ gap: 2, marginTop: 2 }}>
+                <Text style={[type.caption, tabular, { color: colors.textSecondary }]} numberOfLines={2}>
+                  {[current.name || null, `Kimlik ${current.externalId}`, current.barcode ? `Barkod ${current.barcode}` : null].filter(Boolean).join(" · ")}
+                </Text>
+                {current.otherStore ? (
+                  <Text style={[type.caption, { color: colors.textSecondary }]}>Yeni seçim bu bağlantının yerini alır.</Text>
+                ) : null}
+              </View>
+            }
+            action={
+              <Button
+                testID="match-unlink"
+                size="sm"
+                variant="secondary"
+                label="Eşleşmeyi kaldır"
+                busy={unlinking}
+                onPress={unlink}
+                style={{ alignSelf: "flex-start" }}
+              />
+            }
+          />
         </SafeAnimatedView>
       ) : null}
 
-      <Text style={[type.callout, styles.sectionLabel, { color: colors.textSecondary }]}>
-        {isParasut ? "Paraşüt ürünleri" : `${targetName} ürünleri`}
-      </Text>
+      <SectionHead title={isParasut ? "Paraşüt ürünleri" : `${targetName} ürünleri`} style={styles.sectionLabel} />
       <SearchField testID="match-search" value={search} onChangeText={setSearch} placeholder="Ad, SKU veya barkod ara" />
       {(productBarcode || productSku) && !search ? (
         <ChipRow>
@@ -348,8 +341,7 @@ export default function ProductMatchScreen() {
               }}
               style={[
                 styles.row,
-                { backgroundColor: colors.surface, borderColor: isSel ? colors.primary : colors.borderSubtle },
-                isSel && { backgroundColor: colors.primarySoft },
+                { borderBottomColor: colors.border },
                 index === 0 && { marginTop: spacing.sm },
               ]}
             >
@@ -366,16 +358,19 @@ export default function ProductMatchScreen() {
                 {sameBarcode || sameSku || isCurrent ? (
                   <View style={styles.tags}>
                     {isCurrent ? (
-                      <View style={[styles.tag, { backgroundColor: colors.successBg }]}>
+                      <View style={styles.tag}>
+                        <View style={[styles.tagDot, { backgroundColor: colors.success }]} />
                         <Text style={[type.caption, { color: colors.success, fontWeight: "600" }]}>Şu anki</Text>
                       </View>
                     ) : null}
                     {sameBarcode ? (
-                      <View style={[styles.tag, { backgroundColor: colors.infoBg }]}>
+                      <View style={styles.tag}>
+                        <View style={[styles.tagDot, { backgroundColor: colors.info }]} />
                         <Text style={[type.caption, { color: colors.info, fontWeight: "600" }]}>Barkod aynı</Text>
                       </View>
                     ) : sameSku ? (
-                      <View style={[styles.tag, { backgroundColor: colors.infoBg }]}>
+                      <View style={styles.tag}>
+                        <View style={[styles.tagDot, { backgroundColor: colors.info }]} />
                         <Text style={[type.caption, { color: colors.info, fontWeight: "600" }]}>SKU aynı</Text>
                       </View>
                     ) : null}
@@ -387,7 +382,7 @@ export default function ProductMatchScreen() {
         }}
         ListEmptyComponent={
           loading ? (
-            <View style={[styles.skCard, { backgroundColor: colors.surface }]} accessibilityLabel="Ürünler yükleniyor">
+            <View style={styles.skCard} accessibilityLabel="Ürünler yükleniyor">
               {[0, 1, 2, 3, 4].map((i) => (
                 <RowSkeleton key={i} />
               ))}
@@ -413,8 +408,7 @@ export default function ProductMatchScreen() {
       <View
         style={[
           styles.bar,
-          shadows.md,
-          { backgroundColor: colors.surface, borderTopColor: colors.borderSubtle, paddingBottom: Math.max(insets.bottom, spacing.md) },
+          { backgroundColor: colors.background, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, spacing.md) },
         ]}
       >
         <Text style={[type.caption, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -435,17 +429,15 @@ export default function ProductMatchScreen() {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
-  productCard: { flexDirection: "row", gap: spacing.sm, alignItems: "center", marginHorizontal: spacing.lg, marginTop: spacing.xs, padding: spacing.md, borderRadius: radius.lg, },
-  productIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  currentCard: { marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.lg, gap: spacing.xs },
-  currentHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  sectionLabel: { fontWeight: "600", marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.xs },
-  row: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", marginHorizontal: spacing.lg, marginBottom: spacing.xs, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
+  currentCard: { marginHorizontal: GUTTER, marginTop: spacing.sm },
+  sectionLabel: { marginHorizontal: GUTTER, marginBottom: spacing.xs },
+  row: { flexDirection: "row", gap: 13, alignItems: "flex-start", marginHorizontal: GUTTER, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center", marginTop: 1 },
   radioDot: { width: 10, height: 10, borderRadius: 5 },
   tags: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.xs },
-  tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  skCard: { marginHorizontal: spacing.lg, marginTop: spacing.sm, borderRadius: radius.lg, },
-  skRow: { flexDirection: "row", gap: spacing.sm, alignItems: "center", padding: spacing.md },
+  tag: { flexDirection: "row", alignItems: "center", gap: 5 },
+  tagDot: { width: 6, height: 6, borderRadius: 3 },
+  skCard: { marginHorizontal: GUTTER, marginTop: spacing.sm },
+  skRow: { flexDirection: "row", gap: 13, alignItems: "center", paddingVertical: spacing.md },
   bar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth },
 });

@@ -101,7 +101,7 @@ export function VariantSection({
           onPress={() => router.push({ pathname: "/products/group/[id]", params: { id: groupId } } as any)}
         />
         {group && group.axes.length && variants.length > 1 ? (
-          <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
+          <View style={{ paddingBottom: spacing.md }}>
             <VariantPicker
               testID="product-variant-picker"
               axes={group.axes}

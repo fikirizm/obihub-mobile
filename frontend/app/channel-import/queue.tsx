@@ -9,7 +9,7 @@ import { request } from "../../src/api";
 import { queuePath, queueRowView, resolveBody, resolveError, resolvePath, resolveText } from "../../src/channel-import";
 import { useDebounce } from "../../src/hooks/useDebounce";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, tabular, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
 import { CheckIcon } from "../../src/components/Icons";
 import { PressableScale } from "../../src/components/KPICard";
@@ -41,7 +41,7 @@ function ProductPicker({ token, onPick, onCancel }: { token: string; onPick: (id
     <View style={{ gap: spacing.xs }}>
       <SearchField inset={false} testID="cq-picker-search" value={q} onChangeText={setQ} placeholder="Ürün adı, SKU ya da barkod" />
       {items.map((p) => (
-        <PressableScale key={p.id} testID={`cq-pick-${p.id}`} onPress={() => onPick(String(p.id))} style={[styles.pick, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <PressableScale key={p.id} testID={`cq-pick-${p.id}`} onPress={() => onPick(String(p.id))} style={[styles.pick, { borderColor: colors.border }]}>
           <Text style={[type.body, { color: colors.textPrimary }]} numberOfLines={1}>{p.name}</Text>
           <Text style={[type.caption, { color: colors.textTertiary }]}>{[p.sku && !p.sku_auto && `SKU ${p.sku}`, p.barcode && `Barkod ${p.barcode}`].filter(Boolean).join(" · ") || "Kod yok"}</Text>
         </PressableScale>
@@ -166,9 +166,9 @@ export default function ChannelQueueScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  body: { padding: spacing.md, gap: spacing.xs },
-  cand: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
-  pick: { borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
+  body: { paddingVertical: spacing.md, gap: spacing.xs },
+  cand: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth * 2, paddingVertical: spacing.sm },
+  pick: { borderBottomWidth: StyleSheet.hairlineWidth * 2, paddingVertical: spacing.sm, minHeight: 48, justifyContent: "center" },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   pager: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 });

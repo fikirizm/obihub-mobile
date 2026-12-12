@@ -292,14 +292,14 @@ export function QuickLookSheet({
           style={[
             styles.sheet,
             {
-              backgroundColor: colors.surface,
+              backgroundColor: colors.background,
               paddingBottom: insets.bottom + spacing.md,
             },
           ]}
         >
           <View style={[styles.grabber, { backgroundColor: colors.border }]} />
           <View>
-            <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary }]} numberOfLines={2}>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>
               {target.name || (target.kind === "cari" ? "Cari" : "Ürün")}
             </Text>
             {target.sub ? <Text style={[type.caption, { color: colors.textTertiary }]}>{target.sub}</Text> : null}
@@ -333,8 +333,8 @@ export function QuickLookSheet({
 const styles = StyleSheet.create({
   end: { flex: 1, justifyContent: "flex-end" },
   sheet: {
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
+    borderTopLeftRadius: radius.hero,
+    borderTopRightRadius: radius.hero,
     padding: spacing.lg,
     gap: spacing.md,
   },
@@ -345,6 +345,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     marginTop: -spacing.xs,
   },
+  title: { fontSize: 18, fontWeight: "700", letterSpacing: -0.5 },
   sec: { gap: 6 },
   secTitle: { fontWeight: "700", letterSpacing: 0.3 },
   line: {

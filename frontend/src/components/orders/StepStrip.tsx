@@ -26,7 +26,7 @@ export function StepStrip({ steps }: { steps: Step[] }) {
           <View key={s.key} testID={`step-${s.key}-${s.state}`} style={styles.step}>
             <View style={styles.dotRow}>
               <View style={[styles.line, { backgroundColor: i === 0 ? "transparent" : colors.border }]} />
-              <View style={[styles.dot, { borderColor: err ? colors.error : passed ? "transparent" : colors.border, backgroundColor: err ? colors.errorBg : colors.background }]}>
+              <View style={[styles.dot, { borderColor: err ? colors.error : passed ? "transparent" : colors.border, backgroundColor: colors.background }]}>
                 {passed && !err ? <GradientFill colors={studio.primaryGrad} radius={13} /> : null}
                 <Text style={[styles.num, { color: err ? colors.error : passed ? colors.onPrimary : colors.textSecondary }]}>{i + 1}</Text>
               </View>

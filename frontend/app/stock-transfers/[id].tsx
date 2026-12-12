@@ -191,7 +191,7 @@ export default function StockTransferDetailScreen() {
           {mayWrite && canCancel(t) && !cancelOpen ? <Button testID="trf-cancel-open" variant="ghost" label="Transferi iptal et" onPress={() => setCancelOpen(true)} /> : null}
           {mayWrite && canCancel(t) && cancelOpen ? (
             <LineGroup style={{ marginHorizontal: 0 }}>
-              <View style={{ padding: spacing.md, gap: spacing.sm }}>
+              <View style={{ paddingVertical: spacing.md, gap: spacing.sm }}>
                 <FormField
                   testID="trf-cancel-reason"
                   label="İptal gerekçesi"

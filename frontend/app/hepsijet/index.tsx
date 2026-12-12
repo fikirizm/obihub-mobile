@@ -274,7 +274,7 @@ export default function HepsiJetScreen() {
     const name = c.full_name || "(İsimsiz)";
     const meta = [c.phone, [c.district, c.town, c.city].filter(Boolean).join(" / ")].filter(Boolean).join(" · ") || "Detay yok";
     return (
-      <View style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, active && { backgroundColor: colors.primarySoft }]}>
+      <View style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
         <PressableScale
           testID={`hepsijet-customer-${c.id}`}
           onPress={() => setSelectedCustomerId(active ? "" : c.id)}
@@ -283,7 +283,7 @@ export default function HepsiJetScreen() {
           accessibilityState={{ selected: active }}
           style={styles.rowMain}
         >
-          <View style={[styles.avatar, { backgroundColor: active ? colors.primary : colors.surfaceMuted, borderColor: active ? colors.primary : colors.border }]}>
+          <View style={[styles.avatar, { backgroundColor: active ? colors.primary : "transparent", borderColor: active ? colors.primary : colors.border }]}>
             {active ? <CheckIcon size={18} color={colors.onPrimary} /> : <Text style={[type.callout, { color: colors.textSecondary, fontWeight: "700" }]}>{initialsOf(name)}</Text>}
           </View>
           <View style={styles.fill}>
@@ -311,7 +311,7 @@ export default function HepsiJetScreen() {
   const renderShipment = ({ item: x, index }: { item: HepsiJetManualShipment; index: number }) => {
     const code = x.barcode || x.id;
     return (
-      <View style={[styles.shipmentRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+      <View style={[styles.shipmentRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
         <View style={styles.shipmentHead}>
           <Text style={[type.bodyStrong, tabular, styles.fill, { color: colors.textPrimary }]} numberOfLines={1}>
             #{code}
@@ -504,7 +504,6 @@ function IconAction({
 }) {
   const { colors } = useTheme();
   const fg = tone === "primary" ? colors.primary : tone === "error" ? colors.error : colors.textSecondary;
-  const bg = tone === "primary" ? colors.primarySoft : tone === "error" ? colors.errorBg : colors.surfaceMuted;
   return (
     <PressableScale
       testID={testID}
@@ -513,7 +512,7 @@ function IconAction({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: busy, busy }}
-      style={[styles.iconBtn, { backgroundColor: bg }]}
+      style={[styles.iconBtn, styles.iconAction, { borderColor: colors.border }]}
     >
       {busy ? <ActivityIndicator size="small" color={fg} /> : renderIcon(fg)}
     </PressableScale>
@@ -561,7 +560,7 @@ function Field({
           styles.input,
           numeric && tabular,
           {
-            backgroundColor: colors.surfaceMuted,
+            backgroundColor: colors.surface,
             color: colors.textPrimary,
             borderColor: focused ? colors.primary : colors.border,
           },
@@ -585,11 +584,12 @@ const styles = StyleSheet.create({
   switchRow: { marginTop: spacing.md },
   searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingRight: spacing.lg, marginBottom: spacing.sm },
   listCard: { flex: 1, marginBottom: spacing.lg, overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", paddingRight: spacing.xs },
-  rowMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, paddingLeft: spacing.md },
+  row: { flexDirection: "row", alignItems: "center" },
+  rowMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 13, minHeight: 60, paddingVertical: spacing.sm },
   avatar: { width: 40, height: 40, borderRadius: radius.md, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  shipmentRow: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  iconAction: { borderWidth: 1 },
+  shipmentRow: { paddingVertical: spacing.sm },
   shipmentHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   shipmentActions: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.xs, marginTop: spacing.sm },
 });

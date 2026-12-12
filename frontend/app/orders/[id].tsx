@@ -52,7 +52,6 @@ import { returnBadge } from "../../src/recurring";
 import { dealerOrderBadge } from "../../src/dealer";
 import { PlatformLogo } from "../../src/components/PlatformLogo";
 import {
-  AlertIcon,
   ArrowRightIcon,
   BarcodeIcon,
   CheckIcon,
@@ -102,6 +101,7 @@ import { fetchOrderLabelFile, labelOptionsFor, orderDisplayCodes, orderHasPrinta
 import { getIntegrations } from "../../src/api";
 import { StackHeader } from "../../src/ui/Header";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { MerchThumb, Notice } from "../../src/ui/Studio";
 import { OrderHead } from "../../src/components/orders/OrderHead";
 import { StepStrip } from "../../src/components/orders/StepStrip";
 import { orderSteps } from "../../src/order-steps";
@@ -114,14 +114,7 @@ function DetailSkeleton() {
   const bar = { backgroundColor: colors.border, borderRadius: radius.xs };
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel="Sipariş yükleniyor">
-      <View
-        style={[
-          styles.skHero,
-          {
-            backgroundColor: colors.surfaceElevated,
-          },
-        ]}
-      >
+      <View style={styles.skHero}>
         <View style={styles.skRow}>
           <View style={[styles.skLogo, { backgroundColor: colors.border }]} />
           <View style={styles.flexText}>
@@ -136,34 +129,20 @@ function DetailSkeleton() {
           ))}
         </View>
       </View>
-      <View
-        style={[
-          styles.skBtn,
-          {
-            backgroundColor: colors.surfaceElevated,
-          },
-        ]}
-      />
-      <View style={[styles.skCard, { backgroundColor: colors.surface }]}>
+      <View style={[styles.skBtn, { backgroundColor: colors.border }]} />
+      <View style={styles.skCard}>
         {[0, 1, 2].map((i) => (
           <View
             key={i}
             style={[
               styles.itemRow,
               i > 0 && {
-                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopWidth: StyleSheet.hairlineWidth * 2,
                 borderTopColor: colors.border,
               },
             ]}
           >
-            <View
-              style={[
-                styles.itemImg,
-                {
-                  backgroundColor: colors.surfaceMuted,
-                },
-              ]}
-            />
+            <View style={[styles.itemImg, { backgroundColor: colors.border }]} />
             <View style={styles.flexText}>
               <View style={[bar, { height: 14, width: "78%" }]} />
               <View style={[bar, { height: 12, width: "44%", marginTop: spacing.xs }]} />
@@ -180,7 +159,7 @@ export default function OrderDetail() {
   const orderId = String(params.id || "");
   const providerHint = String(params.provider || "");
   const { token, user } = useAuth();
-  const { colors } = useTheme();
+  const { colors, studio } = useTheme();
   // Liste satırı varsa ilk çizim ondan yapılır; detay gelince birleştirilir.
   const [order, setOrder] = useState<OrderFull | null>(() => rememberedOrderRow(orderId) || null);
   // Adım şeridinde fatura adımının yeri kanal ayarından okunur; okunamazsa not yazılmaz.
@@ -804,61 +783,33 @@ export default function OrderDetail() {
         <StepStrip steps={orderSteps({ ...orderFlow(order, provider, integrations), group: orderGroupOf(order as any) })} />
         {/* Durum standardı (30 Kas): kanal "teslim edilemedi" dediğinde sipariş Kargoda kalır, turuncu uyarı gösterilir. */}
         {isUndelivered(order as any) ? (
-          <View testID="order-undelivered" accessibilityRole="alert" style={{ marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.warningBg, flexDirection: "row", gap: spacing.xs }}>
-            <AlertIcon size={16} color={colors.amber} />
-            <View style={styles.flexText}>
-              <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Teslim edilemedi</Text>
-              <Text style={[type.footnote, { color: colors.textSecondary, marginTop: 2 }]}>{UNDELIVERED_NOTE}</Text>
-            </View>
-          </View>
+          <Notice testID="order-undelivered" tone="warn" style={styles.notice} title="Teslim edilemedi" text={UNDELIVERED_NOTE} />
         ) : null}
         {/* Dalga 5a: pazaryeri iade talebi — yalnız bilgi; stoğu geri alma web'deki öneriyle onaylanır, otomatik stok girişi yok. */}
         {returnBadge(order as any) ? (
-          <View testID="order-return-request" style={{ marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.sm, borderRadius: 12, backgroundColor: colors.warningBg }}>
-            <Text style={[type.footnote, { color: colors.textPrimary }]}>
-              {[returnBadge(order as any)!.label, returnBadge(order as any)!.reason].filter(Boolean).join(" · ")}
-            </Text>
-            <Text style={[type.caption, { color: colors.textSecondary }]}>Sipariş durumu ve stok değişmez; iade gerçekleşince kanal durumuyla güncellenir.</Text>
-          </View>
+          <Notice
+            testID="order-return-request"
+            tone="warn"
+            style={styles.notice}
+            title={[returnBadge(order as any)!.label, returnBadge(order as any)!.reason].filter(Boolean).join(" · ")}
+            text="Sipariş durumu ve stok değişmez; iade gerçekleşince kanal durumuyla güncellenir."
+          />
         ) : null}
 
         {isOffline ? (
-          <View
-            accessibilityRole="alert"
-            style={[
-              styles.notice,
-              {
-                backgroundColor: colors.warningBg,
-              },
-            ]}
-          >
-            <CloudIcon size={16} color={colors.warning} />
-            <Text style={[type.footnote, styles.flexText, { color: colors.textPrimary }]}>
-              Çevrimdışısınız. Önbellekteki son bilgiler gösteriliyor.
-            </Text>
-          </View>
+          <Notice tone="warn" icon={<CloudIcon />} style={styles.notice} text="Çevrimdışısınız. Önbellekteki son bilgiler gösteriliyor." />
         ) : null}
 
         {takeNeeded ? (
           <SafeAnimatedView entering={FadeInDown.delay(50).duration(380)}>
-            <View
-              style={[
-                styles.takeCard,
-                {
-                  backgroundColor: colors.amberSoft,
-                },
-              ]}
-              testID="take-card"
-            >
-              <View style={styles.takeHead}>
-                <ClockIcon size={18} color={colors.amber} />
-                <View style={styles.flexText}>
-                  <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Sipariş onay bekliyor</Text>
-                  <Text style={[type.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-                    {providerLabel(provider)} siparişi işleme alınınca hazırlanmaya başlar ve etiketi oluşur.
-                  </Text>
-                </View>
-              </View>
+            <View style={styles.takeCard} testID="take-card">
+              <Notice
+                tone="warn"
+                icon={<ClockIcon />}
+                last
+                title="Sipariş onay bekliyor"
+                text={`${providerLabel(provider)} siparişi işleme alınınca hazırlanmaya başlar ve etiketi oluşur.`}
+              />
               <Button testID="take-btn" label="İşleme al" busy={takeBusy} onPress={handleTakeInProcessing} style={styles.takeBtn} />
             </View>
           </SafeAnimatedView>
@@ -866,9 +817,7 @@ export default function OrderDetail() {
 
         {/* Faz A: havalesi onaylanmamış web siparişinde kargo/fatura eylemlerinin hemen üstünde uyarı. */}
         {shipWarning(order as any) ? (
-          <View testID="web-order-warning" accessibilityRole="alert" style={[styles.block, { flexDirection: "row", gap: spacing.xs, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.warningBg, marginTop: spacing.md, marginBottom: spacing.sm }]}>
-            <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{shipWarning(order as any)}</Text>
-          </View>
+          <Notice testID="web-order-warning" tone="warn" style={[styles.block, { marginTop: spacing.md }]} text={shipWarning(order as any)!} />
         ) : null}
         {primary && primary !== "take" ? (
           <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)}>
@@ -933,7 +882,7 @@ export default function OrderDetail() {
                   accessibilityLabel={party ? `${contact.name}, cariye git` : undefined}
                   trailing={
                     party ? (
-                      <View testID="customer-party-link" style={[styles.pill, { backgroundColor: colors.primarySoft }]}>
+                      <View testID="customer-party-link" style={styles.pill}>
                         <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Cariye git</Text>
                         <ArrowRightIcon size={14} color={colors.primary} />
                       </View>
@@ -954,8 +903,8 @@ export default function OrderDetail() {
                     onPress={() => openLink(contact.phone!.href, "Arama başlatılamadı.")}
                     accessibilityLabel={`Telefon ${contact.phone.text}, aramak için dokunun`}
                     trailing={
-                      <View style={[styles.pill, { backgroundColor: colors.successBg }]}>
-                        <Text style={[type.caption, { color: colors.success, fontWeight: "700" }]}>Ara</Text>
+                      <View style={styles.pill}>
+                        <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Ara</Text>
                       </View>
                     }
                   />
@@ -974,8 +923,8 @@ export default function OrderDetail() {
                     onPress={() => openLink(contact.email!.href, "E-posta uygulaması açılamadı.")}
                     accessibilityLabel={`E-posta ${contact.email.text}, yazmak için dokunun`}
                     trailing={
-                      <View style={[styles.pill, { backgroundColor: colors.infoBg }]}>
-                        <Text style={[type.caption, { color: colors.info, fontWeight: "700" }]}>Yaz</Text>
+                      <View style={styles.pill}>
+                        <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Yaz</Text>
                       </View>
                     }
                   />
@@ -1027,7 +976,7 @@ export default function OrderDetail() {
                   onPress={() => copyText(contact.billing!, "Fatura adresi")}
                   accessibilityLabel={`Fatura adresi ${contact.billing}, kopyalamak için dokunun`}
                   trailing={
-                    <View style={[styles.iconPill, { backgroundColor: colors.primarySoft }]}>
+                    <View style={styles.iconPill}>
                       <CopyIcon size={14} color={colors.primary} />
                     </View>
                   }
@@ -1095,7 +1044,7 @@ export default function OrderDetail() {
                         accessibilityRole="button"
                         accessibilityLabel={`${p.title} etiketini yazdır`}
                         hitSlop={6}
-                        style={[styles.pill, { backgroundColor: colors.primarySoft, opacity: partPrintBusy && partPrintBusy !== p.barcode ? 0.5 : 1 }]}
+                        style={[styles.pillBtn, { borderColor: colors.border, opacity: partPrintBusy && partPrintBusy !== p.barcode ? 0.5 : 1 }]}
                       >
                         {partPrintBusy === p.barcode ? (
                           <ActivityIndicator size="small" color={colors.primary} />
@@ -1110,7 +1059,7 @@ export default function OrderDetail() {
                           accessibilityRole="button"
                           accessibilityLabel={`${p.barcode} gönderisini iptal et`}
                           hitSlop={6}
-                          style={[styles.pill, { backgroundColor: colors.errorBg, opacity: barcodeBusy && barcodeBusy !== p.barcode ? 0.5 : 1 }]}
+                          style={[styles.pillBtn, { borderColor: colors.border, opacity: barcodeBusy && barcodeBusy !== p.barcode ? 0.5 : 1 }]}
                         >
                           {barcodeBusy === p.barcode ? (
                             <ActivityIndicator size="small" color={colors.error} />
@@ -1124,7 +1073,7 @@ export default function OrderDetail() {
                 />
                 {ownSupported ? (
                   editBarcode === p.barcode ? (
-                    <View style={[styles.parcelRow, { flexWrap: "wrap", backgroundColor: colors.surfaceMuted }]} testID={`part-parcels-edit-${p.barcode}`}>
+                    <View style={[styles.parcelRow, { flexWrap: "wrap" }]} testID={`part-parcels-edit-${p.barcode}`}>
                       <View style={styles.flexText}>
                         <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Koli adedi</Text>
                         <Text style={[type.caption, { color: colors.amber, marginTop: 2 }]}>Gönderi iptal edilip yeniden açılır; yeni takip numarası oluşur.</Text>
@@ -1147,12 +1096,12 @@ export default function OrderDetail() {
                 </React.Fragment>
               ))}
               {ownSummary ? (
-                <View style={[styles.parcelRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]} testID="own-parcel-info">
+                <View style={[styles.parcelRow, { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]} testID="own-parcel-info">
                   <Text style={[type.footnote, styles.flexText, { color: colors.textSecondary }]}>{ownSummary}</Text>
                 </View>
               ) : null}
               {showNewShipment ? (
-                <View style={[styles.parcelRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, flexWrap: "wrap" }]} testID="new-shipment">
+                <View style={[styles.parcelRow, { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border, flexWrap: "wrap" }]} testID="new-shipment">
                   {newOpen ? (
                     <>
                       <View style={styles.flexText}>
@@ -1186,7 +1135,7 @@ export default function OrderDetail() {
                   accessibilityLabel={`${r.title} ${r.code}, kopyalamak için dokunun`}
                   trailing={
                     <View style={styles.rowActions}>
-                      <View style={[styles.iconPill, { backgroundColor: colors.primarySoft }]}>
+                      <View style={styles.iconPill}>
                         <CopyIcon size={14} color={colors.primary} />
                       </View>
                       {r.cancellable ? (
@@ -1196,7 +1145,7 @@ export default function OrderDetail() {
                           accessibilityRole="button"
                           accessibilityLabel={`${r.code} gönderisini iptal et`}
                           hitSlop={6}
-                          style={[styles.pill, { backgroundColor: colors.errorBg, opacity: barcodeBusy && barcodeBusy !== r.code ? 0.5 : 1 }]}
+                          style={[styles.pillBtn, { borderColor: colors.border, opacity: barcodeBusy && barcodeBusy !== r.code ? 0.5 : 1 }]}
                         >
                           {barcodeBusy === r.code ? (
                             <ActivityIndicator size="small" color={colors.error} />
@@ -1210,7 +1159,7 @@ export default function OrderDetail() {
                 />
               ))}
               {ownPickBeforeShip ? (
-                <View style={[styles.parcelRow, { borderTopWidth: parts.length > 0 || trackRows.length > 0 ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }]} testID="own-parcel-row">
+                <View style={[styles.parcelRow, { borderTopWidth: parts.length > 0 || trackRows.length > 0 ? StyleSheet.hairlineWidth * 2 : 0, borderTopColor: colors.border }]} testID="own-parcel-row">
                   <View style={styles.flexText}>
                     <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Koli adedi</Text>
                     <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]}>Tüm koliler tek takip numarasıyla gider.</Text>
@@ -1219,7 +1168,7 @@ export default function OrderDetail() {
                 </View>
               ) : null}
               {showHbParcels && token ? (
-                <View style={{ borderTopWidth: parts.length > 0 || trackRows.length > 0 ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}>
+                <View style={{ borderTopWidth: parts.length > 0 || trackRows.length > 0 ? StyleSheet.hairlineWidth * 2 : 0, borderTopColor: colors.border }}>
                   <HbParcelCard
                     token={token}
                     orderId={order.id}
@@ -1232,7 +1181,7 @@ export default function OrderDetail() {
                 </View>
               ) : null}
               {pickParcels ? (
-                <View style={[styles.parcelRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]} testID="parcel-row">
+                <View style={[styles.parcelRow, { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]} testID="parcel-row">
                   <View style={styles.flexText}>
                     <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{channel === "hepsiburada" ? "Ürünlü etiket kolisi" : "Etiket koli adedi"}</Text>
                     {parcels > 1 ? <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]} testID="parcel-hint">{parcelHint(parcels)}</Text> : null}
@@ -1246,7 +1195,7 @@ export default function OrderDetail() {
                   style={[
                     styles.cardActions,
                     (trackRows.length > 0 || parts.length > 0) && {
-                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopWidth: StyleSheet.hairlineWidth * 2,
                       borderTopColor: colors.border,
                     },
                   ]}
@@ -1279,16 +1228,13 @@ export default function OrderDetail() {
                 </ButtonGroup>
               ) : null}
               {printStatus ? (
-                <View accessibilityLiveRegion="polite" style={[styles.cardNotice, { backgroundColor: colors.primarySoft }]}>
+                <View accessibilityLiveRegion="polite" style={[styles.cardNotice, { borderTopColor: colors.border }]}>
                   <ActivityIndicator size="small" color={colors.primary} />
                   <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{printStatus}</Text>
                 </View>
               ) : null}
               {cargoError ? (
-                <View accessibilityRole="alert" style={[styles.cardNotice, { backgroundColor: colors.errorBg }]}>
-                  <AlertIcon size={16} color={colors.error} />
-                  <Text style={[type.footnote, styles.flexText, { color: colors.error }]}>Son kargo denemesi: {order.cargo_error_message}</Text>
-                </View>
+                <Notice tone="bad" last style={[styles.cardNotice, { borderTopColor: colors.border }]} text={<Text style={[type.footnote, { color: colors.error }]}>Son kargo denemesi: {order.cargo_error_message}</Text>} />
               ) : null}
             </LineGroup>
           </SafeAnimatedView>
@@ -1319,17 +1265,14 @@ export default function OrderDetail() {
               onPress={inv.canOpen ? handleOpenInvoice : undefined}
               trailing={
                 inv.canOpen ? (
-                  <View style={[styles.copyPill, { backgroundColor: colors.primarySoft }]}>
+                  <View style={styles.copyPill}>
                     <Text style={[type.caption, { color: colors.primary, fontWeight: "600" }]}>Aç</Text>
                   </View>
                 ) : undefined
               }
             />
             {attention ? (
-              <View style={[styles.cardNotice, { backgroundColor: colors.warningBg }]} testID="invoice-attention">
-                <AlertIcon size={16} color={colors.amber} />
-                <Text style={[type.footnote, styles.flexText, { color: colors.textPrimary }]}>{attention}</Text>
-              </View>
+              <Notice testID="invoice-attention" tone="warn" last style={[styles.cardNotice, { borderTopColor: colors.border }]} text={attention} />
             ) : null}
             {canWriteOrder && canRetryParasutPayment(order) ? (
               <View style={styles.cardActions}>
@@ -1405,8 +1348,8 @@ export default function OrderDetail() {
           <SectionTitle
             title="Sipariş içeriği"
             action={
-              <View style={[styles.countPill, { backgroundColor: colors.primarySoft }]}>
-                <Text style={[type.caption, tabular, { color: colors.primary, fontWeight: "600" }]}>{items.length} ürün</Text>
+              <View style={styles.countPill}>
+                <Text style={[type.caption, tabular, { color: colors.textSecondary, fontWeight: "600" }]}>{items.length} ürün</Text>
               </View>
             }
           />
@@ -1436,25 +1379,18 @@ export default function OrderDetail() {
                     style={[
                       styles.itemRow,
                       idx > 0 && {
-                        borderTopWidth: StyleSheet.hairlineWidth,
+                        borderTopWidth: StyleSheet.hairlineWidth * 2,
                         borderTopColor: colors.border,
                       },
                     ]}
                   >
-                    <View
-                      style={[
-                        styles.itemImg,
-                        {
-                          backgroundColor: colors.surfaceMuted,
-                        },
-                      ]}
-                    >
-                      {img ? (
+                    {img ? (
+                      <View style={[styles.itemImg, { backgroundColor: studio.merch }]}>
                         <ExpoImage source={{ uri: img }} style={styles.itemImgFill} contentFit="cover" transition={200} />
-                      ) : (
-                        <PackageIcon size={22} color={colors.textTertiary} />
-                      )}
-                    </View>
+                      </View>
+                    ) : (
+                      <MerchThumb size={48} />
+                    )}
                     <View style={styles.flexText}>
                       <Text
                         style={[
@@ -1472,8 +1408,8 @@ export default function OrderDetail() {
                       </Text>
                       <Text style={[type.footnote, tabular, { color: colors.textSecondary, marginTop: 2 }]}>Birim: {formatTry(unitPrice)}</Text>
                     </View>
-                    <View style={[styles.qtyBadge, { backgroundColor: colors.primarySoft }]}>
-                      <Text style={[type.callout, tabular, { color: colors.primary, fontWeight: "700" }]}>x{it.quantity || 1}</Text>
+                    <View style={styles.qtyBadge}>
+                      <Text style={[type.callout, tabular, { color: colors.textPrimary, fontWeight: "700" }]}>x{it.quantity || 1}</Text>
                     </View>
                   </View>
                 );
@@ -1529,11 +1465,8 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,
     marginBottom: spacing.xs,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
-  takeHead: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
   takeBtn: { alignSelf: "stretch" },
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
@@ -1545,41 +1478,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     marginTop: spacing.sm,
   },
-  notice: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-  },
+  notice: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
 
-  copyPill: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-  },
-  pill: {
+  copyPill: { paddingLeft: spacing.sm, paddingVertical: 6 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: spacing.sm, paddingVertical: 6 },
+  pillBtn: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-  },
-  iconPill: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
+    minHeight: 32,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
+    borderWidth: 1,
   },
+  iconPill: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   rowActions: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   addressRow: {
     paddingVertical: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
     gap: spacing.sm,
   },
   addressHead: {
@@ -1599,17 +1515,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    marginBottom: spacing.md,
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radius.md,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
   },
   statusWrap: { paddingHorizontal: spacing.lg },
   statusHint: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   breakdown: {
     paddingVertical: spacing.sm,
     gap: 6,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
   },
   breakdownRow: {
     flexDirection: "row",
@@ -1617,11 +1531,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  countPill: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-  },
+  countPill: { paddingVertical: 4 },
   emptyRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1643,25 +1553,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   itemImgFill: { width: "100%", height: "100%" },
-  qtyBadge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-  },
+  qtyBadge: { paddingLeft: spacing.sm, paddingVertical: 6 },
   totalRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
     paddingVertical: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
   },
   totalValue: { flexShrink: 1, textAlign: "right", maxWidth: "62%" },
-  skHero: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.xs,
-    padding: spacing.lg,
-    borderRadius: radius.xxl,
-  },
+  skHero: { marginHorizontal: spacing.lg, marginTop: spacing.xs, paddingVertical: spacing.md },
   skRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   skLogo: { width: 44, height: 44, borderRadius: radius.md },
   skBtn: {
@@ -1670,9 +1571,5 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     borderRadius: radius.md,
   },
-  skCard: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.xl,
-    borderRadius: radius.lg,
-  },
+  skCard: { marginHorizontal: spacing.lg, marginTop: spacing.xl },
 });

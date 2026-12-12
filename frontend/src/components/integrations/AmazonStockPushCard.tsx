@@ -9,10 +9,11 @@ import { canAccess, canManage } from "../../auth/permissions";
 import { request } from "../../api";
 import { approveText, storePushView } from "../../amazon-stock-push";
 import { useTheme } from "../../theme/ThemeProvider";
-import { radius, spacing, type } from "../../theme/tokens";
+import { spacing, type } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { useFeedback } from "../../ui/Feedback";
 import { LineGroup, SectionTitle } from "../../ui/ListRow";
+import { Notice } from "../../ui/Studio";
 
 export function AmazonStockPushCard({ integration }: { integration: any }) {
   const { token, user } = useAuth();
@@ -64,24 +65,37 @@ export function AmazonStockPushCard({ integration }: { integration: any }) {
             ObiHub, satılabilir stoğu yalnız satıcı gönderimli (FBM) Amazon ürünlerine gönderir. Amazon deposundaki (FBA) ürünlere ve gönderim türü belli olmayan ilanlara stok yazılmaz; fiyat Amazon'a gönderilmez.
           </Text>
           {v.block ? (
-            <View testID="amazon-stock-push-block" accessibilityRole="alert" style={[styles.box, { backgroundColor: colors.warningBg }]}>
-              <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Stok gönderimi durdu</Text>
-              <Text style={[type.caption, { color: colors.textPrimary }]}>{v.block.message}</Text>
-              {v.block.retry ? <Text style={[type.caption, { color: colors.textSecondary }]}>{v.block.retry}</Text> : null}
-            </View>
+            <Notice
+              testID="amazon-stock-push-block"
+              tone="warn"
+              title="Stok gönderimi durdu"
+              text={
+                <View style={{ gap: 4, marginTop: 2 }}>
+                  <Text style={[type.caption, { color: colors.textPrimary }]}>{v.block.message}</Text>
+                  {v.block.retry ? <Text style={[type.caption, { color: colors.textSecondary }]}>{v.block.retry}</Text> : null}
+                </View>
+              }
+            />
           ) : null}
           {v.review > 0 ? (
-            <View testID="amazon-first-sync" style={[styles.box, { backgroundColor: colors.infoBg }]}>
-              <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{v.reviewTitle}</Text>
-              <Text style={[type.caption, { color: colors.textSecondary }]}>
-                Bu ürünlerde ObiHub'daki satılabilir stok 0, Amazon'da ise stok var ya da miktar okunamadı. Onaylamadan Amazon'daki stoklarına dokunulmaz.
-              </Text>
-              {canApprove ? (
-                <Button testID="amazon-first-sync-start" size="sm" variant="secondary" label="ObiHub stoğunu gönder" busy={busy} onPress={approve} style={{ alignSelf: "flex-start", marginTop: spacing.xs }} />
-              ) : (
-                <Text style={[type.caption, { color: colors.textTertiary }]}>Onay için stok düzenleme yetkisi gerekir.</Text>
-              )}
-            </View>
+            <Notice
+              testID="amazon-first-sync"
+              tone="info"
+              title={v.reviewTitle}
+              text={
+                <View style={{ gap: 4, marginTop: 2 }}>
+                  <Text style={[type.caption, { color: colors.textSecondary }]}>
+                    Bu ürünlerde ObiHub'daki satılabilir stok 0, Amazon'da ise stok var ya da miktar okunamadı. Onaylamadan Amazon'daki stoklarına dokunulmaz.
+                  </Text>
+                  {canApprove ? null : <Text style={[type.caption, { color: colors.textTertiary }]}>Onay için stok düzenleme yetkisi gerekir.</Text>}
+                </View>
+              }
+              action={
+                canApprove ? (
+                  <Button testID="amazon-first-sync-start" size="sm" variant="secondary" label="ObiHub stoğunu gönder" busy={busy} onPress={approve} style={{ alignSelf: "flex-start" }} />
+                ) : undefined
+              }
+            />
           ) : null}
           {v.sendingText ? (
             <Text testID="amazon-first-sync-sending" style={[type.caption, { color: colors.textSecondary }]}>
@@ -96,6 +110,5 @@ export function AmazonStockPushCard({ integration }: { integration: any }) {
 
 const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
-  body: { padding: spacing.md, gap: spacing.sm },
-  box: { borderRadius: radius.md, padding: spacing.sm, gap: 4 },
+  body: { paddingVertical: spacing.md, gap: spacing.sm },
 });

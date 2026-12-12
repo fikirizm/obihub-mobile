@@ -10,12 +10,12 @@ import { isPlainText, plainPreview } from "../../src/product-text";
 import { recallProduct, rememberCatalog } from "../../src/catalogCache";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, type } from "../../src/theme/tokens";
-import { PackageIcon, TagIcon, ZapIcon } from "../../src/components/Icons";
+import { PackageIcon, ZapIcon } from "../../src/components/Icons";
 import { EmptyState } from "../../src/components/EmptyState";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
+import { DetailHead, MerchThumb, Notice } from "../../src/ui/Studio";
 import { IconTile } from "../../src/ui/ListRow";
 
 const NAME_MAX = 255;
@@ -158,28 +158,17 @@ export default function ProductEditScreen() {
       <StackHeader title="Ürün bilgileri" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <HeroCard style={styles.hero}>
-            <View style={styles.heroRow}>
-              <View style={styles.heroIcon}>
-                <TagIcon size={22} color={ON_HERO.text} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.heroEyebrow}>Düzenlenen ürün</Text>
-                <Text style={styles.heroTitle} numberOfLines={2}>
-                  {saved.name || "Adsız ürün"}
-                </Text>
-                <Text style={styles.heroSub} numberOfLines={1}>
-                  {[saved.sku ? `SKU ${saved.sku}` : null, saved.barcode ? `Barkod ${saved.barcode}` : null].filter(Boolean).join(" · ") || "Kod yok"}
-                </Text>
-              </View>
-              {loading ? <ActivityIndicator size="small" color={ON_HERO.soft} /> : null}
-            </View>
-          </HeroCard>
+          <DetailHead
+            style={{ marginHorizontal: 0 }}
+            leading={<MerchThumb size={52} />}
+            eyebrow="Düzenlenen ürün"
+            title={saved.name || "Adsız ürün"}
+            subtitle={[saved.sku ? `SKU ${saved.sku}` : null, saved.barcode ? `Barkod ${saved.barcode}` : null].filter(Boolean).join(" · ") || "Kod yok"}
+            badge={loading ? <ActivityIndicator size="small" color={colors.textSecondary} /> : undefined}
+          />
 
           {loadFailed ? (
-            <View style={[styles.banner, { backgroundColor: colors.amberSoft }]} testID="product-edit-stale">
-              <Text style={[type.footnote, { color: colors.amber }]}>Güncel değerler okunamadı. Alanlardaki bilgiler eski olabilir.</Text>
-            </View>
+            <Notice testID="product-edit-stale" tone="warn" style={styles.banner} text="Güncel değerler okunamadı. Alanlardaki bilgiler eski olabilir." />
           ) : null}
 
           <Text style={[type.callout, styles.label, { color: colors.textSecondary }]}>Ürün adı</Text>
@@ -245,7 +234,7 @@ export default function ProductEditScreen() {
 
           <Text style={[type.callout, styles.label, { color: colors.textSecondary }]}>Detaylı açıklama</Text>
           {saved.desc !== null && !descEditable ? (
-            <View testID="product-edit-desc-locked" style={[styles.banner, { backgroundColor: colors.surfaceMuted }]}>
+            <View testID="product-edit-desc-locked" style={[styles.locked, { borderColor: colors.border }]}>
               <Text style={[type.footnote, { color: colors.textSecondary }]} numberOfLines={6}>{plainPreview(saved.desc)}</Text>
               <Text style={[type.caption, { color: colors.textTertiary, marginTop: spacing.xs }]}>Biçimli açıklama; biçimi bozulmasın diye web panelinden düzenlenir.</Text>
             </View>
@@ -265,11 +254,12 @@ export default function ProductEditScreen() {
           )}
 
           {codeChanged ? (
-            <View style={[styles.banner, { backgroundColor: colors.amberSoft }]} testID="product-edit-code-warning">
-              <Text style={[type.footnote, { color: colors.amber }]}>
-                SKU ve barkod, siparişlerin ve pazaryeri ürünlerinin bu ürünle eşleştirilmesinde kullanılır. Değiştirdiğinizde pazaryerindeki kodlar kendiliğinden değişmez.
-              </Text>
-            </View>
+            <Notice
+              testID="product-edit-code-warning"
+              tone="warn"
+              style={styles.banner}
+              text="SKU ve barkod, siparişlerin ve pazaryeri ürünlerinin bu ürünle eşleştirilmesinde kullanılır. Değiştirdiğinizde pazaryerindeki kodlar kendiliğinden değişmez."
+            />
           ) : null}
 
           <View style={styles.note}>
@@ -292,18 +282,13 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   body: { padding: spacing.lg, paddingBottom: spacing.huge },
-  hero: { marginHorizontal: 0 },
-  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  heroIcon: { width: 48, height: 48, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: ON_HERO.faint },
-  heroEyebrow: { color: ON_HERO.soft, fontSize: 12, fontWeight: "600" },
-  heroTitle: { color: ON_HERO.text, fontSize: 17, lineHeight: 22, fontWeight: "700", marginTop: 2 },
-  heroSub: { color: ON_HERO.soft, fontSize: 12, lineHeight: 16, marginTop: 4 },
   label: { marginTop: spacing.lg },
   input: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 48, fontSize: 15, marginTop: spacing.xs },
   nameInput: { minHeight: 72, paddingTop: spacing.sm, paddingBottom: spacing.sm },
   multi: { minHeight: 72, paddingTop: spacing.sm, paddingBottom: spacing.sm, textAlignVertical: "top" },
   multiLong: { minHeight: 140, paddingTop: spacing.sm, paddingBottom: spacing.sm, textAlignVertical: "top" },
-  banner: { marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
+  banner: { marginTop: spacing.md },
+  locked: { marginTop: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1 },
   note: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.lg },
   noteText: { flex: 1, minWidth: 0 },
 });

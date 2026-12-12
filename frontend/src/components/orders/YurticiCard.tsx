@@ -9,10 +9,11 @@ import { canAccess, canManage } from "../../auth/permissions";
 import { request } from "../../api";
 import { actions, cancelRequested, labelBody, labelFile, orderBody, resultText } from "../../yurtici";
 import { useTheme } from "../../theme/ThemeProvider";
-import { radius, spacing, type } from "../../theme/tokens";
+import { spacing, type } from "../../theme/tokens";
 import { Button, ButtonGroup } from "../../ui/Button";
 import { useFeedback } from "../../ui/Feedback";
 import { LineGroup, SectionTitle } from "../../ui/ListRow";
+import { Notice } from "../../ui/Studio";
 import { PrinterIcon, TruckIcon } from "../Icons";
 
 export function YurticiCard({ order, onChanged }: { order: any; onChanged: () => void }) {
@@ -91,7 +92,6 @@ export function YurticiCard({ order, onChanged }: { order: any; onChanged: () =>
     }
   };
 
-  const noteBg = note ? { success: colors.successBg, error: colors.errorBg, info: colors.warningBg }[note.kind] : undefined;
   return (
     <View testID="yurtici-card">
       <SectionTitle title="Yurtiçi Kargo" />
@@ -118,9 +118,12 @@ export function YurticiCard({ order, onChanged }: { order: any; onChanged: () =>
             ) : null}
           </ButtonGroup>
           {note ? (
-            <View testID="yurtici-note" style={[styles.note, { backgroundColor: noteBg }]} accessibilityRole={note.kind === "error" ? "alert" : undefined}>
-              <Text style={[type.footnote, { color: note.kind === "error" ? colors.error : colors.textPrimary }]}>{note.text}</Text>
-            </View>
+            <Notice
+              testID="yurtici-note"
+              tone={note.kind === "success" ? "good" : note.kind === "error" ? "bad" : "warn"}
+              last
+              text={<Text style={[type.footnote, { color: note.kind === "error" ? colors.error : colors.textPrimary }]}>{note.text}</Text>}
+            />
           ) : null}
         </View>
       </LineGroup>
@@ -132,5 +135,4 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   body: { paddingVertical: spacing.md, gap: spacing.sm },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  note: { borderRadius: radius.md, padding: spacing.sm },
 });

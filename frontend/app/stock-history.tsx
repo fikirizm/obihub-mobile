@@ -237,8 +237,8 @@ export default function StockHistoryScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  row: { padding: spacing.md, gap: 4 },
-  match: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  row: { paddingVertical: spacing.md, gap: 4 },
+  match: { paddingVertical: spacing.sm, minHeight: 48, justifyContent: "center" },
   dates: { flexDirection: "row", gap: spacing.sm },
   top: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
 });

@@ -213,7 +213,7 @@ export default function StockCountScreen() {
                   const r = rowsByCode.get(l.code);
                   const tone = !r ? colors.textTertiary : r.status === "error" ? colors.error : r.status === "change" ? colors.amber : colors.success;
                   return (
-                    <View key={l.code} testID={`count-line-${i}`} style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                    <View key={l.code} testID={`count-line-${i}`} style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                       <Pressable
                         testID={`count-fix-${i}`}
                         disabled={!needsPick(r)}
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs },
   camera: { height: 220, borderRadius: radius.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: cameraBg },
   frame: { width: "78%", height: 110, borderRadius: radius.lg, borderWidth: 2, borderColor: palette.light.onSolid },
-  line: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md },
+  line: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md },
   stepper: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   step: { width: 32, height: 32, borderRadius: radius.md, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 });

@@ -8,6 +8,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { FormField } from "../ui/FormField";
+import { Notice } from "../ui/Studio";
 import { CheckIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
 
@@ -53,14 +54,12 @@ export function RespondSheet({
     <Modal visible transparent animationType="slide" onRequestClose={busy ? undefined : onClose} statusBarTranslucent>
       <Pressable style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.overlay }]} onPress={busy ? undefined : onClose} accessibilityLabel="Kapat" />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.end} pointerEvents="box-none">
-        <View testID="respond-sheet" accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing.md }]}>
-          <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary }]}>
+        <View testID="respond-sheet" accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + spacing.md }]}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
             {c.title}
           </Text>
           {subtitle ? <Text style={[type.caption, { color: colors.textTertiary }]}>{subtitle}</Text> : null}
-          <View style={[styles.warn, { backgroundColor: colors.warningBg }]}>
-            <Text style={[type.footnote, { color: colors.textPrimary, fontWeight: "600" }]}>{RESPOND_WARNING}</Text>
-          </View>
+          <Notice tone="warn" text={<Text style={[type.footnote, { color: colors.textPrimary, fontWeight: "600" }]}>{RESPOND_WARNING}</Text>} />
           {reject ? (
             <FormField
               testID="respond-reason"
@@ -93,8 +92,8 @@ export function RespondSheet({
 
 const styles = StyleSheet.create({
   end: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, gap: spacing.sm },
-  warn: { padding: spacing.sm, borderRadius: radius.md },
+  sheet: { borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero, padding: spacing.lg, gap: spacing.sm },
+  title: { fontSize: 18, fontWeight: "700", letterSpacing: -0.5 },
   checkRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 4 },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

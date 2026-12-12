@@ -5,7 +5,7 @@ import { recallProduct } from "../catalogCache";
 import { PressableScale } from "./KPICard";
 import { InlineEmpty } from "./InlineEmpty";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../theme/tokens";
+import { spacing, tabular, type } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { LineGroup, SectionTitle } from "../ui/ListRow";
 
@@ -117,17 +117,17 @@ export function StockMovements({
   // Yalnızca "adjustment" mutlak sayımdır ("=").
   const look = (t: string, q: number, delta?: number | null) => {
     const dir = typeof delta === "number" && delta !== 0 ? delta : null;
-    const incoming = { fg: colors.info, bg: colors.infoBg, sign: "+", label: "Giriş" };
-    const outgoing = { fg: colors.error, bg: colors.errorBg, sign: "−", label: t === "sale" ? "Satış" : "Çıkış" };
+    const incoming = { fg: colors.info, sign: "+", label: "Giriş" };
+    const outgoing = { fg: colors.error, sign: "−", label: t === "sale" ? "Satış" : "Çıkış" };
     if (t === "in") return incoming;
     if (t === "out" || t === "sale") return outgoing;
-    if (t === "adjustment") return { fg: colors.amber, bg: colors.amberSoft, sign: "=", label: "Sayım" };
+    if (t === "adjustment") return { fg: colors.amber, sign: "=", label: "Sayım" };
     if (t === "opening") return { ...incoming, label: "Açılış stoğu" };
     if (t === "purchase_in") return { ...incoming, label: "Alış faturası" };
     if (t === "purchase_reverse") return { ...outgoing, label: "Alış faturası ters kaydı" };
     if (t === "accounting_sync" || t === "reconcile") {
       const label = t === "reconcile" ? "Fark alındı" : "Muhasebe senkronu";
-      if (dir === null) return { fg: colors.primary, bg: colors.primarySoft, sign: "±", label };
+      if (dir === null) return { fg: colors.primary, sign: "±", label };
       return dir < 0 ? { ...outgoing, label } : { ...incoming, label };
     }
     if (dir !== null) return dir < 0 ? outgoing : incoming;
@@ -186,10 +186,9 @@ export function StockMovements({
                   accessibilityRole={all && onOpenProduct ? "button" : undefined}
                   onPress={all && onOpenProduct ? () => onOpenProduct(m.product_id) : undefined}
                   accessibilityLabel={`${all ? `${productName}, ` : ""}${k.label}, ${k.sign}${shown(m)} adet,${m.reason || "Açıklama yok"}, ${formatWhen(m.created_at)}`}
-                  style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+                  style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
                 >
-                  <View style={[styles.stripe, { backgroundColor: k.fg }]} />
-                  <View style={[styles.tile, { backgroundColor: k.bg }]}>
+                  <View style={styles.tile}>
                     <Text style={[styles.tileSign, { color: k.fg }]}>{k.sign}</Text>
                   </View>
                   <View style={styles.body}>
@@ -200,7 +199,7 @@ export function StockMovements({
                       {all ? [m.reason && m.reason !== k.label ? m.reason : k.label, formatWhen(m.created_at)].join(" · ") : `${k.label} · ${formatWhen(m.created_at)}`}
                     </Text>
                   </View>
-                  <View style={[styles.pill, { backgroundColor: k.bg }]}>
+                  <View style={styles.pill}>
                     <Text style={[type.callout, tabular, { color: k.fg, fontWeight: "700" }]} numberOfLines={1}>
                       {`${k.sign}${shown(m)}`}
                     </Text>
@@ -228,13 +227,12 @@ export function StockMovements({
 
 const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg, overflow: "hidden" },
-  center: { minHeight: 96, alignItems: "center", justifyContent: "center", gap: spacing.xs, padding: spacing.md },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, paddingRight: spacing.md, paddingLeft: spacing.md },
-  stripe: { position: "absolute", left: 0, top: 10, bottom: 10, width: 3, borderRadius: 2 },
-  tile: { width: 36, height: 36, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  center: { minHeight: 96, alignItems: "center", justifyContent: "center", gap: spacing.xs, paddingVertical: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 60, paddingVertical: spacing.sm },
+  tile: { width: 22, alignItems: "center", justifyContent: "center" },
   tileSign: { fontSize: 18, fontWeight: "800", lineHeight: 22 },
   body: { flex: 1, minWidth: 0 },
-  pill: { flexShrink: 0, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
-  more: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: spacing.xs, alignItems: "center", gap: 2 },
+  pill: { flexShrink: 0, paddingLeft: spacing.xs, paddingVertical: 4 },
+  more: { borderTopWidth: StyleSheet.hairlineWidth * 2, paddingVertical: spacing.xs, alignItems: "center", gap: 2 },
   hint: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
 });

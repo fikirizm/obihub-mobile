@@ -9,7 +9,7 @@ import { canManage } from "../../src/auth/permissions";
 import { afterDismiss, alertText, dismissPath, FILTERS, replaceRow, returnsPath, rowView, syncPath, syncResult } from "../../src/marketplace-returns";
 import { ReturnActions } from "../../src/components/ReturnActions";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, InboxIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
@@ -19,6 +19,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { LineGroup } from "../../src/ui/ListRow";
+import { Notice } from "../../src/ui/Studio";
 
 export default function MarketplaceReturnsScreen() {
   const { token, user } = useAuth();
@@ -122,10 +123,14 @@ export default function MarketplaceReturnsScreen() {
                     <Text key={i} style={[type.footnote, { color: colors.textSecondary }]}>{`• ${l}`}</Text>
                   ))}
                   {r.advice ? (
-                    <View style={[styles.advice, { backgroundColor: r.advice.dismissable ? colors.warningBg : colors.surfaceMuted }]} testID={`return-advice-${r.id}`}>
-                      <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{r.advice.message}</Text>
-                      {r.advice.dismissable ? <Button testID={`return-dismiss-${r.id}`} size="sm" variant="ghost" label="Yok say" onPress={() => dismiss(r.id)} /> : null}
-                    </View>
+                    <Notice
+                      testID={`return-advice-${r.id}`}
+                      tone={r.advice.dismissable ? "warn" : "info"}
+                      last
+                      style={styles.advice}
+                      text={r.advice.message}
+                      action={r.advice.dismissable ? <Button testID={`return-dismiss-${r.id}`} size="sm" variant="ghost" label="Yok say" onPress={() => dismiss(r.id)} /> : undefined}
+                    />
                   ) : null}
                   <ReturnActions row={raw} token={token} canAct={mayAct} onUpdated={(item) => setData((d: any) => replaceRow(d, item))} />
                 </View>
@@ -141,7 +146,7 @@ export default function MarketplaceReturnsScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  row: { padding: spacing.md, gap: 4 },
+  row: { paddingVertical: spacing.md, gap: 4 },
   top: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  advice: { flexDirection: "row", alignItems: "center", gap: spacing.xs, borderRadius: radius.md, padding: spacing.sm, marginTop: spacing.xs },
+  advice: { paddingVertical: spacing.sm },
 });

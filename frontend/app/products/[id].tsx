@@ -19,7 +19,7 @@ import { request } from "../../src/api";
 import { criticalText } from "../../src/low-stock";
 import { listPath } from "../../src/warehouses";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { palette, radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, tabular, type } from "../../src/theme/tokens";
 import { formatTry } from "../../src/utils";
 import { ArrowRightIcon, LinkIcon, PackageIcon, ReceiptIcon, SlidersIcon, TagIcon, ZapIcon } from "../../src/components/Icons";
 import { EmptyState } from "../../src/components/EmptyState";
@@ -34,14 +34,12 @@ import { heroImageUrl, heroLeading, stockTools, stockTriple } from "../../src/pr
 import { BigAmount, MerchThumb } from "../../src/ui/Studio";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { ON_HERO } from "../../src/ui/HeroCard";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { CatalogProduct, ChannelRef } from "../../src/types";
 import { VariantSection } from "../../src/components/VariantSection";
 import { consumeVariantChanged } from "../../src/api-varyant";
 
 // Koyu gradyan üzerinde okunabilen uyarı kırmızısı (koyu tema paletinden).
-const HERO_BAD = palette.dark.error;
 
 // Yenilemede ürün aranırken okunacak en çok sayfa (sayfa başına 100 ürün).
 const RELOAD_MAX_PAGES = 5;
@@ -90,7 +88,7 @@ function ChannelRow({
 }) {
   const { colors } = useTheme();
   const content = (
-    <View style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+    <View style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
       <View style={!matched && styles.dim}>
         <PlatformLogo provider={channel.platform} size="sm" />
       </View>
@@ -103,7 +101,7 @@ function ChannelRow({
             Eşleştirilmemiş
           </Text>
         ) : note ? (
-          <View style={[styles.notePill, { backgroundColor: colors.amberSoft }]}>
+          <View style={styles.notePill}>
             <View style={[styles.noteDot, { backgroundColor: colors.amber }]} />
             <Text style={[type.caption, { color: colors.amber }]} numberOfLines={1}>
               {note}
@@ -113,10 +111,7 @@ function ChannelRow({
         {matched && push ? (
           <View
             testID={`${testID}-push`}
-            style={[
-              styles.notePill,
-              { backgroundColor: push.tone === "good" ? colors.successBg : push.tone === "bad" ? colors.errorBg : colors.backgroundElevated },
-            ]}
+            style={styles.notePill}
           >
             <View
               style={[
@@ -898,7 +893,7 @@ export default function ProductDetailScreen() {
                     onPress={canEditInfo ? () => openMatch(t.key) : undefined}
                     accessibilityRole="button"
                     accessibilityLabel={`${t.name}, ${t.state}${canEditInfo ? ", eşleştirmeyi aç" : ""}`}
-                    style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+                    style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
                   >
                     <View style={!t.linked && styles.dim}>
                       {t.platform === "parasut" ? (
@@ -918,7 +913,7 @@ export default function ProductDetailScreen() {
                       </Text>
                     </View>
                     {canEditInfo ? (
-                      <View style={[styles.matchPill, { backgroundColor: t.linked ? colors.surfaceMuted : colors.primarySoft }]}>
+                      <View style={styles.matchPill}>
                         <Text style={[type.caption, { color: t.linked ? colors.textSecondary : colors.primary, fontWeight: "600" }]}>
                           {t.linked ? "Değiştir" : "Eşleştir"}
                         </Text>
@@ -1006,38 +1001,14 @@ const styles = StyleSheet.create({
   tripleLabel: { fontSize: 12, fontWeight: "600" },
   tripleValue: { fontSize: 22, fontWeight: "700", marginTop: 6, letterSpacing: -0.5 },
   heroNote: { fontSize: 12, marginTop: 8 },
-  image: { width: 64, height: 64, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: ON_HERO.faint },
-  identity: { marginTop: spacing.md, gap: 6 },
-  fullName: { color: ON_HERO.soft, fontSize: 13, lineHeight: 18 },
-  codeRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  codeLabel: { color: ON_HERO.soft, fontSize: 12, lineHeight: 18, fontWeight: "600", width: 52 },
-  codeValue: { flex: 1, minWidth: 0, color: ON_HERO.text, fontSize: 13, lineHeight: 18, fontWeight: "600" },
-  stats: { flexDirection: "row", alignItems: "stretch", marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
-  statCell: { flex: 1, minWidth: 0, minHeight: 64, justifyContent: "center" },
-  statInner: { alignItems: "center", paddingHorizontal: 4 },
-  statLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  statValue: { fontSize: 22, fontWeight: "800", marginTop: 2, letterSpacing: -0.4 },
-  statHintRow: { height: 20, marginTop: 2, alignItems: "center", justifyContent: "center" },
-  statHint: { color: ON_HERO.soft, fontSize: 12, fontWeight: "600", textDecorationLine: "underline" },
-  statDivider: { width: 1, backgroundColor: ON_HERO.faint, marginVertical: 4 },
-  lowRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.sm },
-  lowDot: { width: 6, height: 6, borderRadius: 3 },
-  editInfo: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs, minHeight: 44, marginTop: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: ON_HERO.faint },
-  editInfoText: { color: ON_HERO.text, fontSize: 14, fontWeight: "600", flexShrink: 1 },
-  lowText: { color: ON_HERO.soft, fontSize: 12, fontWeight: "600" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 60, paddingVertical: spacing.sm },
   rowBody: { flex: 1, minWidth: 0, alignItems: "flex-start" },
   rowValue: { flexShrink: 0, maxWidth: "45%", textAlign: "right" },
   dim: { opacity: 0.45 },
-  figures: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
-  figure: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: radius.md, backgroundColor: ON_HERO.faint },
-  figureLabel: { color: ON_HERO.soft, fontSize: 12 },
-  figureValue: { color: ON_HERO.text, fontSize: 16, fontWeight: "700", marginTop: 2 },
-  figureHint: { color: ON_HERO.soft, fontSize: 12, marginTop: spacing.xs },
-  notePill: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, maxWidth: "100%" },
+  notePill: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4, maxWidth: "100%" },
   noteDot: { width: 6, height: 6, borderRadius: 3 },
   note: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.md },
   noteText: { flex: 1, minWidth: 0 },
-  matchPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
+  matchPill: { paddingLeft: 8, paddingVertical: 4 },
   emptyCard: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.lg },
 });

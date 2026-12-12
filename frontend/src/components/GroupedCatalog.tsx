@@ -130,7 +130,7 @@ export function GroupedCatalog({ token, search, canManage, header }: { token: st
             />
             {state === "loading" ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.sm }} /> : null}
             {state === "error" ? (
-              <Text style={[type.caption, { color: colors.error, paddingHorizontal: spacing.md, paddingBottom: spacing.sm }]}>Varyantlar okunamadı. Kapatıp yeniden açın.</Text>
+              <Text style={[type.caption, { color: colors.error, paddingBottom: spacing.sm }]}>Varyantlar okunamadı. Kapatıp yeniden açın.</Text>
             ) : null}
             {Array.isArray(state)
               ? state.map((v) => (

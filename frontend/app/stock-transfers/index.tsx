@@ -17,7 +17,7 @@ import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { StackHeader } from "../../src/ui/Header";
-import { RowCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
 
 export default function StockTransfersScreen() {
@@ -95,21 +95,27 @@ export default function StockTransfersScreen() {
               description={mayWrite ? "Bir depodan diğerine ürün taşımak için “Yeni” ile transfer fişi oluşturun." : "Depolar arası transfer fişleri burada görünür."}
             />
           ) : null}
-          {items.map((t) => {
-            const s = statusView(t.status);
-            const ps = parasutView(t);
-            return (
-              <View key={t.id} style={styles.block} testID={`transfer-${t.id}`}>
-                <RowCard
-                  onPress={() => router.push({ pathname: "/stock-transfers/[id]", params: { id: t.id } } as any)}
-                  title={t.name || "Depo transferi"}
-                  subtitle={`${t.from_warehouse_name || "Depo"} → ${t.to_warehouse_name || "Depo"}`}
-                  meta={[t.number, formatDate(t.date), `${(t.lines || []).length} ürün`, ps?.kind === "error" ? "Paraşüt'e iletilemedi" : ""].filter(Boolean).join(" · ")}
-                  badge={<StatusBadge label={s.label} kind={s.kind} size="sm" />}
-                />
-              </View>
-            );
-          })}
+          {items.length ? (
+            <LineGroup style={styles.block}>
+              {items.map((t, i) => {
+                const s = statusView(t.status);
+                const ps = parasutView(t);
+                return (
+                  <View key={t.id} testID={`transfer-${t.id}`}>
+                    <ListRow
+                      divider={i > 0}
+                      onPress={() => router.push({ pathname: "/stock-transfers/[id]", params: { id: t.id } } as any)}
+                      title={t.name || "Depo transferi"}
+                      subtitle={`${t.from_warehouse_name || "Depo"} → ${t.to_warehouse_name || "Depo"}`}
+                      meta={[t.number, formatDate(t.date), `${(t.lines || []).length} ürün`, ps?.kind === "error" ? "Paraşüt'e iletilemedi" : ""].filter(Boolean).join(" · ")}
+                      trailing={<StatusBadge label={s.label} kind={s.kind} size="sm" />}
+                      chevron
+                    />
+                  </View>
+                );
+              })}
+            </LineGroup>
+          ) : null}
           {cursor ? (
             <View style={styles.block}>
               <Button variant="secondary" size="sm" label="Daha fazla" onPress={() => load(true)} />

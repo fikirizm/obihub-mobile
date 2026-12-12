@@ -169,7 +169,7 @@ export default function NewStockTransferScreen() {
                     key={r.id}
                     testID={`trf-result-${r.id}`}
                     onPress={() => (setLines((ls) => addLine(ls, r)), setSearch(""), setResults([]), setErrors((e) => ({ ...e, lines: "" })))}
-                    style={[styles.result, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+                    style={[styles.result, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
                   >
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>{r.name}</Text>
@@ -225,8 +225,8 @@ export default function NewStockTransferScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  result: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, minHeight: 56 },
-  line: { padding: spacing.md, gap: spacing.sm },
+  result: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 56 },
+  line: { paddingVertical: spacing.md, gap: spacing.sm },
   lineTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   trash: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
 });

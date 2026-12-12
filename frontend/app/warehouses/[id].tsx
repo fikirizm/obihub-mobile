@@ -14,7 +14,8 @@ import { FormSkeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
 import { StackHeader } from "../../src/ui/Header";
-import { RowCard, StatCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
+import { Figures } from "../../src/ui/Studio";
 import { SearchField } from "../../src/ui/SearchField";
 
 export default function WarehouseDetailScreen() {
@@ -103,11 +104,14 @@ export default function WarehouseDetailScreen() {
           </View>
         ) : null}
         {w?.totals ? (
-          <View style={[styles.block, styles.stats]}>
-            <StatCard label="Ürün" value={formatQty(w.totals.products)} />
-            <StatCard label="Toplam adet" value={formatQty(w.totals.quantity)} />
-            <StatCard label="Eksi stoklu" value={formatQty(w.totals.negative_products)} tone={Number(w.totals.negative_products) > 0 ? "error" : undefined} />
-          </View>
+          <Figures
+            style={styles.block}
+            items={[
+              { label: "Ürün", value: formatQty(w.totals.products) },
+              { label: "Toplam adet", value: formatQty(w.totals.quantity) },
+              { label: "Eksi stoklu", value: formatQty(w.totals.negative_products), tone: Number(w.totals.negative_products) > 0 ? "bad" : undefined },
+            ]}
+          />
         ) : null}
         <View style={styles.block}>
           <Button
@@ -122,13 +126,13 @@ export default function WarehouseDetailScreen() {
           <SearchField testID="wh-stock-search" value={q} onChangeText={setQ} placeholder="Depoda ürün ara" />
         </View>
         {rows && rows.length && (purchase || sales) ? (
-          <View style={[styles.block, styles.sum, { backgroundColor: colors.surfaceMuted }]} testID="wh-value-sum">
+          <View style={[styles.block, styles.sum, { borderBottomColor: colors.border }]} testID="wh-value-sum">
             {[
               ["Alış değeri", purchase],
               ["Satış değeri", sales],
             ].map(([label, val]) => (
               <View key={label as string} style={{ flex: 1 }}>
-                <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={1}>
+                <Text style={[type.caption, { color: colors.textSecondary, fontWeight: "600" }]} numberOfLines={1}>
                   {`${label}${cursor ? " (yüklenen)" : ""}`}
                 </Text>
                 <Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -149,23 +153,29 @@ export default function WarehouseDetailScreen() {
             description={q ? "Aramayı değiştirin." : "Stok girişi ya da transferle ürün eklendiğinde burada listelenir."}
           />
         ) : (
-          rows.map((r) => {
-            const s = stockRowView(r);
-            return (
-              <View key={r.product_id} style={styles.block}>
-                <RowCard
+          <LineGroup style={styles.block}>
+            {rows.map((r, i) => {
+              const s = stockRowView(r);
+              return (
+                <ListRow
+                  key={r.product_id}
+                  divider={i > 0}
                   testID={`wh-stock-${r.product_id}`}
                   title={s.title}
                   subtitle={s.subtitle}
                   meta={s.values || undefined}
-                  amount={`${s.qty} adet`}
-                  amountColor={s.negative ? colors.error : undefined}
-                  badge={s.negative ? <StatusBadge label="Eksi stok" kind="error" size="sm" /> : undefined}
+                  trailing={
+                    <>
+                      <Text style={[styles.qty, tabular, { color: s.negative ? colors.error : colors.textPrimary }]} numberOfLines={1}>{`${s.qty} adet`}</Text>
+                      {s.negative ? <StatusBadge label="Eksi stok" kind="error" size="sm" /> : null}
+                    </>
+                  }
+                  chevron
                   onPress={() => router.push({ pathname: "/products/[id]", params: { id: r.product_id } } as any)}
                 />
-              </View>
-            );
-          })
+              );
+            })}
+          </LineGroup>
         )}
         {cursor && rows?.length ? (
           <View style={[styles.block, { marginTop: spacing.xs }]}>
@@ -181,6 +191,6 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  stats: { flexDirection: "row", gap: spacing.xs },
-  sum: { flexDirection: "row", gap: spacing.sm, padding: spacing.sm, borderRadius: 10 },
+  sum: { flexDirection: "row", gap: spacing.sm, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  qty: { fontSize: 14, fontWeight: "700" },
 });

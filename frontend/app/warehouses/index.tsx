@@ -15,7 +15,8 @@ import { StatusBadge } from "../../src/components/StatusBadge";
 import { Note } from "../../src/components/sms/SmsParts";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { StackHeader } from "../../src/ui/Header";
-import { RowCard, StatCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
+import { Figures } from "../../src/ui/Studio";
 
 const Badges = ({ list }: { list: { label: string; kind: any }[] }) =>
   list.length ? (
@@ -80,11 +81,13 @@ export default function WarehousesScreen() {
             </View>
           ))}
           {parasutRows(data).length ? (
-            parasutRows(data).map((w) => (
-              <View key={w.id} style={styles.block}>
-                <RowCard testID={`wh-parasut-${w.id}`} title={w.title} subtitle="Paraşüt'ten okunur" footer={<Badges list={w.badges} />} />
-              </View>
-            ))
+            <LineGroup style={styles.block}>
+              {parasutRows(data).map((w, i) => (
+                <View key={w.id} testID={`wh-parasut-${w.id}`}>
+                  <ListRow divider={i > 0} title={w.title} subtitle="Paraşüt'ten okunur" footer={<Badges list={w.badges} />} />
+                </View>
+              ))}
+            </LineGroup>
           ) : (
             <EmptyState icon={<PackageIcon size={30} color={colors.textTertiary} />} title="Paraşüt'te depo bulunamadı" description="Paraşüt hesabınıza bir depo eklendiğinde burada görünür." />
           )}
@@ -94,11 +97,14 @@ export default function WarehousesScreen() {
           contentContainerStyle={{ paddingTop: spacing.sm, paddingBottom: spacing.huge, gap: spacing.xs }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load())} tintColor={colors.primary} />}
         >
-          <View style={[styles.block, styles.stats]}>
-            <View style={{ flex: 1 }}><StatCard label="Depo" value={sum.count} /></View>
-            <View style={{ flex: 1 }}><StatCard label="Toplam adet" value={sum.quantity} /></View>
-            <View style={{ flex: 1 }}><StatCard label="Eksi stoklu" value={String(sum.negative)} tone={sum.negative > 0 ? "error" : undefined} /></View>
-          </View>
+          <Figures
+            style={styles.block}
+            items={[
+              { label: "Depo", value: sum.count },
+              { label: "Toplam adet", value: sum.quantity },
+              { label: "Eksi stoklu", value: String(sum.negative), tone: sum.negative > 0 ? "bad" : undefined },
+            ]}
+          />
           {data?.split?.status === "pending" ? (
             <View style={styles.block}>
               <Note tone="info">Mevcut stoklar "Ana depo"ya taşınıyor; çok depolu işlemler geçiş bitince açılır.</Note>
@@ -111,21 +117,24 @@ export default function WarehousesScreen() {
           {!items.length ? (
             <EmptyState icon={<PackageIcon size={30} color={colors.textTertiary} />} title="Henüz depo yok" description="Depolar web panelinde Stok > Depolar'dan açılır." />
           ) : (
-            items.map((w) => {
-              const v = rowView(w, mode === "mapped");
-              return (
-                <View key={w.id} style={styles.block}>
-                  <RowCard
+            <LineGroup style={styles.block}>
+              {items.map((w, i) => {
+                const v = rowView(w, mode === "mapped");
+                return (
+                  <ListRow
+                    key={w.id}
+                    divider={i > 0}
                     testID={`wh-${w.id}`}
                     title={v.title}
                     subtitle={v.subtitle}
                     meta={v.meta || undefined}
                     footer={<Badges list={v.badges} />}
+                    chevron
                     onPress={() => router.push({ pathname: "/warehouses/[id]", params: { id: w.id, name: v.title } } as any)}
                   />
-                </View>
-              );
-            })
+                );
+              })}
+            </LineGroup>
           )}
         </ScrollView>
       )}
@@ -133,4 +142,4 @@ export default function WarehousesScreen() {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { flex: 1 }, block: { marginHorizontal: spacing.lg }, stats: { flexDirection: "row", gap: spacing.xs } });
+const styles = StyleSheet.create({ wrap: { flex: 1 }, block: { marginHorizontal: spacing.lg } });
