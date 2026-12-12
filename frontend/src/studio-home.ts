@@ -141,3 +141,8 @@ export function obiLine(input: { period: PeriodIndex; rows: ChannelRow[] | null;
   if (input.rows && input.rows.length) return `${label} en çok satan kanal ${input.rows[0].name}.`;
   return `${label} satışlarını kanal kanal incele.`;
 }
+
+// 7 gün eğrisi yalnız en az 2 günde satış varsa anlamlıdır; hepsi 0 ya da tek günse eğri ve "7 gün" etiketi gizlenir.
+export function sparkVisible(values: number[]): boolean {
+  return (Array.isArray(values) ? values : []).filter((v) => Number.isFinite(v) && v !== 0).length >= 2;
+}

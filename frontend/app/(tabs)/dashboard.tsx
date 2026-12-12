@@ -4,7 +4,7 @@
 import { todoCard } from "../../src/order-status";
 import { alertText, stockAlertParams } from "../../src/low-stock";
 import { attentionItems, type AttentionItem } from "../../src/dashboard-attention";
-import { channelsFor, curve7, curvePath, focusFigure, obiLine, periodFigures, PERIODS, type ChannelRow, type PeriodIndex } from "../../src/studio-home";
+import { channelsFor, curve7, curvePath, focusFigure, obiLine, periodFigures, PERIODS, sparkVisible, type ChannelRow, type PeriodIndex } from "../../src/studio-home";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from "react-native-svg";
@@ -296,7 +296,7 @@ export default function DashboardScreen() {
               <PressableScale testID="dash-hide" onPress={toggleHidden} accessibilityRole="button" accessibilityLabel={hidden ? "Tutarları göster" : "Tutarları gizle"} accessibilityState={{ selected: hidden }} style={styles.eye}>
                 {hidden ? <EyeOffIcon size={18} color={colors.textSecondary} /> : <EyeIcon size={18} color={colors.textSecondary} />}
               </PressableScale>
-              {!hidden && week.length && lastPt ? (
+              {!hidden && lastPt && sparkVisible(week.map((w) => w.value)) ? (
                 <PressableScale testID="dash-spark" onPress={() => setSheet("week")} accessibilityRole="button" accessibilityLabel="Yedi günlük satışları incele" style={styles.spark}>
                   <Svg width={sparkW} height={40} viewBox={`0 0 ${sparkW} 40`}>
                     <Defs>
