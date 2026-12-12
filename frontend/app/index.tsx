@@ -13,22 +13,19 @@ import {
 import { FadeIn, FadeInDown, FadeInUp } from "react-native-reanimated";
 import { SafeAnimatedView } from "../src/components/SafeAnimatedView";
 import { router } from "expo-router";
-import Svg, { Defs, LinearGradient, Stop, Circle as SvgCircle } from "react-native-svg";
 import { useAuth } from "../src/auth/AuthProvider";
 import { loginErrorText } from "../src/login-errors";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { hitTarget, radius, spacing, type } from "../src/theme/tokens";
 import { Button } from "../src/ui/Button";
 import { PressableScale } from "../src/components/KPICard";
-import { MoonIcon, SunIcon, SparkleIcon } from "../src/components/Icons";
-
-const LOGOMAIN = require("../assets/obihub/obihub-logomain.png");
-const ICO = require("../assets/obihub/obihub-ico.png");
+import { MoonIcon, SunIcon } from "../src/components/Icons";
+import { BrandLogo } from "../src/brand/BrandLogo";
+import { TopTint } from "../src/ui/Gradient";
 
 export default function Index() {
   const { token, bootLoading, login } = useAuth();
-  const { colors, mode, toggle, shadows } = useTheme();
-  const glow = mode === "dark" ? colors.primarySoft : colors.heroAccent;
+  const { colors, mode, toggle } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -80,61 +77,36 @@ export default function Index() {
   const inputStyle = (focused: boolean) => [
     styles.input,
     {
-      backgroundColor: colors.surfaceMuted,
+      backgroundColor: colors.surface,
       color: colors.textPrimary,
-      borderColor: focused ? colors.primary : colors.borderSubtle,
+      borderColor: focused ? colors.primary : colors.border,
     },
   ];
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="login-screen">
-      <View style={styles.bgWrap} pointerEvents="none">
-        <Svg width="100%" height="100%" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
-          <Defs>
-            <LinearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={glow} stopOpacity="0.55" />
-              <Stop offset="1" stopColor={colors.background} stopOpacity="0" />
-            </LinearGradient>
-            <LinearGradient id="g2" x1="0" y1="1" x2="1" y2="0">
-              <Stop offset="0" stopColor={glow} stopOpacity="0.35" />
-              <Stop offset="1" stopColor={colors.background} stopOpacity="0" />
-            </LinearGradient>
-          </Defs>
-          <SvgCircle cx={70} cy={120} r={180} fill="url(#g1)" />
-          <SvgCircle cx={350} cy={680} r={220} fill="url(#g2)" />
-        </Svg>
-      </View>
+      {/* T-0144 E: sayfa üstünde hafif marka ışıması (Design Lab). */}
+      <TopTint height={420} />
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <SafeAnimatedView entering={FadeIn.duration(500)} style={styles.topBar}>
-            <View style={[styles.brandPill, { backgroundColor: colors.surface }]}>
-              <Image source={ICO} style={styles.brandIcoSmall} resizeMode="contain" accessible={false} />
-              <Text style={[type.footnote, styles.brandText, { color: colors.textPrimary }]}>obihub</Text>
-            </View>
-
+            {/* Resmî logo (koyu temada beyaz). */}
+            <BrandLogo height={28} />
             <PressableScale
               onPress={toggle}
               testID="theme-toggle"
               accessibilityRole="button"
               accessibilityLabel={mode === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
-              style={[styles.themeBtn, { backgroundColor: colors.surface }]}
+              style={styles.themeBtn}
             >
-              {mode === "dark" ? (
-                <SunIcon size={20} color={colors.warning} />
-              ) : (
-                <MoonIcon size={20} color={colors.textSecondary} />
-              )}
+              {mode === "dark" ? <SunIcon size={21} color={colors.textPrimary} strokeWidth={1.7} /> : <MoonIcon size={21} color={colors.textPrimary} strokeWidth={1.7} />}
             </PressableScale>
           </SafeAnimatedView>
 
           <SafeAnimatedView entering={FadeInDown.delay(80).duration(500)} style={styles.heroBlock}>
-            <View style={[styles.heroChip, { backgroundColor: colors.primarySoft }]}>
-              <SparkleIcon size={12} color={colors.primary} />
-              <Text style={[type.caption, { color: colors.primary }]}>Bağlayın, eşitleyin, büyütün</Text>
-            </View>
-            <Image source={LOGOMAIN} style={styles.heroLogo} resizeMode="contain" accessibilityLabel="ObiHub" />
-            <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.textPrimary }]}>
+            <Text style={[styles.eyebrow, { color: colors.primary }]}>Bağlayın, eşitleyin, büyütün</Text>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
               Tüm pazaryerleriniz tek panelde
             </Text>
             <Text style={[type.callout, styles.heroSub, { color: colors.textSecondary }]}>
@@ -144,7 +116,7 @@ export default function Index() {
 
           <SafeAnimatedView
             entering={FadeInUp.delay(160).duration(550)}
-            style={[styles.card, { backgroundColor: colors.surface }]}
+            style={styles.card}
           >
             <Text style={[type.caption, styles.formLabel, { color: colors.textSecondary }]}>E-posta</Text>
             <TextInput
@@ -198,13 +170,13 @@ export default function Index() {
               onPress={handleSubmit}
               testID="login-submit-button"
               busy={submitting}
-              style={[styles.submitBtn, shadows.primary]}
+              style={styles.submitBtn}
             />
 
             {/* Hata kutusunda aynı düğme varken ikinci kez gösterilmez. */}
             {!errorReset ? (
               <PressableScale onPress={openReset} accessibilityRole="link" style={styles.forgotBtn}>
-                <Text style={[type.callout, styles.forgotText, { color: colors.primary }]}>Şifremi unuttum</Text>
+                <Text style={[type.callout, styles.forgotText, { color: colors.textSecondary }]}>Şifremi unuttum</Text>
               </PressableScale>
             ) : null}
 
@@ -227,66 +199,31 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   flex: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  bgWrap: { ...StyleSheet.absoluteFillObject },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: spacing.lg,
     paddingTop: Platform.OS === "ios" ? spacing.huge : spacing.xxl,
     paddingBottom: spacing.huge,
   },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: spacing.xl,
-  },
-  brandPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-  },
-  brandIcoSmall: { width: 22, height: 22 },
-  brandText: { fontWeight: "700", letterSpacing: -0.2 },
-  themeBtn: {
-    width: hitTarget,
-    height: hitTarget,
-    borderRadius: hitTarget / 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroBlock: { gap: spacing.xs, marginBottom: spacing.lg },
-  heroChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.pill,
-    alignSelf: "flex-start",
-    marginBottom: spacing.xs,
-  },
-  heroLogo: { width: 200, height: 44, marginBottom: spacing.xs, marginTop: spacing.xxs },
-  heroSub: { marginTop: spacing.xxs },
-  card: {
-    borderRadius: radius.xl,
-    padding: spacing.lg,
-    marginTop: spacing.md,
-  },
-  formLabel: { marginBottom: 6 },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.xxl, minHeight: hitTarget },
+  themeBtn: { width: hitTarget, height: hitTarget, alignItems: "center", justifyContent: "center", marginRight: -10 },
+  heroBlock: { gap: 6, marginBottom: spacing.lg },
+  eyebrow: { fontSize: 13, fontWeight: "700", letterSpacing: -0.1 },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: "700", letterSpacing: -1 },
+  heroSub: { marginTop: 2 },
+  card: { marginTop: spacing.sm },
+  formLabel: { marginBottom: 6, fontWeight: "600" },
   input: {
     height: 50,
-    borderRadius: radius.md,
+    borderRadius: 13,
     paddingHorizontal: spacing.md,
-    fontSize: type.body.fontSize,
+    fontSize: 16,
     fontWeight: "500",
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   errorBox: { marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.sm },
   errorText: { fontWeight: "600" },
-  submitBtn: { marginTop: spacing.md },
+  submitBtn: { marginTop: spacing.lg },
   forgotBtn: { alignItems: "center", justifyContent: "center", minHeight: hitTarget, marginTop: spacing.xs },
   forgotText: { fontWeight: "600" },
   legal: { textAlign: "center", marginTop: spacing.xs },

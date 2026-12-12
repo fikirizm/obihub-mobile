@@ -9,13 +9,15 @@ import { hitTarget, radius, spacing, tabular, type } from "../src/theme/tokens";
 import { PressableScale } from "../src/components/KPICard";
 import { ArrowLeftIcon, CheckIcon } from "../src/components/Icons";
 import { Button } from "../src/ui/Button";
+import { BrandLogo } from "../src/brand/BrandLogo";
+import { TopTint } from "../src/ui/Gradient";
 import { confirmPasswordReset, requestPasswordReset } from "../src/api";
 import { PASSWORD_HINT, passwordProblem, requestCodeErrorText, resetErrorText } from "../src/password-rule";
 
 type Step = "email" | "code";
 
 export default function ForgotPasswordScreen() {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>("email");
   // Giriş ekranından (ör. şifre süresi doldu) e-postayla dolu açılır.
@@ -75,11 +77,12 @@ export default function ForgotPasswordScreen() {
     return (
       <View style={[styles.wrap, { backgroundColor: colors.background }]}>
         <Stack.Screen options={{ headerShown: false }} />
+        <TopTint height={420} />
         <View style={styles.center}>
-          <View style={[styles.successBadge, { backgroundColor: colors.successBg }]}>
-            <CheckIcon size={32} color={colors.success} />
+          <View style={[styles.successBadge, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+            <CheckIcon size={30} color={colors.primary} />
           </View>
-          <Text accessibilityRole="header" style={[type.title, styles.centerText, { color: colors.textPrimary }]}>
+          <Text accessibilityRole="header" style={[styles.h1, styles.centerText, { color: colors.textPrimary }]}>
             Şifreniz güncellendi
           </Text>
           <Text style={[type.callout, styles.centerText, { color: colors.textSecondary }]}>
@@ -93,7 +96,7 @@ export default function ForgotPasswordScreen() {
 
   const inputStyle = [
     styles.input,
-    { backgroundColor: colors.surfaceMuted, color: colors.textPrimary },
+    { backgroundColor: colors.surface, color: colors.textPrimary, borderColor: colors.border },
   ];
   const labelStyle = [type.caption, styles.label, { color: colors.textSecondary }];
   const errorBox = error ? (
@@ -105,20 +108,20 @@ export default function ForgotPasswordScreen() {
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
+      {/* T-0144 E: hafif marka ışıması; geri · resmî logo; büyük başlık; ince çerçeveli alanlar; tek gradyanlı ana düğme. */}
+      <TopTint height={420} />
       {/* StackHeader ile aynı görünüm; geri düğmesi kod adımında e-posta adımına döndüğü için yerel. */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 12), backgroundColor: colors.background }]}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) }]}>
         <PressableScale
           onPress={() => (step === "code" ? setStep("email") : router.back())}
           accessibilityRole="button"
           accessibilityLabel="Geri"
-          style={[styles.iconBtn, { backgroundColor: colors.surface }]}
+          style={styles.iconBtn}
         >
-          <ArrowLeftIcon size={20} color={colors.textPrimary} />
+          <ArrowLeftIcon size={22} color={colors.textPrimary} strokeWidth={1.9} />
         </PressableScale>
         <View style={styles.headerTitle}>
-          <Text accessibilityRole="header" style={[type.headline, { color: colors.textPrimary }]} numberOfLines={1}>
-            {step === "email" ? "Şifremi unuttum" : "Kodu doğrulayın"}
-          </Text>
+          <BrandLogo height={24} />
         </View>
         <View style={styles.headerRight} />
       </View>
@@ -127,8 +130,11 @@ export default function ForgotPasswordScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <SafeAnimatedView
             entering={FadeInDown.duration(400)}
-            style={[styles.card, { backgroundColor: colors.surface }]}
+            style={styles.card}
           >
+            <Text accessibilityRole="header" style={[styles.h1, { color: colors.textPrimary }]} numberOfLines={2}>
+              {step === "email" ? "Şifremi unuttum" : "Kodu doğrulayın"}
+            </Text>
             {step === "email" ? (
               <>
                 <Text style={[type.callout, styles.desc, { color: colors.textSecondary }]}>
@@ -149,7 +155,7 @@ export default function ForgotPasswordScreen() {
                   style={inputStyle}
                 />
                 {errorBox}
-                <Button label="Kod gönder" onPress={handleRequestCode} busy={loading} style={[styles.submitBtn, shadows.primary]} />
+                <Button label="Kod gönder" onPress={handleRequestCode} busy={loading} style={styles.submitBtn} />
               </>
             ) : (
               <>
@@ -203,7 +209,7 @@ export default function ForgotPasswordScreen() {
                   label="Şifreyi güncelle"
                   onPress={handleConfirm}
                   busy={loading}
-                  style={[styles.submitBtn, shadows.primary]}
+                  style={styles.submitBtn}
                 />
                 <PressableScale
                   onPress={handleRequestCode}
@@ -212,7 +218,7 @@ export default function ForgotPasswordScreen() {
                   accessibilityState={{ disabled: loading }}
                   style={styles.resendBtn}
                 >
-                  <Text style={[type.callout, styles.strongLink, { color: colors.primary }]}>Kodu tekrar gönder</Text>
+                  <Text style={[type.callout, styles.strongLink, { color: colors.textSecondary }]}>Kodu tekrar gönder</Text>
                 </PressableScale>
               </>
             )}
@@ -227,10 +233,12 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.xs },
   centerText: { textAlign: "center" },
+  h1: { fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: -0.9, marginBottom: spacing.xs },
   successBadge: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.xs,
@@ -248,27 +256,28 @@ const styles = StyleSheet.create({
   iconBtn: {
     width: hitTarget,
     height: hitTarget,
-    borderRadius: hitTarget / 2,
+    marginLeft: -10,
     alignItems: "center",
     justifyContent: "center",
   },
   scroll: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.huge },
-  card: { borderRadius: radius.xl, padding: spacing.lg, },
+  card: { paddingTop: spacing.md },
   desc: { marginBottom: spacing.md },
   strong: { fontWeight: "700" },
-  label: { marginBottom: 6 },
+  label: { marginBottom: 6, fontWeight: "600" },
   labelGap: { marginTop: spacing.sm },
   input: {
     height: 50,
-    borderRadius: radius.md,
+    borderRadius: 13,
+    borderWidth: 1,
     paddingHorizontal: spacing.md,
-    fontSize: type.body.fontSize,
+    fontSize: 16,
     fontWeight: "500",
     marginBottom: 2,
   },
   errorBox: { marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.sm },
   errorText: { fontWeight: "600" },
-  submitBtn: { marginTop: spacing.md },
+  submitBtn: { marginTop: spacing.lg },
   resendBtn: { alignItems: "center", justifyContent: "center", minHeight: hitTarget, marginTop: spacing.xs },
   strongLink: { fontWeight: "600" },
 });
