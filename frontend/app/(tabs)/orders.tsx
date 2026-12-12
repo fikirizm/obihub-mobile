@@ -14,7 +14,7 @@ import { createHepsiJetShipment } from "../../src/api";
 import { canAccess, canManage } from "../../src/auth/permissions";
 import { Button } from "../../src/ui/Button";
 import { isStoreIntegration, providerLabel } from "../../src/utils";
-import { AlertIcon, ChartIcon, InboxIcon, PlugIcon, PrinterIcon, TrashIcon } from "../../src/components/Icons";
+import { AlertIcon, ChartIcon, InboxIcon, PlugIcon, PrinterIcon, SlidersIcon, TrashIcon } from "../../src/components/Icons";
 import { emptyCopy, emptyKind, WEB_INTEGRATIONS_URL } from "../../src/empty-kind";
 import { isConnectionProblem } from "../../src/integration-sync";
 import { PressableScale } from "../../src/components/KPICard";
@@ -27,8 +27,9 @@ import { orderFlow } from "../../src/order-flow";
 import { Skeleton } from "../../src/components/Skeleton";
 import { useDebounce } from "../../src/hooks/useDebounce";
 import { TabHeader } from "../../src/ui/Header";
-import { UnderlineTabs } from "../../src/ui/Studio";
-import { Chip, ChipRow } from "../../src/ui/Chip";
+import { LineRow, UnderlineTabs } from "../../src/ui/Studio";
+import { Sheet } from "../../src/ui/Sheet";
+import { PlatformLogo } from "../../src/components/PlatformLogo";
 import { SearchField } from "../../src/ui/SearchField";
 import type { Integration, Order } from "../../src/types";
 
@@ -139,6 +140,11 @@ export default function OrdersScreen() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkProgress, setBulkProgress] = useState("");
+  const [storeSheet, setStoreSheet] = useState(false);
+  const storeName = (id: string) => {
+    const i = integrations.find((x) => x.id === id);
+    return i ? i.name || providerLabel(String(i.provider || "")) : "";
+  };
 
   const printLabel = useCallback(
     async (order: Order) => {
@@ -352,8 +358,31 @@ export default function OrdersScreen() {
           ) : undefined
         }
       />
-      <SearchField testID="orders-search" value={search} onChangeText={setSearch} placeholder="Müşteri veya sipariş no ara" />
-      {canBulk && (selectMode || eligibleCount > 0) ? (
+      {/* T-0144 PM: mağaza seçimi aramanın yanındaki süzgeç düğmesinde (Design Lab rota 5). */}
+      <View style={styles.searchRow}>
+        <View style={{ flex: 1 }}>
+          <SearchField testID="orders-search" inset={false} value={search} onChangeText={setSearch} placeholder="Müşteri veya sipariş no ara" />
+        </View>
+        {integrations.length > 1 ? (
+          <PressableScale
+            testID="orders-store-filter"
+            onPress={() => setStoreSheet(true)}
+            accessibilityRole="button"
+            accessibilityLabel={integrationId ? `Mağaza süzgeci: ${storeName(integrationId)}` : "Mağaza süzgeci: tüm mağazalar"}
+            style={[styles.filterBtn, { borderColor: integrationId ? colors.primary : colors.border, backgroundColor: colors.surface }]}
+          >
+            <SlidersIcon size={20} color={integrationId ? colors.primary : colors.textSecondary} />
+            {integrationId ? <View style={[styles.filterDot, { backgroundColor: colors.primary, borderColor: colors.surface }]} /> : null}
+          </PressableScale>
+        ) : null}
+      </View>
+      {integrationId ? (
+        <Text testID="orders-store-active" style={[type.caption, styles.storeActive, { color: colors.textSecondary }]} numberOfLines={1}>
+          {`Mağaza: ${storeName(integrationId)}`}
+        </Text>
+      ) : null}
+      {/* Toplu HepsiJet gönderisi yalnız gönderime hazır görünümünde (ve Kargolanacak listesinde). */}
+      {canBulk && (filter === "ready_to_ship" || openOnly) && (selectMode || eligibleCount > 0) ? (
         <View style={styles.bulkToggle}>
           <Text style={[type.caption, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
             {selectMode ? "Gönderi açılacak siparişleri seçin" : `${eligibleCount} siparişe toplu HepsiJet gönderisi açılabilir`}
@@ -387,19 +416,6 @@ export default function OrdersScreen() {
           ...FILTERS.map((f) => ({ key: f.key, label: f.label, count: groupCount(stats, f.key), testID: `orders-filter-${f.key}` })),
         ]}
       />
-      {integrations.length > 1 ? (
-        <ChipRow>
-          <Chip label="Tüm mağazalar" selected={!integrationId} onPress={() => setIntegrationId("")} />
-          {integrations.map((i) => (
-            <Chip
-              key={i.id}
-              label={i.name || providerLabel(String(i.provider || ""))}
-              selected={integrationId === i.id}
-              onPress={() => setIntegrationId(i.id)}
-            />
-          ))}
-        </ChipRow>
-      ) : null}
 
       {loading ? (
         <View style={styles.list}>
@@ -521,6 +537,23 @@ export default function OrdersScreen() {
           }
         />
       )}
+      <Sheet visible={storeSheet} title="Mağaza" onClose={() => setStoreSheet(false)} testID="orders-store-sheet">
+        {[{ id: "", name: "Tüm mağazalar" } as Integration, ...integrations].map((i, idx, all) => (
+          <LineRow
+            key={i.id || "all"}
+            testID={`orders-store-${i.id || "all"}`}
+            last={idx === all.length - 1}
+            leading={i.id ? <PlatformLogo provider={String(i.provider || "")} framed /> : <View style={{ width: 40 }} />}
+            title={i.id ? i.name || providerLabel(String(i.provider || "")) : "Tüm mağazalar"}
+            value={integrationId === (i.id || "") ? "Seçili" : undefined}
+            valueTone="brand"
+            onPress={() => {
+              setIntegrationId(i.id || "");
+              setStoreSheet(false);
+            }}
+          />
+        ))}
+      </Sheet>
       {selectMode && selected.size > 0 ? (
         <View style={[styles.bulkBar, { backgroundColor: colors.surface, borderTopColor: colors.borderSubtle }]}>
           <Button
@@ -539,7 +572,11 @@ export default function OrdersScreen() {
 const styles = StyleSheet.create({
   reportBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: spacing.md, borderRadius: 11, borderWidth: 1 },
   reportText: { fontWeight: "700" },
-  bulkToggle: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.xs },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.lg },
+  filterBtn: { width: 47, height: 47, borderRadius: 13, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  filterDot: { position: "absolute", top: 9, right: 9, width: 8, height: 8, borderRadius: 4, borderWidth: 1.5 },
+  storeActive: { marginHorizontal: spacing.lg, marginTop: 6 },
+  bulkToggle: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.xs },
   bulkBar: { padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   selectRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },

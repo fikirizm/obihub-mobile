@@ -611,7 +611,7 @@ export default function LocalInvoiceDetailScreen() {
         <View style={[styles.badges, styles.block]} testID="invoice-status-badges">
           <StatusBadge label={st.document.label} kind={st.document.kind} size="sm" plain />
           {st.notOfficial ? <StatusBadge label={st.notOfficial.label} kind={st.notOfficial.kind} size="sm" plain /> : null}
-          {st.payment ? <StatusBadge label={st.payment.label} kind={st.payment.kind} size="sm" plain /> : null}
+          {/* Ödeme durumu (Ödendi / Vadesi geçti / kısmi) sağ üstte; burada tekrarlanmaz (T-0144 PM). */}
         </View>
         <Card style={[styles.block, { marginTop: spacing.xs }]}>
           {/* Tam unvan satır sınırı olmadan, seçilebilir. */}

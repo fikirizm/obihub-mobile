@@ -85,16 +85,18 @@ export default function VerifyCodeScreen() {
       {/* T-0144 E: hafif marka ışıması, resmî logo; ana düğme tek (gradyan), diğerleri sade. */}
       <TopTint height={420} />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <View style={styles.logo}>
+        {/* Giriş ekranıyla aynı düzen: sola hizalı, logo üstte, aynı üst boşluk ve ışıma. */}
+        <View style={styles.topBar}>
           <BrandLogo height={28} />
         </View>
-        <View style={[styles.badge, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-          <MailIcon size={28} color={colors.textPrimary} strokeWidth={1.7} />
+        <View style={styles.eyebrowRow}>
+          <MailIcon size={16} color={colors.primary} strokeWidth={2} />
+          <Text style={[styles.eyebrow, { color: colors.primary }]}>Doğrulama kodu</Text>
         </View>
-        <Text accessibilityRole="header" style={[styles.title, styles.center, { color: colors.textPrimary }]}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
           E-postanızı kontrol edin
         </Text>
-        <Text style={[type.callout, styles.center, { color: colors.textSecondary }]}>
+        <Text style={[type.callout, { color: colors.textSecondary }]}>
           {`${params.email ? maskEmail(String(params.email)) : "E-posta adresinize"} adresine 6 haneli bir kod gönderdik. Bu cihazdan ilk girişte bir kez istenir.`}
         </Text>
         <View style={{ marginTop: spacing.lg }}>
@@ -104,29 +106,31 @@ export default function VerifyCodeScreen() {
           {busy ? (
             <ActivityIndicator color={colors.primary} />
           ) : error ? (
-            <Text testID="verify-error" style={[type.footnote, styles.center, { color: colors.error }]}>
+            <Text testID="verify-error" style={[type.footnote, { color: colors.error }]}>
               {error}
             </Text>
           ) : info ? (
-            <Text style={[type.footnote, styles.center, { color: colors.textTertiary }]}>{info}</Text>
+            <Text style={[type.footnote, { color: colors.textTertiary }]}>{info}</Text>
           ) : null}
         </View>
         <Button testID="verify-submit" label={busy ? "Doğrulanıyor…" : "Doğrula ve giriş yap"} busy={busy} disabled={!otpComplete(code)} onPress={() => submit()} />
         <Button testID="verify-resend" variant="secondary" label={resending ? "Gönderiliyor…" : resendLabel(left)} disabled={left > 0 || resending} onPress={resend} />
-        <Text style={[type.caption, styles.center, { color: colors.textTertiary, marginTop: spacing.md }]}>
+        <Text style={[type.caption, { color: colors.textTertiary, marginTop: spacing.md }]}>
           Kod gelmediyse gereksiz (spam) klasörüne bakın. Kod 5 dakika geçerlidir.
         </Text>
-        <Button variant="ghost" size="sm" label="Farklı hesapla giriş yap" onPress={() => router.back()} />
+        <Button variant="ghost" size="sm" label="Farklı hesapla giriş yap" onPress={() => router.back()} style={{ alignSelf: "center" }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { flexGrow: 1, justifyContent: "center", padding: spacing.xl, gap: spacing.sm },
-  logo: { alignSelf: "center", marginBottom: spacing.xl },
-  badge: { width: 64, height: 64, alignSelf: "center", alignItems: "center", justifyContent: "center", marginBottom: spacing.sm, borderRadius: 18, borderWidth: 1 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: -0.9 },
+  // Giriş ekranı (app/index.tsx scrollContent/topBar) ile aynı ölçüler.
+  body: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: Platform.OS === "ios" ? spacing.huge : spacing.xxl, paddingBottom: spacing.huge, gap: spacing.sm },
+  topBar: { flexDirection: "row", alignItems: "center", minHeight: 44, marginBottom: spacing.xxl - spacing.sm },
+  eyebrowRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  eyebrow: { fontSize: 13, fontWeight: "700", letterSpacing: -0.1 },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: "700", letterSpacing: -1 },
   center: { textAlign: "center" },
-  status: { minHeight: 36, alignItems: "center", justifyContent: "center" },
+  status: { minHeight: 36, justifyContent: "center" },
 });

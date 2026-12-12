@@ -11,6 +11,15 @@ const InCard = React.createContext(false);
 
 export function Card({ children, style, padded }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean }) {
   const { colors } = useTheme();
+  // Kartsız grupta içerik sayfa kenar boşluğuna hizalanır: çağıranın yatay iç boşluğu dikeye çevrilir (eski kart stilleri).
+  const flat = { ...(StyleSheet.flatten(style) || {}) } as ViewStyle;
+  if (flat.padding !== undefined) {
+    flat.paddingVertical = flat.paddingVertical ?? flat.padding;
+    delete flat.padding;
+  }
+  delete flat.paddingHorizontal;
+  delete flat.paddingLeft;
+  delete flat.paddingRight;
   return (
     <InCard.Provider value={true}>
       <View
@@ -18,7 +27,7 @@ export function Card({ children, style, padded }: { children: React.ReactNode; s
           styles.card,
           { borderBottomColor: colors.border },
           padded && { paddingVertical: spacing.md },
-          style,
+          flat,
         ]}
       >
         {children}

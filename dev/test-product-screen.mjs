@@ -40,7 +40,7 @@ t("ürün detayı: satılabilir tekrar edilmez; ayrılmış yoksa kırılım hi�
 });
 t("görsel yoksa büyük dekoratif simge yok", () => {
   assert.equal(m.heroLeading(true), "image");
-  assert.equal(m.heroLeading(false), null);
+  assert.equal(m.heroLeading(false), "placeholder");
 });
 t("T-0144 üçlü: toplam · ayrılan · satılabilir her zaman; satılabilir ≤ 0 kötü tonda", () => {
   assert.deepEqual(m.stockTriple({ onHand: 12, reserved: 2, sellable: 10 }).map((f) => [f.key, f.label, f.value, Boolean(f.bad)]), [
@@ -52,5 +52,11 @@ t("T-0144 üçlü: toplam · ayrılan · satılabilir her zaman; satılabilir �
   assert.equal(z[2].bad, true);
   assert.equal(m.stockTriple({ onHand: NaN, reserved: undefined, sellable: -3 })[0].value, 0);
   assert.equal(m.stockTriple({ onHand: 5, reserved: 0, sellable: 5, warehouse: "Merkez" })[1].label, "Ayrılan · Merkez");
+});
+t("T-0144 PM: başlık görseli ürün → ana görsel → ilk görsel; yalnız http(s)", () => {
+  assert.equal(m.heroImageUrl("https://a/1.jpg", "https://a/2.jpg", ["https://a/3.jpg"]), "https://a/1.jpg");
+  assert.equal(m.heroImageUrl("", "https://a/2.jpg", ["https://a/3.jpg"]), "https://a/2.jpg");
+  assert.equal(m.heroImageUrl(null, null, ["file:///x.jpg", "https://a/3.jpg"]), "https://a/3.jpg");
+  assert.equal(m.heroImageUrl(undefined, undefined, []), null);
 });
 console.log(`\n${n} test geçti`);

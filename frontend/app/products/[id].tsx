@@ -30,8 +30,8 @@ import { StockMovements } from "../../src/components/StockMovements";
 import { ProductMedia, ProductSalesStatus } from "../../src/components/ProductMedia";
 import { ProductInsightsCard } from "../../src/components/ProductInsightsCard";
 import { ProductNutritionCard } from "../../src/components/ProductNutritionCard";
-import { heroLeading, stockTools, stockTriple } from "../../src/product-screen";
-import { BigAmount } from "../../src/ui/Studio";
+import { heroImageUrl, heroLeading, stockTools, stockTriple } from "../../src/product-screen";
+import { BigAmount, MerchThumb } from "../../src/ui/Studio";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
@@ -572,7 +572,8 @@ export default function ProductDetailScreen() {
     }
   };
 
-  const hasImage = Boolean(product.image_url && /^https?:\/\//i.test(product.image_url));
+  const heroImg = heroImageUrl(product.image_url, links?.imageUrl, links?.images);
+  const hasImage = Boolean(heroImg);
   reloadRef.current = reload;
   // Eşleştirme hedefleri: her mağaza ve (Paraşüt bağlıysa) muhasebe ürünü. BizimHesap/BenimPOS eşleştirmesi web'de toplu yapılır.
   const matchTargets = [
@@ -629,9 +630,13 @@ export default function ProductDetailScreen() {
         <View testID="product-hero" style={styles.hero}>
           {heroLeading(hasImage) === "image" ? (
             <View style={[styles.heroImage, { backgroundColor: studio.merch }]}>
-              <ExpoImage source={{ uri: product.image_url as string }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+              <ExpoImage source={{ uri: heroImg as string }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
             </View>
-          ) : null}
+          ) : (
+            <View style={styles.heroThumb}>
+              <MerchThumb size={84} />
+            </View>
+          )}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.heroCode, tabular, { color: colors.textSecondary }]} numberOfLines={1} selectable>
               {codes.length ? codes.map((c) => c.value).join(" · ") : "Kod yok"}
@@ -991,7 +996,8 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   hero: { flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: 18 },
-  heroImage: { width: "30%", aspectRatio: 0.92, borderRadius: 12, overflow: "hidden" },
+  heroImage: { width: "30%", maxWidth: 120, aspectRatio: 0.92, borderRadius: 12, overflow: "hidden" },
+  heroThumb: { width: "26%", maxWidth: 100, alignItems: "flex-start" },
   heroCode: { fontSize: 12.5, fontWeight: "500" },
   heroName: { fontSize: 19, lineHeight: 24, fontWeight: "700", letterSpacing: -0.5, marginTop: 4 },
   priceRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6, alignSelf: "flex-start", minHeight: 44 },

@@ -36,7 +36,12 @@ export function heroFigures(s: { onHand: number; reserved: number; sellable: num
     { key: "reserved", label: "Ayrılmış", value: num(s.reserved) },
   ];
 }
-export const heroLeading = (hasImage: boolean): "image" | null => (hasImage ? "image" : null);
+// T-0144 PM: ürün detayı başlığında solda küçük görsel; görsel yoksa nötr yer tutucu (çizim değil).
+export const heroLeading = (hasImage: boolean): "image" | "placeholder" => (hasImage ? "image" : "placeholder");
+const isHttp = (u: unknown): u is string => typeof u === "string" && /^https?:\/\//i.test(u);
+export function heroImageUrl(productUrl?: string | null, mainUrl?: string | null, images?: (string | null | undefined)[] | null): string | null {
+  return [productUrl, mainUrl, ...(Array.isArray(images) ? images : [])].find(isHttp) ?? null;
+}
 
 // T-0144 Design Lab ürün detayı: toplam / ayrılan / satılabilir üçlüsü her zaman görünür; satılabilir ≤ 0 kötü tonda.
 // warehouse verilirse ayrılan ve satılabilir etiketine depo adı eklenir (varsayılan depo).
