@@ -50,7 +50,7 @@ import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 const registryPath = "/integrations/capabilities";
 const errText = (e: any, fb: string) => (typeof e?.message === "string" && e.message.trim()) || fb;
@@ -223,7 +223,7 @@ export default function MarketplaceFinanceScreen() {
             </Text>
           ))}
           {upcoming.map((u) => (
-            <Card key={u.key} style={styles.row}>
+            <LineGroup key={u.key} style={styles.row}>
               <View style={styles.top} testID="finance-upcoming">
                 <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>
                   {u.title}
@@ -232,7 +232,7 @@ export default function MarketplaceFinanceScreen() {
               </View>
               <Text style={[type.caption, { color: colors.textTertiary }]}>{`${u.when} · ${u.meta}`}</Text>
               <Amounts rows={[]} main={["Tutar", u.amount]} negative={u.negative} />
-            </Card>
+            </LineGroup>
           ))}
         </>
       ) : null;
@@ -246,7 +246,7 @@ export default function MarketplaceFinanceScreen() {
       const past = payouts.map((p, i) => {
         const v = payoutView(p);
         return (
-          <Card key={`${p.provider}-${p.source}-${p.ref}-${p.currency}-${i}`} style={styles.row}>
+          <LineGroup key={`${p.provider}-${p.source}-${p.ref}-${p.currency}-${i}`} style={styles.row}>
             <View style={styles.top} testID="finance-payout">
               <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>
                 {v.title}
@@ -255,7 +255,7 @@ export default function MarketplaceFinanceScreen() {
             </View>
             <Text style={[type.caption, { color: colors.textTertiary }]}>{v.meta}</Text>
             <Amounts rows={[]} main={["Tutar", v.amount]} />
-          </Card>
+          </LineGroup>
         );
       });
       return (
@@ -286,7 +286,7 @@ export default function MarketplaceFinanceScreen() {
       const v = tab === "lines" ? lineView(it) : reconView(it);
       const lv = tab === "lines" ? (v as ReturnType<typeof lineView>) : null;
       return (
-        <Card key={`${it.id || it.order_number}-${it.status || ""}-${i}`} style={styles.row}>
+        <LineGroup key={`${it.id || it.order_number}-${it.status || ""}-${i}`} style={styles.row}>
           <View style={styles.top} testID={tab === "lines" ? "finance-line" : "finance-recon-row"}>
             <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>
               {v.title}
@@ -295,7 +295,7 @@ export default function MarketplaceFinanceScreen() {
           </View>
           {v.meta ? <Text style={[type.caption, { color: colors.textTertiary }]}>{v.meta}</Text> : null}
           <Amounts rows={v.amounts} main={lv?.main} negative={lv?.negative} />
-        </Card>
+        </LineGroup>
       );
     });
   };
@@ -359,7 +359,7 @@ export default function MarketplaceFinanceScreen() {
               {summaryError ? <Note tone="error">{summaryError}</Note> : null}
               {!summary && !summaryError ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} /> : null}
               {balances.length ? (
-                <Card style={styles.figs}>
+                <LineGroup style={styles.figs}>
                   <Text style={[type.caption, { color: colors.textTertiary, width: "100%" }]}>Güncel bakiye (dönemden bağımsız)</Text>
                   {balances.map((b) => (
                     <View key={b.key} style={[styles.fig, balances.length === 1 && { width: "100%" }]} testID={`finance-balance-${b.key}`}>
@@ -368,11 +368,11 @@ export default function MarketplaceFinanceScreen() {
                       {b.hint ? <Text style={[type.caption, { color: b.stale ? colors.warning : colors.textTertiary }]}>{b.hint}</Text> : null}
                     </View>
                   ))}
-                </Card>
+                </LineGroup>
               ) : null}
               {summary && !totals.length ? <Text style={[type.footnote, { color: colors.textSecondary }]}>Bu dönemde hakediş özeti yok.</Text> : null}
               {totals.map((t) => (
-                <Card key={t.currency} style={styles.figs}>
+                <LineGroup key={t.currency} style={styles.figs}>
                   {totals.length > 1 ? <Text style={[type.caption, { color: colors.textTertiary, width: "100%" }]} testID={`finance-summary-${t.currency}`}>{t.currency}</Text> : null}
                   {summaryRows(t).map((f) => (
                     <View key={f.label} style={styles.fig}>
@@ -381,7 +381,7 @@ export default function MarketplaceFinanceScreen() {
                       {f.hint ? <Text style={[type.caption, { color: colors.textTertiary }]}>{f.hint}</Text> : null}
                     </View>
                   ))}
-                </Card>
+                </LineGroup>
               ))}
               {notes.map((t) => (
                 <Text key={t} style={[type.caption, { color: colors.textSecondary }]} testID="finance-cap-note">

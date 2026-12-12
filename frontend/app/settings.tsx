@@ -16,7 +16,7 @@ import { StackHeader } from "../src/ui/Header";
 import { SegmentedControl } from "../src/ui/Chip";
 import { useFeedback } from "../src/ui/Feedback";
 import { Button } from "../src/ui/Button";
-import { Card, ListRow, SectionTitle } from "../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../src/ui/ListRow";
 
 const ROLE_LABELS: Record<string, string> = {
   owner: "Hesap sahibi",
@@ -99,16 +99,16 @@ export default function SettingsScreen() {
       <StackHeader title="Ayarlar" />
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.huge }}>
         <SectionTitle title="Profil" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           <ListRow title="Ad Soyad" trailing={<Value>{user?.full_name || "-"}</Value>} />
           <ListRow divider title="E-posta" trailing={<Value>{user?.email || "-"}</Value>} />
           <ListRow divider title="Firma" trailing={<Value>{user?.company_name || "-"}</Value>} />
           {user?.role ? <ListRow divider title="Rol" trailing={<Value>{ROLE_LABELS[user.role] || user.role}</Value>} /> : null}
-        </Card>
+        </LineGroup>
         <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Ad ve e-posta web panelinden değiştirilir.</Text>
 
         {canAccess(user, "settings") ? (
-          <Card style={[styles.block, { marginTop: spacing.sm }]}>
+          <LineGroup style={[styles.block, { marginTop: spacing.sm }]}>
             <ListRow
               testID="settings-company-profile"
               title="Firma Bilgileri"
@@ -116,11 +116,11 @@ export default function SettingsScreen() {
               chevron
               onPress={() => router.push("/company-profile" as any)}
             />
-          </Card>
+          </LineGroup>
         ) : null}
 
         {maySettings && parasut.kind !== "none" ? (
-          <Card style={[styles.block, { marginTop: spacing.sm }]}>
+          <LineGroup style={[styles.block, { marginTop: spacing.sm }]}>
             <ListRow
               testID="settings-parasut-company"
               title="Paraşüt firması"
@@ -128,11 +128,11 @@ export default function SettingsScreen() {
               chevron
               onPress={() => router.push("/parasut-company" as any)}
             />
-          </Card>
+          </LineGroup>
         ) : null}
 
         {neoposAvailable && Platform.OS === "android" ? (
-          <Card style={[styles.block, { marginTop: spacing.sm }]}>
+          <LineGroup style={[styles.block, { marginTop: spacing.sm }]}>
             <ListRow
               testID="settings-neopos"
               title="PayTR NeoPOS"
@@ -140,13 +140,13 @@ export default function SettingsScreen() {
               chevron
               onPress={() => router.push("/neopos-settings" as any)}
             />
-          </Card>
+          </LineGroup>
         ) : null}
 
         {maySettings && autoInvoice !== null ? (
           <>
             <SectionTitle title="Satış (POS)" />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               <ListRow
                 testID="settings-auto-invoice"
                 title={AUTO_INVOICE_TITLE}
@@ -162,7 +162,7 @@ export default function SettingsScreen() {
                   />
                 }
               />
-            </Card>
+            </LineGroup>
           </>
         ) : null}
 
@@ -177,7 +177,7 @@ export default function SettingsScreen() {
         />
 
         <SectionTitle title="Bildirimler" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           <ListRow
             testID="settings-notifications"
             title="Bildirimler"
@@ -185,10 +185,10 @@ export default function SettingsScreen() {
             chevron
             onPress={() => router.push("/notification-settings")}
           />
-        </Card>
+        </LineGroup>
 
         <SectionTitle title="Güvenlik" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           <ListRow
             testID="settings-sessions"
             title="Oturumlar ve cihazlar"
@@ -196,10 +196,10 @@ export default function SettingsScreen() {
             chevron
             onPress={() => router.push("/sessions")}
           />
-        </Card>
+        </LineGroup>
         {appLock.supported ? (
           <>
-            <Card style={[styles.block, { marginTop: spacing.sm }]}>
+            <LineGroup style={[styles.block, { marginTop: spacing.sm }]}>
               <ListRow
                 title="Biyometrik kilit"
                 subtitle="Açılışta Face ID veya parmak izi iste"
@@ -216,14 +216,14 @@ export default function SettingsScreen() {
                   />
                 }
               />
-            </Card>
+            </LineGroup>
           </>
         ) : null}
 
         <SectionTitle title="Uygulama" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           <ListRow title="Sürüm" trailing={<Value>{Constants.expoConfig?.version || "-"}</Value>} />
-        </Card>
+        </LineGroup>
 
         <Button testID="settings-logout" label="Çıkış yap" variant="secondary" onPress={onLogout} style={{ marginHorizontal: spacing.lg, marginTop: spacing.xl }} />
 

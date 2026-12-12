@@ -19,7 +19,7 @@ import { DetailHero } from "../../src/ui/DetailHero";
 import type { HeroStat } from "../../src/ui/DetailHero";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
-import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { OfferPayment, SalesOffer } from "../../src/types";
 
 const STATUS_META: Record<string, { kind: StatusKind; label: string }> = {
@@ -53,7 +53,7 @@ function OfferSkeleton() {
   );
   return (
     <View accessible accessibilityLabel="Teklif yükleniyor" testID="offer-loading">
-      <Card padded style={[styles.block, { gap: spacing.sm, minHeight: 196 }]}>
+      <LineGroup padded style={[styles.block, { gap: spacing.sm, minHeight: 196 }]}>
         <View style={styles.skelRow}>
           <View style={[styles.skelAvatar, { backgroundColor: colors.border }]} />
           <View style={{ flex: 1, gap: spacing.xs }}>
@@ -70,13 +70,13 @@ function OfferSkeleton() {
           {bar("30%", 28)}
           {bar("30%", 28)}
         </View>
-      </Card>
+      </LineGroup>
       <View style={styles.actions}>
         <View style={[styles.skelButton, { backgroundColor: colors.border }]} />
         <View style={[styles.skelButton, { backgroundColor: colors.border }]} />
       </View>
       <View style={styles.skelSection}>{bar(96, 16)}</View>
-      <Card style={styles.block}>
+      <LineGroup style={styles.block}>
         {[0, 1, 2].map((i) => (
           <View
             key={i}
@@ -93,7 +93,7 @@ function OfferSkeleton() {
             {bar(64, 14)}
           </View>
         ))}
-      </Card>
+      </LineGroup>
     </View>
   );
 }
@@ -218,7 +218,7 @@ export default function OfferDetail() {
                 <Text style={[type.footnote, tabular, { color: colors.textTertiary }]}>{lineItems.length} kalem</Text>
               }
             />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {lineItems.map((item, idx) => (
                 <ListRow
                   key={item.id || idx}
@@ -246,7 +246,7 @@ export default function OfferDetail() {
                   }
                 />
               ))}
-            </Card>
+            </LineGroup>
           </SafeAnimatedView>
         ) : null}
 
@@ -254,7 +254,7 @@ export default function OfferDetail() {
         {hasPayment ? (
           <SafeAnimatedView entering={FadeInDown.delay(210).duration(380)}>
             <SectionTitle title="Ödeme" />
-            <Card padded style={styles.block}>
+            <LineGroup padded style={styles.block}>
               {hasPayment ? (
                 <View style={{ gap: spacing.sm }}>
                   <View style={styles.payHead}>
@@ -315,7 +315,7 @@ export default function OfferDetail() {
 
                 </View>
               ) : null}
-            </Card>
+            </LineGroup>
           </SafeAnimatedView>
         ) : null}
       </ScrollView>

@@ -15,7 +15,7 @@ import { AlertIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 export default function WebStoreScreen() {
   const { token, user } = useAuth();
@@ -102,29 +102,29 @@ export default function WebStoreScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load())} tintColor={colors.primary} />}
         >
           <SectionTitle title="Yayın" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <ListRow title="Mağazayı yayınla" subtitle={publicationText(pub)} trailing={sw("web-store-publish", pub?.is_published === true, "pub")} />
-          </Card>
+          </LineGroup>
           <SectionTitle title="Sepet rezervasyonu" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <ListRow title="Sepetteki ürünü ayır" subtitle={reservationText(res)} trailing={sw("web-store-reserve", res?.enabled === true, "res")} />
-          </Card>
+          </LineGroup>
           {!owner ? <Text style={[type.caption, styles.block, { color: colors.textTertiary }]}>Bu ayarları yalnız firma sahibi değiştirebilir.</Text> : null}
           {owner && members ? (
             <>
               <SectionTitle title="Üyelik" />
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 <ListRow
                   title={members.enabled ? "Müşteri üyeliği açık" : "Müşteri üyeliği kapalı"}
                   trailing={<Text style={[type.callout, tabular, { color: colors.textPrimary, fontWeight: "600" }]}>{`${Number(members.member_count) || 0} üye`}</Text>}
                 />
-              </Card>
+              </LineGroup>
             </>
           ) : null}
           {owner && monitor ? (
             <>
               <SectionTitle title="Ödemeler" action={<Text style={[type.caption, { color: colors.textTertiary }]}>Son 100</Text>} />
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 {monitor.length ? (
                   monitor.slice(0, 30).map((r, i) => (
                     <View key={r.id} style={[styles.payRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
@@ -143,7 +143,7 @@ export default function WebStoreScreen() {
                 ) : (
                   <ListRow title="Henüz web ödemesi yok" />
                 )}
-              </Card>
+              </LineGroup>
               <Text style={[type.caption, styles.block, { color: colors.textTertiary }]}>Havale onayı sipariş detayından yapılır. Canlı ödeme almadan önce PayTR test modunda bir deneme yapın. Tema, kampanya, teslimat ve ödeme ayarları web panelindedir.</Text>
             </>
           ) : null}

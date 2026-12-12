@@ -16,7 +16,7 @@ import { PressableScale } from "../../src/components/KPICard";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
 
 function ProductPicker({ token, onPick, onCancel }: { token: string; onPick: (id: string) => void; onCancel: () => void }) {
@@ -117,7 +117,7 @@ export default function ChannelQueueScreen() {
           const r = queueRowView(raw);
           const busy = Boolean(busyRow);
           return (
-            <Card key={r.id} style={styles.block}>
+            <LineGroup key={r.id} style={styles.block}>
               <View style={styles.body} testID={`cq-row-${r.id}`}>
                 <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>{r.channel}</Text>
                 <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{r.title}</Text>
@@ -148,7 +148,7 @@ export default function ChannelQueueScreen() {
                   </>
                 )}
               </View>
-            </Card>
+            </LineGroup>
           );
         })}
         {data && pages > 1 ? (

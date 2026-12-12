@@ -33,7 +33,7 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 type Integ = { id: string; provider: string; name: string };
 type Step = "pick" | "loading" | "start" | "working" | "review" | "done";
@@ -190,11 +190,11 @@ export default function ChannelImportScreen() {
       ) : (
         <>
           <SectionTitle title="Mağaza seçin" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {list.map((i, k) => (
               <ListRow key={i.id} testID={`ci-pick-${i.id}`} divider={k > 0} title={i.name} subtitle={channelLabel(i.provider)} chevron onPress={() => (setInteg(i), setStep("loading"))} />
             ))}
-          </Card>
+          </LineGroup>
         </>
       );
   } else if (step === "loading") {
@@ -238,7 +238,7 @@ export default function ChannelImportScreen() {
           {error ? <Note tone="error">{error}</Note> : null}
           <OptionChips testIDPrefix="ci-filter" options={FILTERS.map(([value, l]) => ({ value, label: `${l} ${Number(run?.counts?.[value] || 0)}` }))} value={filter} onChange={setFilter} />
         </View>
-        <Card style={[styles.block, { marginTop: spacing.sm }]}>
+        <LineGroup style={[styles.block, { marginTop: spacing.sm }]}>
           {rows.loading && !rows.items.length ? (
             <ActivityIndicator style={{ margin: spacing.md }} color={colors.primary} />
           ) : rows.items.length ? (
@@ -252,7 +252,7 @@ export default function ChannelImportScreen() {
           ) : (
             <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu grupta ürün yok.</Text>
           )}
-        </Card>
+        </LineGroup>
         {rows.total > 50 ? (
           <View style={[styles.block, styles.pager]}>
             <Button size="sm" variant="ghost" label="Önceki" disabled={rows.page <= 1 || rows.loading} onPress={() => loadRows(run.id, filter, rows.page - 1)} />

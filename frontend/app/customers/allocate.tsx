@@ -19,7 +19,7 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { SummaryHero } from "../../src/ui/SummaryHero";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 export default function AllocateAdvanceScreen() {
   const params = useLocalSearchParams<{ id: string; name?: string; currency?: string }>();
@@ -101,20 +101,20 @@ export default function AllocateAdvanceScreen() {
           />
 
           {advance <= 0n ? (
-            <Card padded style={[styles.block, { marginTop: spacing.md }]}>
+            <LineGroup padded style={[styles.block, { marginTop: spacing.md }]}>
               <Text testID="alloc-no-advance" style={[type.body, { color: colors.textSecondary }]}>
                 Bu caride eşleşmemiş alacak yok. Faturalara işlenmeden kalan tahsilat olduğunda burada faturalarla eşleştirebilirsiniz.
               </Text>
-            </Card>
+            </LineGroup>
           ) : !invoices.length ? (
-            <Card padded style={[styles.block, { marginTop: spacing.md }]}>
+            <LineGroup padded style={[styles.block, { marginTop: spacing.md }]}>
               <Text testID="alloc-no-invoices" style={[type.body, { color: colors.textSecondary }]}>Açık fatura yok; alacak bakiyesi, fatura kesildiğinde buradan faturaya bağlanır.</Text>
-            </Card>
+            </LineGroup>
           ) : (
             <>
-              <Card style={[styles.block, { marginTop: spacing.md }]}>
+              <LineGroup style={[styles.block, { marginTop: spacing.md }]}>
                 <AllocationRows invoices={invoices} values={values} errors={alloc.errors} currency={cur} disabled={locked} onChange={(k, v) => { setFormError(""); setValues((p) => ({ ...p, [k]: v })); }} />
-              </Card>
+              </LineGroup>
               <ButtonGroup style={[styles.inline, styles.form]}>
                 <Button testID="alloc-autofill" size="sm" variant="secondary" label="En eski vadeden doldur" disabled={locked} onPress={() => setValues(autoFill(invoices, advance))} />
                 <Button testID="alloc-clear" size="sm" variant="secondary" label="Temizle" disabled={locked} onPress={() => setValues({})} />

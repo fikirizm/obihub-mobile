@@ -39,7 +39,7 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 
 const LIST_LIMIT = 15;
 
@@ -184,7 +184,7 @@ export default function PeriodReportScreen() {
             ) : null}
 
             <SectionTitle title={`${GROUPS.find(([k]) => k === group)?.[1] || ""} kırılımı`} />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {(cur.periods || []).map((pp: any, i: number) => (
                 <View key={pp.key} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
                   <View style={{ flex: 1 }}>
@@ -194,14 +194,14 @@ export default function PeriodReportScreen() {
                   <Text style={[type.bodyStrong, tabular, { color: isNeg(pp.gross) ? colors.error : colors.textPrimary }]}>{money(pp.gross, code)}</Text>
                 </View>
               ))}
-            </Card>
+            </LineGroup>
 
             <SectionTitle title="Kırılım" />
             <View style={[styles.block, { gap: spacing.xs }]}>
               <OptionChips testIDPrefix="report-dim" options={cfg.dims.map(([value, label]) => ({ value, label }))} value={dim} onChange={(v) => (setDim(v), setAll(false))} />
               {dim === "tags" ? <Text style={[type.caption, { color: colors.textTertiary }]}>{TAGS_NOTE}</Text> : null}
             </View>
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {list.length ? (
                 (all ? list : list.slice(0, LIST_LIMIT)).map((r, i) => (
                   <View key={`${i}:${r.name}`} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
@@ -215,7 +215,7 @@ export default function PeriodReportScreen() {
               ) : (
                 <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu dönemde kayıt yok.</Text>
               )}
-            </Card>
+            </LineGroup>
             {list.length > LIST_LIMIT ? (
               <View style={styles.block}>
                 <Button variant="ghost" size="sm" label={all ? "Daha az göster" : `Tümünü göster (${list.length})`} onPress={() => setAll((v) => !v)} style={{ alignSelf: "flex-start" }} />
@@ -234,7 +234,7 @@ export default function PeriodReportScreen() {
               </ButtonGroup>
             </View>
             {docs.status === "ready" ? (
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 {shownDocs.length ? (
                   shownDocs.slice(0, 200).map((r, i) => {
                     const v = docLine(r, kind);
@@ -251,7 +251,7 @@ export default function PeriodReportScreen() {
                 ) : (
                   <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu para biriminde belge yok.</Text>
                 )}
-              </Card>
+              </LineGroup>
             ) : null}
             {docs.status === "ready" && shownDocs.length > 200 ? (
               <Text style={[type.caption, styles.block, { color: colors.textTertiary }]}>{`İlk 200 belge gösteriliyor (toplam ${shownDocs.length}). Tümü CSV dosyasında.`}</Text>

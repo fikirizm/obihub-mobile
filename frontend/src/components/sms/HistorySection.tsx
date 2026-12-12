@@ -7,7 +7,7 @@ import { EVENT_LABEL, firstLine, fmtDate, IYS_OPTIONS, stateInfo } from "../../s
 import { useTheme } from "../../theme/ThemeProvider";
 import { spacing, tabular, type } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
-import { Card, SectionTitle } from "../../ui/ListRow";
+import { LineGroup, SectionTitle } from "../../ui/ListRow";
 import { StatusBadge } from "../StatusBadge";
 import { Note } from "./SmsParts";
 
@@ -56,9 +56,9 @@ function ListCard({ title, state, onReload, empty, render }: { title: string; st
         {state.status === "loading" ? <ActivityIndicator color={colors.primary} /> : null}
         {state.status === "error" ? <Note tone="error">{state.msg}</Note> : null}
         {state.status === "ready" ? (
-          <Card style={{ marginHorizontal: 0 }}>
+          <LineGroup style={{ marginHorizontal: 0 }}>
             {state.items.length ? state.items.slice(0, 100).map(render) : <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>{empty}</Text>}
-          </Card>
+          </LineGroup>
         ) : null}
       </View>
     </>

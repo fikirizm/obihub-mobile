@@ -12,7 +12,7 @@ import { AlertIcon, WalletIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { CurrencyChips, FigureHero, RangeBar } from "../../src/components/reports/ReportParts";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 
 const CASH_PRESETS: [string, string][] = [["month", "Bu ay"], ["prev", "Geçen ay"], ["year", "Bu yıl"]];
 
@@ -84,7 +84,7 @@ export default function CashBankReportScreen() {
             </View>
             <SectionTitle title="Hesaplar" />
             {v.accounts.map((a: any) => (
-              <Card key={a.id} style={styles.block}>
+              <LineGroup key={a.id} style={styles.block}>
                 <View style={styles.acc} testID={`cash-bank-${a.id}`}>
                   <View style={styles.top}>
                     <View style={{ flex: 1, minWidth: 0 }}>
@@ -113,7 +113,7 @@ export default function CashBankReportScreen() {
                     <Text style={[type.caption, { color: colors.textTertiary }]}>{`${a.before_opening_count} hareket açılış tarihinden önce; bakiyeye katılmadı.`}</Text>
                   ) : null}
                 </View>
-              </Card>
+              </LineGroup>
             ))}
             <Text style={[type.caption, styles.block, { color: colors.textTertiary, marginTop: spacing.sm }]}>
               Hesaplar arası transferler giriş ve çıkışa katılmaz; ayrı gösterilir. Para birimleri toplanmaz.

@@ -9,7 +9,8 @@ import { PressableScale } from "../components/KPICard";
 // İçindeki ListRow yatay boşluk almaz (kenar boşluğu grubun marjından gelir; başlıklarla aynı hizada).
 const InCard = React.createContext(false);
 
-export function Card({ children, style, padded }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean }) {
+// T-0145: eski adıyla Card; kartsız ince çizgili grup.
+export function LineGroup({ children, style, padded }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean }) {
   const { colors } = useTheme();
   // Kartsız grupta içerik sayfa kenar boşluğuna hizalanır: çağıranın yatay iç boşluğu dikeye çevrilir (eski kart stilleri).
   const flat = { ...(StyleSheet.flatten(style) || {}) } as ViewStyle;

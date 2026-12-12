@@ -18,7 +18,7 @@ import { saveCache, loadCache } from "../../src/offlineCache";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import { BigAmount } from "../../src/ui/Studio";
 import type { Invoice } from "../../src/types";
 
@@ -117,7 +117,7 @@ export default function InvoiceDetail() {
             <View style={[styles.skelButton, { backgroundColor: colors.border }]} />
           </View>
           <View style={[styles.skelTitle, { backgroundColor: colors.border }]} />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {[0, 1, 2, 3].map((i) => (
               <View key={i} style={[styles.fieldRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
                 <View style={[styles.skelTile, { backgroundColor: colors.border }]} />
@@ -127,7 +127,7 @@ export default function InvoiceDetail() {
                 </View>
               </View>
             ))}
-          </Card>
+          </LineGroup>
         </View>
       </View>
     );
@@ -171,13 +171,13 @@ export default function InvoiceDetail() {
         <View style={styles.block} testID="invoice-total" accessible accessibilityLabel={`Genel toplam ${formatTry(total)}`}>
           <BigAmount value={total} size={44} />
         </View>
-        <Card style={[styles.block, { marginTop: spacing.sm }]}>
+        <LineGroup style={[styles.block, { marginTop: spacing.sm }]}>
           <ListRow
             testID="invoice-contact"
             title={contactName}
             subtitle={[invoice.contact?.tax_office, invoice.tax_number || invoice.contact?.tax_number].filter(Boolean).join(" · ") || "Cari bilgisi"}
           />
-        </Card>
+        </LineGroup>
         <View style={[styles.block, styles.dates]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.dateLabel, { color: colors.textSecondary }]}>Düzenleme</Text>
@@ -202,11 +202,11 @@ export default function InvoiceDetail() {
 
         <SafeAnimatedView entering={FadeInDown.delay(140).duration(380)}>
           <SectionTitle title="Müşteri bilgileri" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <Field icon={<BagIcon size={18} />} label="Sipariş no" value={invoice.order_no || "-"} />
             <Field divider icon={<HomeIcon size={18} />} label="Adres" value={invoice.billing_address || invoice.contact?.address || "-"} multiline />
             <Field divider icon={<TagIcon size={18} />} label="Şehir/ilçe" value={`${invoice.contact?.district || "-"} / ${invoice.contact?.city || "-"}`} />
-          </Card>
+          </LineGroup>
         </SafeAnimatedView>
 
         <SafeAnimatedView entering={FadeInDown.delay(210).duration(380)}>
@@ -218,7 +218,7 @@ export default function InvoiceDetail() {
               ) : undefined
             }
           />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {lines.length === 0 ? (
               <View style={styles.emptyRow}>
                 <IconTile>
@@ -262,7 +262,7 @@ export default function InvoiceDetail() {
                 {formatTry(total)}
               </Text>
             </View>
-          </Card>
+          </LineGroup>
         </SafeAnimatedView>
         {/* Ana düğme duruma göre: resmileştirilmemiş ve resmileştirilebilir fatura → Resmileştir; aksi hâlde ana düğme yok.
             Paraşüt kaydı ödeme/kalan bilgisi taşımadığından tahsilat bu ekranda gösterilmez. */}

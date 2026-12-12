@@ -13,7 +13,7 @@ import { EmptyState } from "../src/components/EmptyState";
 import { DownloadIcon, InboxIcon, SettingsIcon } from "../src/components/Icons";
 import { Skeleton } from "../src/components/Skeleton";
 import { StackHeader } from "../src/ui/Header";
-import { Card, IconTile, ListRow, SectionTitle } from "../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../src/ui/ListRow";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { spacing } from "../src/theme/tokens";
 import { providerLabel } from "../src/utils";
@@ -65,7 +65,7 @@ export default function ChannelSettings() {
             {cards.import ? (
               <>
                 <SectionTitle title="Ürünler" />
-                <Card style={styles.block}>
+                <LineGroup style={styles.block}>
                   <ListRow
                     testID="integration-channel-import"
                     leading={
@@ -91,7 +91,7 @@ export default function ChannelSettings() {
                     divider
                     onPress={() => router.push({ pathname: "/channel-import/queue", params: { integrationId } } as any)}
                   />
-                </Card>
+                </LineGroup>
               </>
             ) : null}
             <InvoiceSettingsCard integration={integration} onSaved={load} />

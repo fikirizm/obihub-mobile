@@ -6,7 +6,7 @@ import type { EdocProviderView, Tone } from "../edoc-provider";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
 import { Button, ButtonGroup } from "../ui/Button";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 import { PressableScale } from "./KPICard";
 
 function Pill({ label, tone, testID }: { label: string; tone: Tone | "test"; testID?: string }) {
@@ -32,7 +32,7 @@ export function EdocProviderCard({ view, busy, onRefresh, onResend }: { view: Ed
   return (
     <View testID="edoc-provider-card">
       <SectionTitle title="e-Belge" action={<Text style={[type.caption, { color: colors.textTertiary }]}>{view.provider}</Text>} />
-      <Card style={styles.block}>
+      <LineGroup style={styles.block}>
         <View style={styles.body}>
           <View style={styles.pills}>
             {view.status ? <Pill label={view.status.label} tone={view.status.tone} testID="edoc-provider-status" /> : null}
@@ -76,7 +76,7 @@ export function EdocProviderCard({ view, busy, onRefresh, onResend }: { view: Ed
             ) : null}
           </ButtonGroup>
         </View>
-      </Card>
+      </LineGroup>
     </View>
   );
 }

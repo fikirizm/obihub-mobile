@@ -19,7 +19,7 @@ import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { StackHeader } from "../../src/ui/Header";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
-import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount } from "../../src/types";
 
 const ACCOUNT_TYPES: Record<string, string> = {
@@ -211,7 +211,7 @@ export default function CashScreen() {
             {sections.map((sec) => (
             <View key={sec.key}>
             <SectionTitle title={sec.title} />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {sec.items.map((a, i) => (
                 <ListRow
                   key={a.id}
@@ -233,7 +233,7 @@ export default function CashScreen() {
                   onPress={() => router.push({ pathname: "/cash/[id]", params: { id: a.id } })}
                 />
               ))}
-            </Card>
+            </LineGroup>
             </View>
             ))}
             {mayWrite && status === "active" && writable.length < 2 ? (

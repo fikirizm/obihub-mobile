@@ -18,7 +18,7 @@ import { Button } from "../src/ui/Button";
 import { Chip, ChipRow } from "../src/ui/Chip";
 import { FormField } from "../src/ui/FormField";
 import { StackHeader } from "../src/ui/Header";
-import { Card } from "../src/ui/ListRow";
+import { LineGroup } from "../src/ui/ListRow";
 import { SearchField } from "../src/ui/SearchField";
 
 export default function StockHistoryScreen() {
@@ -127,7 +127,7 @@ export default function StockHistoryScreen() {
           <View style={{ marginTop: spacing.sm }}>
             <SearchField testID="history-search" value={q} onChangeText={setQ} placeholder="Ürün adı, stok kodu ya da barkod" />
             {matches.length ? (
-              <Card style={[styles.block, { marginTop: spacing.xs }]}>
+              <LineGroup style={[styles.block, { marginTop: spacing.xs }]}>
                 {matches.map((m) => (
                   <Pressable
                     key={m.id}
@@ -142,7 +142,7 @@ export default function StockHistoryScreen() {
                     </Text>
                   </Pressable>
                 ))}
-              </Card>
+              </LineGroup>
             ) : null}
           </View>
         )}
@@ -191,7 +191,7 @@ export default function StockHistoryScreen() {
             const v = rowView(r);
             const doc = docLink(r.document);
             return (
-              <Card key={r.id} style={styles.block}>
+              <LineGroup key={r.id} style={styles.block}>
                 <View style={styles.row} testID={`history-row-${r.id}`}>
                   <View style={styles.top}>
                     <View style={{ flex: 1, minWidth: 0 }}>
@@ -220,7 +220,7 @@ export default function StockHistoryScreen() {
                     )
                   ) : null}
                 </View>
-              </Card>
+              </LineGroup>
             );
           })
         )}

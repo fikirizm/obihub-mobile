@@ -31,7 +31,7 @@ import { formatTry } from "../utils";
 import { Button } from "../ui/Button";
 import { SegmentedControl } from "../ui/Chip";
 import { FormField } from "../ui/FormField";
-import { Card, ListRow, SectionTitle } from "../ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../ui/ListRow";
 import { SearchField } from "../ui/SearchField";
 import { CloseIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
@@ -211,11 +211,11 @@ export function CheckoutCustomerSheet({
     </View>
   );
   const hitList = (list: CustomerHit[]) => (
-    <Card>
+    <LineGroup>
       {list.map((h, i) => (
         <ListRow key={h.id} testID={`checkout-hit-${h.id}`} title={h.name} subtitle={hitSubtitle(h)} footer={badges(h)} chevron divider={i > 0} onPress={() => pick(h)} />
       ))}
-    </Card>
+    </LineGroup>
   );
 
   const active = canSearch(query);
@@ -274,13 +274,13 @@ export function CheckoutCustomerSheet({
           </>
         ) : step.kind === "picked" ? (
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-            <Card padded>
+            <LineGroup padded>
               <View testID="checkout-picked" style={{ gap: 4 }}>
                 <Text style={[type.headline, { color: colors.textPrimary }]}>{step.hit.name}</Text>
                 {hitSubtitle(step.hit) ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{hitSubtitle(step.hit)}</Text> : null}
                 <View style={styles.pills}>{pill(kindLabel(step.hit.type), "muted")}</View>
               </View>
-            </Card>
+            </LineGroup>
             {pickedKeys.length ? (
               <>
                 <Text style={[type.footnote, { color: colors.textSecondary }]}>Fatura için eksik bilgileri tamamlayın; kayıtlı bilgiler değişmez.</Text>

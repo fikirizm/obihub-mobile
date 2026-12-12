@@ -18,7 +18,7 @@ import { SegmentedControl } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
 
 type Row = { name: string; value: string };
@@ -146,13 +146,13 @@ export default function VariantLinkScreen() {
         {mode === "existing" ? (
           <>
             {picked ? (
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 <ListRow testID="variant-link-picked" title={picked.name || "Ana ürün"} subtitle={axes.length ? `Özellikler: ${axes.map((a) => a.name).join(", ")}` : undefined} trailing={<Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Değiştir</Text>} onPress={() => setPicked(null)} />
-              </Card>
+              </LineGroup>
             ) : (
               <>
                 <SearchField testID="variant-link-search" value={search} onChangeText={setSearch} placeholder="Ana ürün adı veya model kodu" />
-                <Card style={styles.block}>
+                <LineGroup style={styles.block}>
                   {groups.length === 0 ? (
                     <ListRow title="Ana ürün bulunamadı" subtitle="Yeni ana ürün sekmesinden oluşturabilirsiniz." />
                   ) : (
@@ -160,7 +160,7 @@ export default function VariantLinkScreen() {
                       <ListRow key={g.id} divider={i > 0} testID={`variant-link-group-${g.id}`} title={g.name} subtitle={[g.modelCode && `Model ${g.modelCode}`, `${g.variantCount} varyant`].filter(Boolean).join(" · ")} onPress={() => setPicked({ id: g.id, name: g.name })} />
                     ))
                   )}
-                </Card>
+                </LineGroup>
               </>
             )}
           </>

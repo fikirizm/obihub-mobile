@@ -72,7 +72,7 @@ import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 
 const POLL_MS = 5000;
 const POLL_LIMIT_MS = 120000;
@@ -654,7 +654,7 @@ export default function IncomingImportScreen() {
     answer === null ? (
       <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)}>
         <View testID="import-question">
-          <Card style={[styles.block, styles.step]}>
+          <LineGroup style={[styles.block, styles.step]}>
             <Text style={[type.title, { color: colors.textPrimary }]}>{REMEMBER_TEXT.question}</Text>
             <Text style={[type.callout, { color: colors.textSecondary }]}>{REMEMBER_TEXT.yes}</Text>
             <Text style={[type.footnote, { color: colors.textTertiary }]}>{REMEMBER_TEXT.no}</Text>
@@ -663,13 +663,13 @@ export default function IncomingImportScreen() {
               <Button testID="import-answer-yes" label="Evet" disabled={loading || !confirmOn} onPress={() => chooseAnswer("yes")} />
             </ButtonGroup>
             <Text style={[type.caption, { color: colors.textTertiary }]}>{REMEMBER_TEXT.fromInvoice}</Text>
-          </Card>
+          </LineGroup>
         </View>
       </SafeAnimatedView>
     ) : (
       <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)}>
         <View testID="import-warehouse">
-          <Card style={[styles.block, styles.step]}>
+          <LineGroup style={[styles.block, styles.step]}>
             <Text style={[type.title, { color: colors.textPrimary }]}>Depo seçimi</Text>
             <Text style={[type.callout, { color: colors.textSecondary }]}>{REMEMBER_TEXT.warehouse}</Text>
             {whPhase === "loading" ? <ActivityIndicator color={colors.primary} /> : null}
@@ -711,7 +711,7 @@ export default function IncomingImportScreen() {
                 </>
               )}
             </ButtonGroup>
-          </Card>
+          </LineGroup>
         </View>
       </SafeAnimatedView>
     );
@@ -813,7 +813,7 @@ export default function IncomingImportScreen() {
         {supplierBlock ? (
           <SafeAnimatedView entering={FadeInDown.delay(90).duration(380)}>
             <SectionTitle title="Tedarikçi" />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {(supplier.candidates || []).map((c: any, i: number) => {
                 const sel = args.supplierId === c.id;
                 return (
@@ -848,13 +848,13 @@ export default function IncomingImportScreen() {
                   </Text>
                 </PressableScale>
               ) : null}
-            </Card>
+            </LineGroup>
           </SafeAnimatedView>
         ) : null}
 
         <SafeAnimatedView entering={FadeInDown.delay(120).duration(380)}>
           <SectionTitle title="Kalemler" action={<Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${lines.length} kalem`}</Text>} />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {lines.map((l: any, i: number) => {
               const value = lineValue(l);
               const lineFix = fixes.find((f) => f.line === l.index);
@@ -906,7 +906,7 @@ export default function IncomingImportScreen() {
                 </View>
               );
             })}
-          </Card>
+          </LineGroup>
         </SafeAnimatedView>
 
         {stockOn && stockLines.length > 0 && wh.required ? (

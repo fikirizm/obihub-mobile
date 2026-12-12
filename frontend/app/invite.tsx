@@ -11,7 +11,7 @@ import { SegmentedControl } from "../src/ui/Chip";
 import { useFeedback } from "../src/ui/Feedback";
 import { StackHeader } from "../src/ui/Header";
 import { HeroCard, ON_HERO } from "../src/ui/HeroCard";
-import { Card, IconTile, ListRow, SectionTitle } from "../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../src/ui/ListRow";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -278,7 +278,7 @@ export default function InviteScreen() {
             {sent.length > 0 ? (
               <>
                 <SectionTitle title="Bu oturumdaki davetler" />
-                <Card style={styles.block}>
+                <LineGroup style={styles.block}>
                   {sent.map((s, i) => (
                     <ListRow
                       key={s.id}
@@ -293,7 +293,7 @@ export default function InviteScreen() {
                       meta={s.delivered ? undefined : "E-posta gönderilemedi"}
                     />
                   ))}
-                </Card>
+                </LineGroup>
                 <Text style={[type.caption, styles.hint, { color: colors.textTertiary }]}>
                   Liste yalnızca bu ekranda oluşturduğunuz davetleri gösterir; ekrandan çıkınca temizlenir.
                 </Text>

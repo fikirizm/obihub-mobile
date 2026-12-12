@@ -20,7 +20,7 @@ import { Button, ButtonGroup } from "../../../src/ui/Button";
 import { useFeedback } from "../../../src/ui/Feedback";
 import { SummaryLine } from "../../../src/ui/FormField";
 import { StackHeader } from "../../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../../src/ui/ListRow";
 
 export default function ProductGroupScreen() {
   const { id: rawId } = useLocalSearchParams<{ id: string }>();
@@ -105,7 +105,7 @@ export default function ProductGroupScreen() {
         contentContainerStyle={{ paddingBottom: spacing.huge }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
       >
-        <Card padded style={styles.block}>
+        <LineGroup padded style={styles.block}>
           <Text style={[type.headline, { color: colors.textPrimary }]} selectable>
             {group.name}
           </Text>
@@ -115,12 +115,12 @@ export default function ProductGroupScreen() {
             <SummaryLine label="Varyant" value={String(group.variantCount)} />
             {price ? <SummaryLine label="Fiyat" value={price} /> : null}
           </View>
-        </Card>
+        </LineGroup>
 
         {group.axes.length && variants.length ? (
           <>
             <SectionTitle title="Varyant seç" />
-            <Card padded style={styles.block}>
+            <LineGroup padded style={styles.block}>
               <VariantPicker testID="group-picker" axes={group.axes} variants={variants} current={current} onPick={setCurrent} />
               {current ? (
                 <View style={{ marginTop: spacing.md }}>
@@ -130,12 +130,12 @@ export default function ProductGroupScreen() {
                   <Button testID="group-open-current" style={{ marginTop: spacing.sm }} size="sm" variant="secondary" label="Ürün kartını aç" onPress={() => openProduct(current)} />
                 </View>
               ) : null}
-            </Card>
+            </LineGroup>
           </>
         ) : null}
 
         <SectionTitle title={`Varyantlar (${variants.length})`} />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           {variants.length === 0 ? (
             <ListRow title="Bu ana üründe kart yok" subtitle={manage ? "Varyant ekleyin ya da ürün kartından bağlayın." : undefined} />
           ) : (
@@ -157,7 +157,7 @@ export default function ProductGroupScreen() {
               />
             ))
           )}
-        </Card>
+        </LineGroup>
 
         {manage ? (
           <View style={[styles.block, { marginTop: spacing.lg }]}>

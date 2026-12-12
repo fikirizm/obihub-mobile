@@ -21,7 +21,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount } from "../../src/types";
 
 const blankTxn = (today: string): TxnForm => ({ kind: "salary", amount: "", account_id: "", date: today, period: today.slice(0, 7), note: "" });
@@ -168,7 +168,7 @@ export default function EmployeeDetailScreen() {
                   <FormField testID="employee-note" label="Açıklama (isteğe bağlı)" value={form.note} onChangeText={setTx("note")} editable={!uncertain} maxLength={200} error={tried ? errs.note : undefined} />
                 </View>
                 <SectionTitle title="Ödemenin çıkacağı hesap (TL)" />
-                <Card style={styles.block}>
+                <LineGroup style={styles.block}>
                   {accounts.length ? (
                     accounts.map((a, i) => (
                       <AccountOption key={a.id} testID={`employee-account-${a.id}`} account={a} selected={form.account_id === a.id} divider={i > 0} onPress={() => setTx("account_id")(a.id)} />
@@ -176,7 +176,7 @@ export default function EmployeeDetailScreen() {
                   ) : (
                     <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>TL kasa ya da banka hesabınız yok. Önce Kasa ve Bankalar'dan bir TL hesabı ekleyin.</Text>
                   )}
-                </Card>
+                </LineGroup>
                 {tried && errs.account ? <Text style={[type.caption, styles.block, { color: colors.error }]}>{errs.account}</Text> : null}
                 <View style={[styles.block, { gap: spacing.sm }]}>
                   {txnError ? <Note tone={uncertain ? "warning" : "error"} testID="employee-txn-error">{txnError}</Note> : null}
@@ -194,7 +194,7 @@ export default function EmployeeDetailScreen() {
           ) : null}
 
           <SectionTitle title="Hareketler" action={emp?.statement?.truncated ? <Text style={[type.caption, { color: colors.textTertiary }]}>Son 300</Text> : undefined} />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {rows.length ? (
               rows.map((r, i) => {
                 const v = statementRow(r);
@@ -212,15 +212,15 @@ export default function EmployeeDetailScreen() {
             ) : (
               <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Henüz hareket yok.</Text>
             )}
-          </Card>
+          </LineGroup>
 
           <SectionTitle title="Bilgiler" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {[["Telefon", emp.phone], ["E-posta", emp.email], ["IBAN", emp.iban], ["Not", emp.notes]].filter(([, v]) => v).map(([k, v], i) => (
               <ListRow key={k} divider={i > 0} title={k} subtitle={String(v)} />
             ))}
             {![emp.phone, emp.email, emp.iban, emp.notes].some(Boolean) ? <ListRow title="Ek bilgi girilmemiş" /> : null}
-          </Card>
+          </LineGroup>
           {mayWrite ? (
             <View style={[styles.block, { marginTop: spacing.sm }]}>
               <Button testID="employee-archive" variant="ghost" size="sm" label={emp.archived ? "Arşivden çıkar" : "Arşivle"} onPress={toggleArchive} style={{ alignSelf: "flex-start" }} />

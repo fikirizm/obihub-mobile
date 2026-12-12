@@ -25,7 +25,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { SummaryHero } from "../../src/ui/SummaryHero";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import type { Party } from "../../src/types";
 
 const trDate = (iso: string) => {
@@ -144,18 +144,18 @@ export default function CustomerTransferScreen() {
 
           <SectionTitle title="Hedef cari" />
           {target ? (
-            <Card padded style={[styles.block, styles.picked]}>
+            <LineGroup padded style={[styles.block, styles.picked]}>
               <UserIcon size={18} color={colors.primary} />
               <Text testID="transfer-target" style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={1}>
                 {target.name}
               </Text>
               {!editing ? <Button testID="transfer-target-change" size="sm" variant="secondary" label="Değiştir" disabled={locked} onPress={() => { setTarget(null); setQuery(""); }} /> : null}
-            </Card>
+            </LineGroup>
           ) : (
             <View style={styles.form}>
               <FormField testID="transfer-search" label="Cari ara" value={query} onChangeText={setQuery} placeholder="En az 2 harf" editable={!locked} />
               {query.trim().length >= 2 ? (
-                <Card>
+                <LineGroup>
                   {searching ? (
                     <Text style={[type.footnote, styles.pad, { color: colors.textTertiary }]}>Aranıyor…</Text>
                   ) : results.length === 0 ? (
@@ -172,7 +172,7 @@ export default function CustomerTransferScreen() {
                       </PressableScale>
                     ))
                   )}
-                </Card>
+                </LineGroup>
               ) : null}
             </View>
           )}

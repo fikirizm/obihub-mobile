@@ -43,7 +43,7 @@ import { parseAmount, useFeedback } from "../src/ui/Feedback";
 import { FormField, OptionChips } from "../src/ui/FormField";
 import { StackHeader } from "../src/ui/Header";
 import { HeroCard, ON_HERO } from "../src/ui/HeroCard";
-import { Card, SectionTitle } from "../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../src/ui/ListRow";
 import { SearchField } from "../src/ui/SearchField";
 
 const BARCODE_TYPES = ["ean13", "ean8", "upc_a", "upc_e", "code128", "code39", "qr"] as const;
@@ -648,14 +648,14 @@ export default function PosScreen() {
           ) : null}
           {sale.cashEntries.length > 1 ? (
             <View testID="pos-cash-legs">
-            <Card style={{ marginHorizontal: 0 }}>
+            <LineGroup style={{ marginHorizontal: 0 }}>
               {sale.cashEntries.map((e, i) => (
                 <View key={`${e.method}-${i}`} style={[styles.leg, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
                   <Text style={[type.callout, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>{`${e.method === "kart" ? "Kart" : "Nakit"} · ${e.accountName || (e.method === "kart" ? "POS (Kart)" : "Kasa")}`}</Text>
                   <Text style={[type.callout, tabular, { color: colors.textPrimary, fontWeight: "700" }]}>{formatTry(e.amount)}</Text>
                 </View>
               ))}
-            </Card>
+            </LineGroup>
             </View>
           ) : null}
           {sale.rounded ? (
@@ -740,7 +740,7 @@ export default function PosScreen() {
               <Scanner onCode={onCode} />
               <SearchField testID="pos-search" value={search} onChangeText={setSearch} placeholder="Ürün adı, SKU ya da barkod" />
               {term.length >= 2 ? (
-                <Card style={styles.block}>
+                <LineGroup style={styles.block}>
                   {searching ? (
                     <ActivityIndicator color={colors.primary} style={{ margin: spacing.md }} />
                   ) : results.length ? (
@@ -748,11 +748,11 @@ export default function PosScreen() {
                   ) : (
                     <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Eşleşen ürün yok.</Text>
                   )}
-                </Card>
+                </LineGroup>
               ) : quick.length ? (
                 <>
                   <SectionTitle title="Hızlı seçim" />
-                  <View testID="pos-quick"><Card style={styles.block}>{quick.map((p, i) => renderProduct(p, i))}</Card></View>
+                  <View testID="pos-quick"><LineGroup style={styles.block}>{quick.map((p, i) => renderProduct(p, i))}</LineGroup></View>
                 </>
               ) : null}
             </>
@@ -768,7 +768,7 @@ export default function PosScreen() {
               <Text style={[type.caption, { color: colors.textSecondary, textAlign: "center" }]}>Barkodu okutun ya da ürünü arayıp dokunun.</Text>
             </View>
           ) : (
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {cart.map((l, i) => (
                 <View key={l.product.id} testID={`pos-line-${l.product.id}`} style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, reservedIds.includes(l.product.id) && { backgroundColor: colors.warningBg }]}>
                   <View style={styles.lineTop}>
@@ -795,7 +795,7 @@ export default function PosScreen() {
                   </View>
                 </View>
               ))}
-            </Card>
+            </LineGroup>
           )}
 
           {cart.length ? (
@@ -876,7 +876,7 @@ export default function PosScreen() {
                           </View>
                         ) : null}
                         {custFailed ? null : (
-                        <Card style={{ marginHorizontal: 0 }}>
+                        <LineGroup style={{ marginHorizontal: 0 }}>
                           {custLoading && !custResults.length ? (
                             <ActivityIndicator color={colors.primary} style={{ margin: spacing.md }} />
                           ) : custResults.length ? (
@@ -899,7 +899,7 @@ export default function PosScreen() {
                           ) : (
                             <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Kayıtlı müşteri kartı bulunamadı.</Text>
                           )}
-                        </Card>
+                        </LineGroup>
                         )}
                         <Text style={[type.caption, { color: colors.textTertiary }]}>
                           {custHidden > 0

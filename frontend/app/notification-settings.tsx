@@ -14,7 +14,7 @@ import { Button } from "../src/ui/Button";
 import { Chip, ChipRow } from "../src/ui/Chip";
 import { useFeedback } from "../src/ui/Feedback";
 import { StackHeader } from "../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../src/ui/ListRow";
 
 const TIME_SENSITIVE_AVAILABLE = false;
 
@@ -86,7 +86,7 @@ export default function NotificationSettingsScreen() {
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: spacing.huge }}>
           {Platform.OS !== "web" && pushStatus !== "granted" ? (
-            <Card style={[styles.block, styles.warn, { backgroundColor: colors.warningBg }]}>
+            <LineGroup style={[styles.block, styles.warn, { backgroundColor: colors.warningBg }]}>
               <Text style={[type.callout, { color: colors.textPrimary }]}>Bu cihazda bildirim izni kapalı; yeni siparişler kilit ekranına düşmez.</Text>
               <Button
                 testID="notif-permission"
@@ -94,14 +94,14 @@ export default function NotificationSettingsScreen() {
                 label={pushStatus === "denied" ? "Ayarları aç" : "Bildirimlere izin ver"}
                 onPress={() => (pushStatus === "denied" ? Linking.openSettings() : enableNotifications())}
               />
-            </Card>
+            </LineGroup>
           ) : null}
           {prefs.orders_view_allowed === false ? (
             <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Sipariş görme yetkiniz olmadığı için yeni sipariş bildirimi almazsınız.</Text>
           ) : null}
 
           <SectionTitle title="Yeni sipariş" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <ListRow title="Yeni sipariş bildirimi" subtitle="Uygulama kapalıyken de kilit ekranına düşer" trailing={sw("notif-new-order", prefs.new_order, (v) => save({ new_order: v }))} />
             <ListRow divider title="Ses" subtitle="Sipariş sesiyle çalar; kapalıyken sessiz gelir" trailing={sw("notif-sound", prefs.sound, (v) => save({ sound: v }), !prefs.new_order)} />
             <ListRow divider title="Kilit ekranında tutarı göster" subtitle="Kapalıyken yalnız ürün sayısı görünür" trailing={sw("notif-amount", prefs.show_amount, (v) => save({ show_amount: v }), !prefs.new_order)} />
@@ -109,17 +109,17 @@ export default function NotificationSettingsScreen() {
             {TIME_SENSITIVE_AVAILABLE && Platform.OS === "ios" ? (
               <ListRow divider title="Zamana duyarlı" subtitle="Odak modunda da gösterilir" trailing={sw("notif-time-sensitive", prefs.time_sensitive, (v) => save({ time_sensitive: v }), !prefs.new_order)} />
             ) : null}
-          </Card>
+          </LineGroup>
           <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Kilit ekranında müşteri adı hiçbir zaman gösterilmez.</Text>
 
           <SectionTitle title="Sessiz saatler" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <ListRow
               title="Sessiz saatler"
               subtitle={quietLabel(prefs.quiet_hours)}
               trailing={sw("notif-quiet", prefs.quiet_hours?.enabled === true, (v) => save({ quiet_hours: { ...prefs.quiet_hours, enabled: v } }), !prefs.new_order)}
             />
-          </Card>
+          </LineGroup>
           {prefs.quiet_hours?.enabled ? (
             <ChipRow>
               {QUIET_PRESETS.map((q) => (

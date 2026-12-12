@@ -24,7 +24,7 @@ import { ClassChips } from "../../src/components/ClassChips";
 import { useClassNames } from "../../src/classification-store";
 import { hasClass } from "../../src/classification";
 import { ON_HERO } from "../../src/ui/HeroCard";
-import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { AlertIcon, ArrowRightIcon, DownloadIcon, InboxIcon, ReceiptIcon, RefreshIcon, WalletIcon } from "../../src/components/Icons";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
@@ -434,7 +434,7 @@ export default function CustomerDetailScreen() {
         {showOrders && orders && orders.length ? (
           <SafeAnimatedView entering={FadeInDown.delay(120).duration(380)}>
             <SectionTitle title="Siparişler" action={<Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${ordersTotal} sipariş`}</Text>} />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {orders.slice(0, 10).map((o, i) => (
                 <ListRow
                   key={o.id}
@@ -452,7 +452,7 @@ export default function CustomerDetailScreen() {
                   onPress={() => router.push({ pathname: "/orders/[id]", params: { id: o.id } })}
                 />
               ))}
-            </Card>
+            </LineGroup>
           </SafeAnimatedView>
         ) : null}
 
@@ -467,7 +467,7 @@ export default function CustomerDetailScreen() {
             </ChipRow>
           ) : null}
           {loading ? (
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {[0, 1, 2, 3].map((i) => (
                 <View
                   key={i}
@@ -481,24 +481,24 @@ export default function CustomerDetailScreen() {
                   <Skeleton width={72} height={14} />
                 </View>
               ))}
-            </Card>
+            </LineGroup>
           ) : error ? (
-            <Card padded style={[styles.block, styles.state]}>
+            <LineGroup padded style={[styles.block, styles.state]}>
               <IconTile tone="error">
                 <AlertIcon size={18} color={colors.error} />
               </IconTile>
               <Text style={[type.body, styles.stateText, { color: colors.error }]}>{error}</Text>
-            </Card>
+            </LineGroup>
           ) : rows.length === 0 ? (
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               <InlineEmpty
                 icon={<InboxIcon size={22} color={colors.primary} />}
                 title="Henüz hareket yok"
                 description="Fatura, tahsilat ve ödemeler bu cariye işlendikçe burada listelenir."
               />
-            </Card>
+            </LineGroup>
           ) : (
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {shown.map((r, i) => {
                 const debit = Number(r.debit || 0);
                 const credit = Number(r.credit || 0);
@@ -554,7 +554,7 @@ export default function CustomerDetailScreen() {
                   </View>
                 );
               })}
-            </Card>
+            </LineGroup>
           )}
           {!loading && !error && hasMore ? (
             <View style={styles.action}>

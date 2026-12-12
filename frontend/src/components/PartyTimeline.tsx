@@ -11,7 +11,7 @@ import { Button } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
 import { useFeedback } from "../ui/Feedback";
 import { FormField } from "../ui/FormField";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 
 const when = (s: string) => {
   const d = new Date(s);
@@ -85,7 +85,7 @@ export function PartyTimeline({ token, customerId, mayWrite }: { token: string; 
       {rows.length === 0 ? (
         <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Henüz kayıt yok.</Text>
       ) : (
-        <Card style={[styles.block, { marginTop: spacing.sm }]}>
+        <LineGroup style={[styles.block, { marginTop: spacing.sm }]}>
           {rows.map((r, i) => (
             <View key={r.id || i} style={[styles.item, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]} testID={`timeline-row-${i}`}>
               <View style={styles.head}>
@@ -110,7 +110,7 @@ export function PartyTimeline({ token, customerId, mayWrite }: { token: string; 
               ) : null}
             </View>
           ))}
-        </Card>
+        </LineGroup>
       )}
     </View>
   );

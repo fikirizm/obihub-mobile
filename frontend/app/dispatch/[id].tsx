@@ -19,7 +19,7 @@ import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 export default function DispatchDetailScreen() {
   const id = String(useLocalSearchParams<{ id: string }>().id || "");
@@ -137,7 +137,7 @@ export default function DispatchDetailScreen() {
           ))}
         </View>
         <SectionTitle title="Bilgiler" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           <ListRow title={n.direction === "in" ? "Tedarikçi" : "Müşteri"} trailing={<Text style={[type.callout, { color: colors.textPrimary }]}>{n.party_name}</Text>} />
           <ListRow divider title="Düzenleme tarihi" trailing={<Text style={[type.callout, { color: colors.textPrimary }]}>{formatDate(n.issue_date)}</Text>} />
           {n.shipment_date ? <ListRow divider title="Sevk tarihi" trailing={<Text style={[type.callout, { color: colors.textPrimary }]}>{`${formatDate(n.shipment_date)}${n.shipment_time ? ` ${n.shipment_time}` : ""}`}</Text>} /> : null}
@@ -155,9 +155,9 @@ export default function DispatchDetailScreen() {
               onPress={() => router.push({ pathname: "/local-invoices/[id]", params: { id: String(n.invoice_link.invoice_id) } })}
             />
           ) : null}
-        </Card>
+        </LineGroup>
         <SectionTitle title="Kalemler" action={<Text style={[type.caption, { color: colors.textTertiary }]}>{`${lines.length} kalem`}</Text>} />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           {lines.map((l, i) => (
             <ListRow
               key={l.line_key || i}
@@ -167,7 +167,7 @@ export default function DispatchDetailScreen() {
               trailing={<Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]}>{`${String(l.quantity).replace(".", ",")} ${l.unit || ""}`}</Text>}
             />
           ))}
-        </Card>
+        </LineGroup>
         {n.order_id ? <Text style={[type.caption, styles.block, { color: colors.textTertiary }]}>Siparişe bağlı irsaliye stoğa dokunmaz; stok siparişte düştü.</Text> : null}
         {n.notes ? <Text style={[type.footnote, styles.block, { color: colors.textSecondary }]}>{n.notes}</Text> : null}
         <View style={[styles.block, { gap: spacing.xs, marginTop: spacing.md }]}>

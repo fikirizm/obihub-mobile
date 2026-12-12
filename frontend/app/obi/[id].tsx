@@ -39,7 +39,7 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 const AVATAR = require("../../assets/obihub/obi-3b-yuz.png");
 const HERO = require("../../assets/obihub/obi-3b-selam.png");
@@ -256,23 +256,23 @@ export default function ObiChatScreen() {
 
           {note ? <Note tone="warning" testID="obi-note">{cooldown > 0 ? `${note} (${cooldown} sn)` : note}</Note> : null}
           {ticket ? (
-            <Card style={{ marginHorizontal: 0 }}>
+            <LineGroup style={{ marginHorizontal: 0 }}>
               <View style={{ padding: spacing.md, gap: spacing.xs }} testID="obi-ticket">
                 <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{`Destek talebi açıldı${ticket.code ? ` · ${ticket.code}` : ""}`}</Text>
                 <Text style={[type.footnote, { color: colors.textSecondary }]}>Bu sohbet talebe eklendi; destek ekibi yazışmayı görebilir.</Text>
                 {ticket.id ? <Button size="sm" variant="secondary" label="Talebi aç" onPress={() => router.push({ pathname: "/support/[id]", params: { id: ticket.id } } as any)} /> : null}
               </View>
-            </Card>
+            </LineGroup>
           ) : suggest && convId && !draft ? (
-            <Card style={{ marginHorizontal: 0 }}>
+            <LineGroup style={{ marginHorizontal: 0 }}>
               <View style={{ padding: spacing.md, gap: spacing.sm }} testID="obi-suggest">
                 <Text style={[type.callout, { color: colors.textPrimary }]}>{suggest}</Text>
                 <Button testID="obi-ticket-open" size="sm" label="Destek talebi oluştur" busy={draftBusy} onPress={openDraft} />
               </View>
-            </Card>
+            </LineGroup>
           ) : null}
           {draft ? (
-            <Card style={{ marginHorizontal: 0 }}>
+            <LineGroup style={{ marginHorizontal: 0 }}>
               <View style={{ padding: spacing.md, gap: spacing.sm }} testID="obi-draft">
                 <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Destek talebi</Text>
                 <FormField testID="obi-draft-subject" label="Konu" value={draft.subject} maxLength={200} onChangeText={(v) => (setDraft({ ...draft, subject: v }), setDraftError(""))} />
@@ -291,7 +291,7 @@ export default function ObiChatScreen() {
                   <Button testID="obi-ticket-send" label="Gönder" busy={draftBusy} onPress={submitTicket} />
                 </ButtonGroup>
               </View>
-            </Card>
+            </LineGroup>
           ) : null}
         </ScrollView>
 

@@ -13,7 +13,7 @@ import { radius, spacing, type } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Chip, ChipRow } from "../../ui/Chip";
 import { useFeedback } from "../../ui/Feedback";
-import { Card, SectionTitle } from "../../ui/ListRow";
+import { LineGroup, SectionTitle } from "../../ui/ListRow";
 
 export function InvoiceSettingsCard({ integration, onSaved }: { integration: any; onSaved?: () => void }) {
   const { token, user } = useAuth();
@@ -73,7 +73,7 @@ export function InvoiceSettingsCard({ integration, onSaved }: { integration: any
   return (
     <View testID="integration-invoice-settings">
       <SectionTitle title="Sipariş faturası" />
-      <Card style={styles.block}>
+      <LineGroup style={styles.block}>
         <View style={styles.body}>
           <Text style={[type.callout, { color: colors.textSecondary, fontWeight: "600" }]}>Tahsilat kasası</Text>
           <Text style={[type.caption, { color: colors.textTertiary }]}>Seçerseniz sipariş faturası "Tahsil edildi" kesilir ve tahsilat bu hesaba yazılır. Boş bırakırsanız açık alacak olur.</Text>
@@ -105,7 +105,7 @@ export function InvoiceSettingsCard({ integration, onSaved }: { integration: any
           {!canEdit ? <Text style={[type.caption, { color: colors.textTertiary }]}>Bu ayarı değiştirmek için entegrasyon yönetim izni gerekir.</Text> : null}
           {dirty && canEdit ? <Button testID="inv-settings-save" size="sm" label={busy ? "Kaydediliyor…" : "Kaydet"} busy={busy} disabled={busy} onPress={save} style={{ alignSelf: "flex-start" }} /> : null}
         </View>
-      </Card>
+      </LineGroup>
     </View>
   );
 }

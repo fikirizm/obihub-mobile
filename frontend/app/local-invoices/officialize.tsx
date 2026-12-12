@@ -15,7 +15,7 @@ import { Chip } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 const shift = (iso: string, days: number) => {
   const [y, m, d] = iso.split("-").map(Number);
@@ -79,7 +79,7 @@ export default function OfficializeScreen() {
           </View>
 
           {!isReturn ? (
-            <Card padded style={{ gap: spacing.sm }}>
+            <LineGroup padded style={{ gap: spacing.sm }}>
               <View style={styles.row}>
                 <View style={{ flex: 1 }}>
                   <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>İnternet üzerinden yapıldı</Text>
@@ -134,7 +134,7 @@ export default function OfficializeScreen() {
                   />
                 </>
               ) : null}
-            </Card>
+            </LineGroup>
           ) : null}
 
           {error ? (

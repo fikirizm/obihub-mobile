@@ -16,7 +16,7 @@ import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 const errText = (e: any) => (Number(e?.status) === 403 ? "Bu işlem için yetkiniz yok." : typeof e?.message === "string" && !/^Sunucu hatası/.test(e.message) ? e.message : "İşlem yapılamadı.");
 
@@ -94,7 +94,7 @@ export default function RecurringScreen() {
             const runs: any[] | undefined = open[p.id];
             return (
               <View key={p.id} testID={`recurring-${p.id}`}>
-                <Card padded style={[styles.block, { gap: spacing.xs }]}>
+                <LineGroup padded style={[styles.block, { gap: spacing.xs }]}>
                   <View style={styles.row}>
                     <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>
                       {p.title || p.kind_label}
@@ -129,7 +129,7 @@ export default function RecurringScreen() {
                       <Button size="sm" variant="ghost" label="Şablon fatura" onPress={() => router.push({ pathname: "/local-invoices/[id]", params: { id: String(p.source_invoice_id) } })} />
                     ) : null}
                   </ButtonGroup>
-                </Card>
+                </LineGroup>
               </View>
             );
           })}

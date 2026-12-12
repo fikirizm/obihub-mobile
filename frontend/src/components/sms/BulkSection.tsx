@@ -43,7 +43,7 @@ import { radius, spacing, tabular, type } from "../../theme/tokens";
 import { useFeedback } from "../../ui/Feedback";
 import { Button } from "../../ui/Button";
 import { FormField, OptionChips } from "../../ui/FormField";
-import { Card, SectionTitle } from "../../ui/ListRow";
+import { LineGroup, SectionTitle } from "../../ui/ListRow";
 import { SearchField } from "../../ui/SearchField";
 import { CheckIcon } from "../Icons";
 import { PressableScale } from "../KPICard";
@@ -269,7 +269,7 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
             <Note>Henüz kayıtlı liste yok. "Filtreyle seç" ile kişileri seçip "Listeye ekle" deyin.</Note>
           ) : null}
           {saved.items.length ? (
-            <Card style={{ marginHorizontal: 0 }}>
+            <LineGroup style={{ marginHorizontal: 0 }}>
               {saved.items.map((l, i) => {
                 const on = listId === l.id;
                 return (
@@ -292,7 +292,7 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
                   </View>
                 );
               })}
-            </Card>
+            </LineGroup>
           ) : null}
           {chosen && !chosen.count ? <Note tone="warning">Bu liste boş; gönderim için önce kişi ekleyin.</Note> : null}
         </View>
@@ -329,7 +329,7 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
               </View>
             ) : null}
             {filterOpen ? (
-              <Card padded style={{ marginHorizontal: 0, gap: spacing.sm }}>
+              <LineGroup padded style={{ marginHorizontal: 0, gap: spacing.sm }}>
                 <View testID="sms-filter-panel" style={{ gap: spacing.sm }}>
                   <FilterGroup title="Kaynak">
                     {SOURCE_ORDER.filter((k) => counts.sources[k] || filters.sources.includes(k)).map((k) => (
@@ -376,9 +376,9 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
                   </FilterGroup>
                   <Button testID="sms-filter-apply" size="sm" label={`Sonuçları göster (${nf(items.length)})`} onPress={() => setFilterOpen(false)} />
                 </View>
-              </Card>
+              </LineGroup>
             ) : null}
-            <Card style={{ marginHorizontal: 0 }}>
+            <LineGroup style={{ marginHorizontal: 0 }}>
               {items.length ? (
                 <>
                   <CheckRow
@@ -405,7 +405,7 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
                   {data.items.length ? "Aramanıza ya da filtrenize uyan kişi yok." : "Cep numarası olan cari, sipariş müşterisi ya da web üyesi bulunamadı."}
                 </Text>
               )}
-            </Card>
+            </LineGroup>
             {items.length > shown ? <Button variant="secondary" size="sm" label={`Daha fazla göster (${nf(items.length - shown)})`} onPress={() => setShown((x) => x + PAGE)} /> : null}
           </>
         ) : null}

@@ -42,4 +42,16 @@ t("sığdırma: verilen genişliğe sığan yazı boyu (taban boyu aşmaz)", () 
   assert.ok(m.fitSize("6.480", 48, 216) > m.fitSize("6.480.000", 48, 216));
   assert.equal(m.fitSize("1", 48, 0), 20);
 });
+t("T-0145 biçimli tutar metni parçalara ayrılır", () => {
+  assert.deepEqual(m.splitAmountText("₺86.070,10"), { pre: "₺", whole: "86.070", cents: "10", post: "" });
+  assert.deepEqual(m.splitAmountText("-₺250,00"), { pre: "−₺", whole: "250", cents: "00", post: "" });
+  assert.deepEqual(m.splitAmountText("$1.250,00"), { pre: "$", whole: "1.250", cents: "00", post: "" });
+  assert.deepEqual(m.splitAmountText("1.250,00 USD"), { pre: "", whole: "1.250", cents: "00", post: "USD" });
+  assert.deepEqual(m.splitAmountText("12"), { pre: "", whole: "12", cents: "", post: "" });
+});
+t("T-0145 tutar olmayan metin bölünmez", () => {
+  assert.deepEqual(m.splitAmountText("Seçilmedi"), { pre: "", whole: "", cents: "", post: "" });
+  assert.deepEqual(m.splitAmountText("3 / 5 adım"), { pre: "", whole: "", cents: "", post: "" });
+  assert.deepEqual(m.splitAmountText(""), { pre: "", whole: "", cents: "", post: "" });
+});
 console.log(`${n} test geçti`);

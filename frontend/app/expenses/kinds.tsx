@@ -8,7 +8,7 @@ import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing } from "../../src/theme/tokens";
 import { DownloadIcon, ReceiptIcon, WalletIcon } from "../../src/components/Icons";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, IconTile, ListRow } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow } from "../../src/ui/ListRow";
 
 export default function ExpenseKindsScreen() {
   const { colors } = useTheme();
@@ -22,7 +22,7 @@ export default function ExpenseKindsScreen() {
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="expense-kinds">
       <StackHeader title="Gider ekle" subtitle="Kayıt türünü seçin" />
       <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
-        <Card>
+        <LineGroup>
           {KIND_MENU.map((k, i) => (
             <ListRow
               key={k.key}
@@ -39,7 +39,7 @@ export default function ExpenseKindsScreen() {
               onPress={() => go(k.key)}
             />
           ))}
-        </Card>
+        </LineGroup>
       </ScrollView>
     </View>
   );

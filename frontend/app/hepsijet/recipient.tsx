@@ -17,7 +17,7 @@ import { PrinterIcon, TrashIcon, UserIcon } from "../../src/components/Icons";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 const EMPTY: RecipientForm = { full_name: "", phone: "", email: "", city: "", town: "", district: "", address_line: "" };
 // Kayıtlı alıcıda konum kimliği tutulmaz; seçicide yalnız ad gösterilir (yeni il seçilince listeler yeniden yüklenir).
@@ -180,7 +180,7 @@ export default function HepsiJetRecipientScreen() {
               />
             </View>
           ) : null}
-          <Card padded style={[styles.block, styles.form]}>
+          <LineGroup padded style={[styles.block, styles.form]}>
             <Field testID="hj-recipient-name" label="Ad soyad" value={form.full_name} onChange={setField("full_name")} required />
             <View style={styles.fieldRow}>
               <Field testID="hj-recipient-phone" label="Telefon" value={form.phone} onChange={setField("phone")} required keyboardType="phone-pad" style={styles.fieldFlex} />
@@ -209,7 +209,7 @@ export default function HepsiJetRecipientScreen() {
             )}
             <Field testID="hj-recipient-address" label="Açık adres" value={form.address_line} onChange={setField("address_line")} required multiline />
             <Button testID="hj-recipient-save" label={isNew ? "Alıcıyı kaydet" : "Değişiklikleri kaydet"} busy={busy === "save"} disabled={busy === "delete"} onPress={save} />
-          </Card>
+          </LineGroup>
           {!isNew ? (
             <View style={styles.block}>
               <Button

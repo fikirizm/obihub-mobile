@@ -57,7 +57,7 @@ import { useFeedback } from "../ui/Feedback";
 import { FormField, OptionChips, SummaryLine } from "../ui/FormField";
 import { StackHeader } from "../ui/Header";
 import { HeroCard, ON_HERO } from "../ui/HeroCard";
-import { Card, IconTile, ListRow, SectionTitle } from "../ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../ui/ListRow";
 import { SearchField } from "../ui/SearchField";
 import type { CatalogProduct } from "../types";
 
@@ -661,7 +661,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
           {/* Müşteri */}
           <SectionTitle title="Müşteri" action={form.customer_name && canChangeCustomer(record) ? <Button testID="invoice-customer-change" label="Değiştir" variant="ghost" size="sm" onPress={clearCustomer} /> : undefined} />
           {form.customer_name ? (
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               <ListRow
                 leading={
                   <IconTile>
@@ -675,13 +675,13 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                 chevron={Boolean(form.customer_id)}
                 onPress={form.customer_id ? () => setQuick({ kind: "cari", id: String(form.customer_id), name: form.customer_name, sub: "Bakiye, son hareketler ve siparişler" }) : undefined}
               />
-            </Card>
+            </LineGroup>
           ) : (
             <>
               <SearchField testID="invoice-customer-search" value={customerQuery} onChangeText={setCustomerQuery} placeholder="Cari adı, telefon veya vergi no ara" />
               {tried && !freeCustomer ? <Text style={[type.caption, styles.note, { color: colors.error }]}>Müşteri seçimi zorunludur.</Text> : null}
               {freeCustomer ? (
-                <Card style={[styles.block, { marginTop: spacing.xs }]}>
+                <LineGroup style={[styles.block, { marginTop: spacing.xs }]}>
                   {customerBusy && customerRows.length === 0 ? (
                     <View style={styles.searching}>
                       <ActivityIndicator color={colors.primary} />
@@ -714,7 +714,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                     subtitle="Cari kaydı açılmadan faturaya yazılır"
                     onPress={() => pickCustomer({ id: null, name: freeCustomer })}
                   />
-                </Card>
+                </LineGroup>
               ) : null}
             </>
           )}
@@ -736,7 +736,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
           {posLocked ? (
             <>
               <Text testID="invoice-pos-lock" style={[type.caption, styles.note, { color: colors.textSecondary }]}>{posLockNote(record)}</Text>
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 {(Array.isArray(record?.items) ? record.items : []).map((it: any, i: number) => {
                   const lt = lineTotal(String(it?.line_key || ""));
                   return (
@@ -750,7 +750,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                     />
                   );
                 })}
-              </Card>
+              </LineGroup>
               {form.lines.some((l) => Number(l.vat_rate) === 0) ? (
                 <View style={[styles.block, { gap: spacing.sm, marginTop: spacing.sm }]} testID="invoice-pos-exemptions">
                   {form.lines.map((l, i) => (Number(l.vat_rate) === 0 ? <React.Fragment key={l.line_key}>{exemptionPicker(l, i, `${i + 1}. satır istisna kodu`)}</React.Fragment> : null))}
@@ -762,7 +762,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
             const lt = lineTotal(l.line_key);
             const name = l.product_id ? l.product_name : l.description;
             return (
-              <Card key={l.line_key} padded style={[styles.block, styles.lineCard]}>
+              <LineGroup key={l.line_key} padded style={[styles.block, styles.lineCard]}>
                 <View style={styles.lineHead}>
                   <IconTile tone={l.product_id ? undefined : "warning"}>
                     <PackageIcon size={18} color={l.product_id ? colors.info : colors.amber} />
@@ -845,7 +845,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                 <View style={[styles.lineFoot, { borderTopColor: colors.border }]}>
                   <SummaryLine label="Satır tutarı (KDV dahil)" value={lt != null ? money(lt) : "—"} />
                 </View>
-              </Card>
+              </LineGroup>
             );
           })}
 
@@ -855,7 +855,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
           {tried && form.lines.length === 0 && !freeProduct ? <Text style={[type.caption, styles.note, { color: colors.error }]}>En az bir kalem ekleyin.</Text> : null}
           {!freeProduct && form.lines.length === 0 && !tried ? <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Ürün arayarak ya da adını yazarak kalem ekleyin.</Text> : null}
           {freeProduct ? (
-            <Card style={[styles.block, { marginTop: spacing.xs }]}>
+            <LineGroup style={[styles.block, { marginTop: spacing.xs }]}>
               {productBusy && productRows.length === 0 ? (
                 <View style={styles.searching}>
                   <ActivityIndicator color={colors.primary} />
@@ -889,7 +889,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                 subtitle="Ürün kartına bağlanmadan faturaya yazılır"
                 onPress={() => addLine(null, freeProduct)}
               />
-            </Card>
+            </LineGroup>
           ) : null}
 
           </>
@@ -914,7 +914,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
           {quote ? (
             <>
               <SectionTitle title="Tarih ve geçerlilik" />
-              <Card padded style={[styles.block, { gap: spacing.xs }]}>
+              <LineGroup padded style={[styles.block, { gap: spacing.xs }]}>
                 <SummaryLine label="Teklif tarihi" value={formatDate(form.issue_date)} />
                 <SummaryLine label="Geçerlilik tarihi" value={form.valid_until ? formatDate(form.valid_until) : "Yok"} />
                 <OptionChips
@@ -925,16 +925,16 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                 />
                 {form.valid_until ? <Button testID="quote-valid-clear" variant="ghost" size="sm" label="Geçerlilik tarihini kaldır" onPress={() => patch({ valid_until: "" })} /> : null}
                 {errors.valid ? <Text style={[type.caption, { color: colors.error }]}>{errors.valid}</Text> : null}
-              </Card>
+              </LineGroup>
             </>
           ) : (
             <>
               <SectionTitle title="Tarih ve vade" />
-              <Card padded style={[styles.block, { gap: spacing.xs }]}>
+              <LineGroup padded style={[styles.block, { gap: spacing.xs }]}>
                 <SummaryLine label="Fatura tarihi" value={formatDate(form.issue_date)} />
                 <SummaryLine label="Vade tarihi" value={formatDate(form.due_date || form.issue_date)} />
                 <OptionChips testIDPrefix="invoice-due" options={DUE_OPTIONS} value={(DUE_OPTIONS.find((o) => o.value === dueDays)?.value ?? -1) as any} onChange={(d) => patch({ due_date: addDays(form.issue_date, d) })} />
-              </Card>
+              </LineGroup>
             </>
           )}
 
@@ -979,7 +979,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
 
           {/* Toplam ve ara toplam seçenekleri */}
           <SectionTitle title="Toplam" />
-          <Card padded style={[styles.block, { gap: spacing.xs }]}>
+          <LineGroup padded style={[styles.block, { gap: spacing.xs }]}>
             {form.doc_discount && !posLocked ? (
               <Removable testID="invoice-doc-discount" label="Ara toplam indirimi" onRemove={() => patch({ doc_discount: null })}>
                 <View style={styles.pair}>
@@ -1065,7 +1065,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                 </Text>
               )}
             </View>
-          </Card>
+          </LineGroup>
           {preview.error ? (
             <Text testID="invoice-preview-error" style={[type.caption, styles.note, { color: colors.error }]}>
               {preview.error}

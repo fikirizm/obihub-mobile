@@ -6,7 +6,7 @@ import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing } from "../../src/theme/tokens";
 import { ChartIcon, PackageIcon, ReceiptIcon, TrendDownIcon, TrendUpIcon, WalletIcon } from "../../src/components/Icons";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, IconTile, ListRow } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow } from "../../src/ui/ListRow";
 
 export default function FinanceReportsHub() {
   const { colors } = useTheme();
@@ -23,7 +23,7 @@ export default function FinanceReportsHub() {
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="finance-reports">
       <StackHeader title="Finans raporları" subtitle="Satış, gider, KDV, kasa ve nakit akışı" />
       <ScrollView contentContainerStyle={{ paddingTop: spacing.sm, paddingBottom: spacing.huge }}>
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           {rows.map((r, i) => (
             <ListRow
               key={r.id}
@@ -36,7 +36,7 @@ export default function FinanceReportsHub() {
               onPress={() => router.push(r.href)}
             />
           ))}
-        </Card>
+        </LineGroup>
       </ScrollView>
     </View>
   );

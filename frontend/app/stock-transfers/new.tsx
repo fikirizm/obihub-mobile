@@ -29,7 +29,7 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
 
 const today = () => new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10); // İstanbul günü
@@ -163,7 +163,7 @@ export default function NewStockTransferScreen() {
           <View style={[styles.block, { gap: spacing.sm }]}>
             {!locked ? <SearchField inset={false} testID="trf-item-search" value={search} onChangeText={setSearch} placeholder="Ürün ara (ad, stok kodu, barkod)" /> : null}
             {results.length ? (
-              <Card style={{ marginHorizontal: 0 }}>
+              <LineGroup style={{ marginHorizontal: 0 }}>
                 {results.map((r, i) => (
                   <PressableScale
                     key={r.id}
@@ -178,12 +178,12 @@ export default function NewStockTransferScreen() {
                     <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{form.from ? `Çıkışta: ${r.available ?? "—"}` : "Depo seçilmedi"}</Text>
                   </PressableScale>
                 ))}
-              </Card>
+              </LineGroup>
             ) : null}
             {lines.map((l, i) => {
               const low = overAvailable(l);
               return (
-                <Card key={l.product_id} style={{ marginHorizontal: 0 }}>
+                <LineGroup key={l.product_id} style={{ marginHorizontal: 0 }}>
                   <View style={styles.line} testID={`trf-line-${i}`}>
                     <View style={styles.lineTop}>
                       <View style={{ flex: 1, minWidth: 0 }}>
@@ -201,7 +201,7 @@ export default function NewStockTransferScreen() {
                     <FormField testID={`trf-qty-${i}`} label="Miktar" suffix="adet" value={l.qty} editable={!locked} keyboardType="number-pad" onChangeText={(v) => patchLine(i, v)} />
                     {low ? <Text style={[type.caption, { color: colors.warning }]}>Çıkış deposundaki miktardan fazla; kaydedilirse stok eksiye düşer.</Text> : null}
                   </View>
-                </Card>
+                </LineGroup>
               );
             })}
             {!lines.length ? <Text style={[type.footnote, { color: colors.textTertiary }]}>Henüz ürün eklenmedi. Stok takibi kapalı ürünler listelenmez.</Text> : null}

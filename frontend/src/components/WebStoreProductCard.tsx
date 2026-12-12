@@ -9,7 +9,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { spacing, type } from "../theme/tokens";
 import { Button, ButtonGroup } from "../ui/Button";
 import { useFeedback } from "../ui/Feedback";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 import { PlatformLogo } from "./PlatformLogo";
 import { StatusBadge } from "./StatusBadge";
 
@@ -55,7 +55,7 @@ export function WebStoreProductCard({ token, productId, canPush }: { token: stri
   return (
     <View>
       <SectionTitle title="ObiHub Web Sitesi" />
-      <Card padded style={styles.block}>
+      <LineGroup padded style={styles.block}>
         <View style={styles.head}>
           <PlatformLogo provider="website" size="sm" />
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -70,7 +70,7 @@ export function WebStoreProductCard({ token, productId, canPush }: { token: stri
           {canPush ? <Button testID="web-store-push" size="sm" label={pushLabel(d)} busy={busy} disabled={busy} onPress={send} /> : null}
           {d.url ? <Button size="sm" variant="secondary" label="Mağazada gör" onPress={() => Linking.openURL(String(d.url)).catch(() => undefined)} /> : null}
         </ButtonGroup>
-      </Card>
+      </LineGroup>
     </View>
   );
 }

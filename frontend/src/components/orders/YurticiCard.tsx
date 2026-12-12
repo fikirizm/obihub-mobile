@@ -12,7 +12,7 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { radius, spacing, type } from "../../theme/tokens";
 import { Button, ButtonGroup } from "../../ui/Button";
 import { useFeedback } from "../../ui/Feedback";
-import { Card, SectionTitle } from "../../ui/ListRow";
+import { LineGroup, SectionTitle } from "../../ui/ListRow";
 import { PrinterIcon, TruckIcon } from "../Icons";
 
 export function YurticiCard({ order, onChanged }: { order: any; onChanged: () => void }) {
@@ -95,7 +95,7 @@ export function YurticiCard({ order, onChanged }: { order: any; onChanged: () =>
   return (
     <View testID="yurtici-card">
       <SectionTitle title="Yurtiçi Kargo" />
-      <Card style={styles.block}>
+      <LineGroup style={styles.block}>
         <View style={styles.body}>
           {a.blockReason ? (
             <Text style={[type.footnote, { color: colors.textSecondary }]}>{`Yurtiçi gönderisi açılamaz: ${a.blockReason}.`}</Text>
@@ -123,7 +123,7 @@ export function YurticiCard({ order, onChanged }: { order: any; onChanged: () =>
             </View>
           ) : null}
         </View>
-      </Card>
+      </LineGroup>
     </View>
   );
 }

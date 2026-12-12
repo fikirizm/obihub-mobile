@@ -8,7 +8,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
 import { formatMoney } from "../utils";
 import { SegmentedControl } from "../ui/Chip";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 
 const TONE = ["success", "warning", "warning", "error", "error"] as const;
 
@@ -52,7 +52,7 @@ export function AgingCard({ token, refreshKey }: { token: string | null; refresh
         <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>{side === "receivable" ? "Açık alacak yok." : "Açık borç yok."}</Text>
       ) : (
         v.blocks.map((b) => (
-          <Card key={b.currency} padded style={[styles.block, { marginTop: spacing.sm, gap: spacing.sm }]}>
+          <LineGroup key={b.currency} padded style={[styles.block, { marginTop: spacing.sm, gap: spacing.sm }]}>
             <View style={styles.head}>
               <Text style={[type.title, tabular, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
                 {formatMoney(b.total, b.currency)}
@@ -86,7 +86,7 @@ export function AgingCard({ token, refreshKey }: { token: string | null; refresh
                 ))}
               </View>
             ) : null}
-          </Card>
+          </LineGroup>
         ))
       )}
     </View>

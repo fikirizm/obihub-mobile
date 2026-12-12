@@ -17,7 +17,7 @@ import { parseAmount, useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount } from "../../src/types";
 import { AccountOption } from "../../src/components/AccountOption";
 
@@ -179,27 +179,27 @@ export default function TransferScreen() {
           </HeroCard>
 
           <SectionTitle title="Kaynak hesap" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <View accessibilityRole="radiogroup">
               {accounts.map((a, i) => (
                 <AccountOption key={a.id} testID={`transfer-from-${a.id}`} account={a} selected={a.id === fromId} divider={i > 0} onPress={() => !uncertain && setFromId(a.id)} />
               ))}
             </View>
-          </Card>
+          </LineGroup>
 
           <SectionTitle title="Hedef hesap" />
           {targets.length === 0 ? (
-            <Card padded style={styles.block}>
+            <LineGroup padded style={styles.block}>
               <Text style={[type.body, { color: colors.amber }]}>Aktarılabilecek başka hesap yok.</Text>
-            </Card>
+            </LineGroup>
           ) : (
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               <View accessibilityRole="radiogroup">
                 {targets.map((a, i) => (
                   <AccountOption key={a.id} testID={`transfer-to-${a.id}`} account={a} selected={a.id === toId} divider={i > 0} onPress={() => !uncertain && setToId(a.id)} />
                 ))}
               </View>
-            </Card>
+            </LineGroup>
           )}
 
           <View style={styles.fields}>

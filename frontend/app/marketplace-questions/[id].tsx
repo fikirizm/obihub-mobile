@@ -19,7 +19,7 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 export default function QuestionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -76,7 +76,7 @@ export default function QuestionDetailScreen() {
     <KeyboardAvoidingView style={[styles.wrap, { backgroundColor: colors.background }]} behavior={Platform.OS === "ios" ? "padding" : undefined} testID="question-detail-screen">
       <StackHeader title="Müşteri sorusu" subtitle={[q.provider_label, q.status_label].filter(Boolean).join(" · ") || undefined} />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Card style={styles.product}>
+        <LineGroup style={styles.product}>
           <PlatformLogo provider={String(q.provider || "")} size="sm" />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>
@@ -91,7 +91,7 @@ export default function QuestionDetailScreen() {
               </View>
             ) : null}
           </View>
-        </Card>
+        </LineGroup>
         {productUrl ? <Button testID="question-open-product" size="sm" variant="ghost" label="Ürünü pazaryerinde aç" onPress={() => Linking.openURL(productUrl)} /> : null}
 
         <View style={[styles.bubble, { backgroundColor: colors.surface, borderColor: colors.border }]} testID="question-text">

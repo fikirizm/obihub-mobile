@@ -7,7 +7,7 @@ import { InlineEmpty } from "./InlineEmpty";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
 import { Button } from "../ui/Button";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 
 // Sunucu saat dilimi eki olmadan döndürürse değer UTC sayılır.
 function formatWhen(value: string) {
@@ -145,7 +145,7 @@ export function StockMovements({
           ) : undefined
         }
       />
-      <Card style={styles.block}>
+      <LineGroup style={styles.block}>
         {state === "loading" ? (
           <View style={styles.center} testID="stock-movements-loading">
             <ActivityIndicator color={colors.primary} />
@@ -216,7 +216,7 @@ export function StockMovements({
             ) : null}
           </>
         )}
-      </Card>
+      </LineGroup>
       {state === "ready" && items.some((m) => m.movement_type === "adjustment") ? (
         <Text style={[type.caption, styles.hint, { color: colors.textTertiary }]}>
           "=" ile gösterilen satırlarda rakam, stoğun ayarlandığı yeni değerdir.

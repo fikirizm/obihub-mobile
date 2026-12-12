@@ -45,7 +45,7 @@ import { Button, IconButton } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, IconTile } from "../../src/ui/ListRow";
+import { LineGroup, IconTile } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
 import type { HepsiJetManualCustomer, HepsiJetManualShipment } from "../../src/types";
 import type { StatusKind } from "../../src/utils";
@@ -337,7 +337,7 @@ export default function HepsiJetScreen() {
       <StackHeader title="HepsiJet" subtitle="Manuel gönderi ve etiket" />
       <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {/* Üst bölüm: etiket oluşturma (sabit; liste uzasa da aşağıda kalmaz). */}
-        <Card padded style={[styles.block, styles.form]}>
+        <LineGroup padded style={[styles.block, styles.form]}>
           <View style={styles.summary}>
             <IconTile>
               <TruckIcon size={18} color={selectedCustomer ? colors.primary : colors.textTertiary} />
@@ -359,7 +359,7 @@ export default function HepsiJetScreen() {
             <Field label="Adet" value={count} onChange={setCount} keyboardType="number-pad" numeric style={styles.fieldFlex} />
           </View>
           <Button testID="hepsijet-shipment-create" label="Etiket oluştur" icon={<PrinterIcon size={18} color={colors.onPrimary} />} busy={busy} disabled={!selectedCustomer} onPress={submitShipment} />
-        </Card>
+        </LineGroup>
 
         {/* Alt bölüm: kendi içinde kayan, aranan liste. */}
         <View style={styles.switchRow}>
@@ -381,7 +381,7 @@ export default function HepsiJetScreen() {
             <IconButton testID="hepsijet-new-recipient" icon={PlusIcon} label="Yeni alıcı" onPress={() => openRecipient()} size={44} />
           ) : null}
         </View>
-        <Card style={[styles.block, styles.listCard]}>
+        <LineGroup style={[styles.block, styles.listCard]}>
           {loading ? (
             <RowsSkeleton rows={4} label="Liste yükleniyor" />
           ) : (
@@ -410,7 +410,7 @@ export default function HepsiJetScreen() {
               }
             />
           )}
-        </Card>
+        </LineGroup>
       </KeyboardAvoidingView>
     </View>
   );

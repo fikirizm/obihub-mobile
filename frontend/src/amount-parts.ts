@@ -25,3 +25,11 @@ export function fitSize(whole: string, base: number, maxWidth: number): number {
   const em = 0.56 * digits + 0.28 * dots + 1.45;
   return Math.max(20, Math.min(base, Math.floor(maxWidth / em)));
 }
+
+// T-0145: biçimlenmiş tutar metnini ("₺1.234,56", "-₺5,00", "$12,00", "1.250,00 USD", "12") büyük tutar
+// tipografisi için böler. Tutar biçiminde olmayan metinde tüm parçalar boş döner (çağıran düz yazar).
+export function splitAmountText(text: string): { pre: string; whole: string; cents: string; post: string } {
+  const m = /^\s*([-−]?)\s*([^\d\s,.\-−]{0,4})\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*([A-Za-z₺$€£]{0,4})\s*$/.exec(String(text ?? ""));
+  if (!m) return { pre: "", whole: "", cents: "", post: "" };
+  return { pre: `${m[1] ? "−" : ""}${m[2]}`, whole: m[3], cents: m[4] || "", post: m[5] || "" };
+}

@@ -46,7 +46,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { SummaryHero } from "../../src/ui/SummaryHero";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount } from "../../src/types";
 
 const trDate = (iso: string) => {
@@ -240,21 +240,21 @@ export default function CustomerCollectScreen() {
               <Skeleton height={60} borderRadius={radius.md} />
             </View>
           ) : accounts.length === 0 ? (
-            <Card padded style={styles.block}>
+            <LineGroup padded style={styles.block}>
               <Text style={[type.body, { color: colors.amber }]}>
                 {accountsFailed
                   ? "Hesaplar okunamadı; tahsilat varsayılan hesaba yazılır."
                   : `${currency} para biriminde kasa/banka hesabı görünmüyor; tahsilat varsayılan hesaba yazılır.`}
               </Text>
-            </Card>
+            </LineGroup>
           ) : (
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               <View accessibilityRole="radiogroup">
                 {accounts.map((a, i) => (
                   <AccountOption key={a.id} testID={`collect-account-${a.id}`} account={a} selected={a.id === accountId} divider={i > 0} onPress={() => !locked && setAccountId(a.id)} />
                 ))}
               </View>
-            </Card>
+            </LineGroup>
           )}
           {accountErr ? <Text style={[type.caption, styles.err, { color: colors.error }]}>{accountErr}</Text> : null}
           {fxMode ? (
@@ -278,15 +278,15 @@ export default function CustomerCollectScreen() {
                 <Skeleton height={56} borderRadius={radius.md} />
               </View>
             ) : allocState === "error" ? (
-              <Card padded style={styles.block}>
+              <LineGroup padded style={styles.block}>
                 <Text style={[type.footnote, { color: colors.textSecondary }]}>Açık faturalar okunamadı; tahsilat otomatik dağıtımla (en eski vadeden) kaydedilir.</Text>
-              </Card>
+              </LineGroup>
             ) : !invoices.length ? (
-              <Card padded style={styles.block}>
+              <LineGroup padded style={styles.block}>
                 <Text testID="collect-no-invoices" style={[type.footnote, { color: colors.textSecondary }]}>
                   {`Açık fatura yok; tahsilat cari hesapta alacak bakiyesi olarak kalır.${advance > 0n ? ` Mevcut alacak bakiyesi ${formatMinor(advance, currency)}.` : ""}`}
                 </Text>
-              </Card>
+              </LineGroup>
             ) : (
               <>
                 <ChipRow>
@@ -304,9 +304,9 @@ export default function CustomerCollectScreen() {
                 </View>
                 {mode === "manual" ? (
                   <>
-                    <Card style={[styles.block, { marginTop: spacing.sm }]}>
+                    <LineGroup style={[styles.block, { marginTop: spacing.sm }]}>
                       <AllocationRows invoices={invoices} values={values} errors={alloc.errors} currency={currency} disabled={locked} onChange={(k, v) => { setAllocError(""); setValues((p) => ({ ...p, [k]: v })); }} />
-                    </Card>
+                    </LineGroup>
                     <ButtonGroup style={[styles.inline, styles.form]}>
                       <Button testID="collect-autofill" size="sm" variant="secondary" label="En eski vadeden doldur" disabled={locked || !amt || amt <= 0n} onPress={() => amt && setValues(autoFill(invoices, amt))} />
                       <Button testID="collect-clear" size="sm" variant="secondary" label="Temizle" disabled={locked} onPress={() => setValues({})} />

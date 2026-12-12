@@ -22,7 +22,7 @@ import { radius, spacing, type } from "../src/theme/tokens";
 import { Button } from "../src/ui/Button";
 import { useFeedback } from "../src/ui/Feedback";
 import { StackHeader } from "../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../src/ui/ListRow";
 
 export default function ParasutCompanyScreen() {
   const { token, user } = useAuth();
@@ -106,7 +106,7 @@ export default function ParasutCompanyScreen() {
             ) : !options.length ? (
               <Text style={[type.callout, { color: colors.textSecondary }]}>Paraşüt hesabınızda erişebildiğiniz firma bulunamadı. Paraşüt'teki yetkinizi kontrol edin.</Text>
             ) : (
-              <Card>
+              <LineGroup>
                 {options.map((o, k) => {
                   const picked = value ? value === o.id : o.current;
                   return (
@@ -122,7 +122,7 @@ export default function ParasutCompanyScreen() {
                     />
                   );
                 })}
-              </Card>
+              </LineGroup>
             )}
             {canEdit ? (
               <Button

@@ -7,7 +7,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { spacing, tabular, type } from "../theme/tokens";
 import { formatTry } from "../utils";
 import { Button, ButtonGroup } from "../ui/Button";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 
 export function CheckoutDrafts({
   drafts,
@@ -29,7 +29,7 @@ export function CheckoutDrafts({
   return (
     <View testID="pos-drafts">
       <SectionTitle title="Ödeme bekleyen satışlar" action={<Text style={[type.caption, { color: colors.textTertiary }]}>{`${drafts.length} taslak`}</Text>} />
-      <Card style={styles.card}>
+      <LineGroup style={styles.card}>
         {drafts.map((d, i) => {
           const failed = d.lastPayment?.status === "failed";
           return (
@@ -50,7 +50,7 @@ export function CheckoutDrafts({
             </View>
           );
         })}
-      </Card>
+      </LineGroup>
     </View>
   );
 }

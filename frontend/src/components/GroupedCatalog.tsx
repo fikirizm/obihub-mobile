@@ -9,7 +9,7 @@ import { groupStockText, priceRange, type CatalogRow, type VariantProduct } from
 import { useTheme } from "../theme/ThemeProvider";
 import { spacing, tabular, type } from "../theme/tokens";
 import { formatTry } from "../utils";
-import { Card, ListRow } from "../ui/ListRow";
+import { LineGroup, ListRow } from "../ui/ListRow";
 import { Button } from "../ui/Button";
 import { EmptyState } from "./EmptyState";
 import { PackageIcon } from "./Icons";
@@ -103,7 +103,7 @@ export function GroupedCatalog({ token, search, canManage, header }: { token: st
         if (item.kind === "product") {
           const p = item.product;
           return (
-            <Card>
+            <LineGroup>
               <ListRow
                 testID={`grouped-product-${p.id}`}
                 title={p.displayName}
@@ -111,14 +111,14 @@ export function GroupedCatalog({ token, search, canManage, header }: { token: st
                 trailing={<Trailing price={formatTry(p.price)} stock={stockText(p.stock)} out={p.stock <= 0} />}
                 onPress={() => openProduct(p)}
               />
-            </Card>
+            </LineGroup>
           );
         }
         const g = item;
         const state = open[g.id];
         const price = priceRange(g.priceMin, g.priceMax, formatTry);
         return (
-          <Card>
+          <LineGroup>
             <ListRow
               testID={`grouped-group-${g.id}`}
               title={g.name}
@@ -148,7 +148,7 @@ export function GroupedCatalog({ token, search, canManage, header }: { token: st
             {Array.isArray(state) ? (
               <ListRow divider chevron testID={`grouped-open-${g.id}`} title="Ana ürünü aç" onPress={() => router.push({ pathname: "/products/group/[id]", params: { id: g.id } } as any)} />
             ) : null}
-          </Card>
+          </LineGroup>
         );
       }}
       ListEmptyComponent={

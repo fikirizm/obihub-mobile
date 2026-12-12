@@ -14,7 +14,7 @@ import { CheckIcon, SparkleIcon } from "../../src/components/Icons";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, IconTile, ListRow } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow } from "../../src/ui/ListRow";
 
 export default function VariantSuggestionsScreen() {
   const { token, user } = useAuth();
@@ -94,7 +94,7 @@ export default function VariantSuggestionsScreen() {
                 <View key={s.id} style={styles.block}>
                   <Text style={[type.headline, { color: colors.textPrimary }]}>{s.target_group_id ? `${s.target_group_name || s.name} ana ürününe ekle` : s.name}</Text>
                   <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2, marginBottom: spacing.xs }]}>{suggestionSource(s)}</Text>
-                  <Card>
+                  <LineGroup>
                     {(s.products || []).map((p: any, i: number) => {
                       const on = !off.includes(p.id);
                       const attrs = attrsOf(p.attributes);
@@ -112,7 +112,7 @@ export default function VariantSuggestionsScreen() {
                         />
                       );
                     })}
-                  </Card>
+                  </LineGroup>
                   {manage ? (
                     <Button
                       testID={`suggestion-accept-${s.id}`}

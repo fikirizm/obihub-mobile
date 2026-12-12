@@ -26,7 +26,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { documentLabel, documentRoute } from "../../src/cancel-chain";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
-import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount, CashEntry } from "../../src/types";
 
 const ENTRY_LABELS: Record<string, string> = { income: "Gelir", expense: "Gider", transfer_in: "Gelen virman", transfer_out: "Giden virman" };
@@ -351,7 +351,7 @@ export default function CashAccountScreen() {
               action={total > 0 ? <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{total} kayıt</Text> : undefined}
             />
             {totals && totals.count > 0 ? (
-              <Card style={[styles.block, styles.totals]}>
+              <LineGroup style={[styles.block, styles.totals]}>
                 <View style={styles.totalCol}>
                   <Text style={[type.caption, { color: colors.textTertiary }]}>Giriş</Text>
                   <Text testID="cash-total-in" style={[type.bodyStrong, tabular, { color: colors.success }]} numberOfLines={1} adjustsFontSizeToFit>{formatMoney(totals.in, cur)}</Text>
@@ -364,21 +364,21 @@ export default function CashAccountScreen() {
                   <Text style={[type.caption, { color: colors.textTertiary }]}>Net</Text>
                   <Text testID="cash-total-net" style={[type.bodyStrong, tabular, { color: totals.net < 0 ? colors.error : colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>{formatMoney(totals.net, cur)}</Text>
                 </View>
-              </Card>
+              </LineGroup>
             ) : null}
             {totals?.beforeNote ? (
               <Text testID="cash-before-opening-note" style={[type.caption, styles.note, { color: colors.textTertiary }]}>{`${totals.beforeNote}${account.opening_balance_date ? ` Açılış tarihi: ${formatDate(account.opening_balance_date)}.` : ""}`}</Text>
             ) : null}
             {entries.length === 0 ? (
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 <InlineEmpty
                   icon={<InboxIcon size={22} color={colors.primary} />}
                   title="Henüz hareket yok"
                   description="Gelir, gider ve virmanlar bu hesaba işlendikçe burada görünür."
                 />
-              </Card>
+              </LineGroup>
             ) : (
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 {entries.map((e, i) => {
                   const row = movementRow(e);
                   const incoming = row.incoming;
@@ -411,7 +411,7 @@ export default function CashAccountScreen() {
                     />
                   );
                 })}
-              </Card>
+              </LineGroup>
             )}
             {page?.has_more && page.next_cursor ? (
               <View style={[styles.block, { marginTop: spacing.sm }]}>
@@ -421,7 +421,7 @@ export default function CashAccountScreen() {
             {undone.length > 0 ? (
               <>
                 <SectionTitle title="Geri alınanlar" />
-                <Card style={styles.block}>
+                <LineGroup style={styles.block}>
                   {undone.map((e, i) => (
                     <ListRow
                       key={`u-${e.id}-${i}`}
@@ -436,7 +436,7 @@ export default function CashAccountScreen() {
                       }
                     />
                   ))}
-                </Card>
+                </LineGroup>
                 <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Geri alınan hareketler bakiyeye girmez.</Text>
               </>
             ) : null}

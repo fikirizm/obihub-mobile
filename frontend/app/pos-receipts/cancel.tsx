@@ -18,7 +18,7 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 export default function CancelSaleScreen() {
   const id = String(useLocalSearchParams<{ id: string }>().id || "");
@@ -121,34 +121,34 @@ export default function CancelSaleScreen() {
           {v.invoice ? (
             <>
               <SectionTitle title={`Bağlı fatura · ${v.invoice.number}`} />
-              <Card>
+              <LineGroup>
                 {v.invoice.steps.map((s, i) => (
                   <ListRow key={s} divider={i > 0} title={s} />
                 ))}
                 {v.invoice.payments.map((p, i) => (
                   <ListRow key={p.id || `p${i}`} divider title={`Faturanın tahsilatı · ${p.actionLabel}`} subtitle={p.where || undefined} meta={p.text || undefined} trailing={money(p.amount, p.currency)} />
                 ))}
-              </Card>
+              </LineGroup>
             </>
           ) : null}
           {v.payments.length ? (
             <>
               <SectionTitle title="Fişin tahsilatı" />
-              <Card>
+              <LineGroup>
                 {v.payments.map((p, i) => (
                   <ListRow key={i} divider={i > 0} title={p.label} subtitle={p.where || undefined} meta={p.text || undefined} trailing={money(p.amount, p.currency)} />
                 ))}
-              </Card>
+              </LineGroup>
             </>
           ) : null}
           {v.stock.length ? (
             <>
               <SectionTitle title="Stoğa dönecek ürünler" />
-              <Card>
+              <LineGroup>
                 {v.stock.map((s, i) => (
                   <ListRow key={i} divider={i > 0} title={s} />
                 ))}
-              </Card>
+              </LineGroup>
             </>
           ) : null}
           {v.invoice ? (

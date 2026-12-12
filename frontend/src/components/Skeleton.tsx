@@ -47,14 +47,14 @@ export function Skeleton({ width = "100%", height = 16, borderRadius = 8, style 
   );
 }
 
-// Kart kabuğu: gerçek satır kartlarıyla (RowCard / OrderRow) aynı ölçüler.
+// Satır kabuğu (T-0145): kartsız, gerçek ince çizgili satırlarla aynı ölçü; altında ince çizgi.
 function CardShell({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const { colors } = useTheme();
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.card, { backgroundColor: colors.surface }, style]}
+      style={[styles.card, { borderBottomColor: colors.border }, style]}
     >
       {children}
     </View>
@@ -78,55 +78,32 @@ export function OrderCardSkeleton() {
   );
 }
 
-// Panel: gradyan özet kartı, iki KPI kartı, bölüm başlığı ve liste.
+// Panel (T-0145 Design Lab): etiket, büyük tutar, eğri, rakam şeridi ve ince çizgili liste; kart yok.
 export function DashboardSkeleton() {
-  const { colors, shadows, mode } = useTheme();
-  const heroBg = mode === "dark" ? colors.surface : colors.backgroundElevated;
+  const { colors } = useTheme();
   return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={styles.dashboard}
-    >
-      {/* Özet kartı */}
-      <View style={[styles.hero, { backgroundColor: heroBg }]}>
-        <View style={styles.heroTop}>
-          <Skeleton width={84} height={30} borderRadius={radius.pill} />
-          <Skeleton width={132} height={30} borderRadius={radius.pill} />
-        </View>
-        <Skeleton width="62%" height={40} borderRadius={radius.md} />
-        <Skeleton width="28%" height={13} style={{ marginTop: spacing.xs }} />
-        <Skeleton height={64} borderRadius={radius.md} style={{ marginTop: spacing.md }} />
-        <View style={[styles.heroFoot, { borderTopColor: colors.border }]}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={styles.heroCell}>
-              <Skeleton width={48} height={11} />
-              <Skeleton width={64} height={15} />
-            </View>
-          ))}
-        </View>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.dashboard}>
+      <View style={styles.heroTop}>
+        <Skeleton width={84} height={28} borderRadius={radius.sm} />
+        <Skeleton width={132} height={28} borderRadius={radius.sm} />
       </View>
-
-      {/* İki KPI kartı */}
-      <View style={styles.kpiRow}>
-        {[0, 1].map((i) => (
-          <View
-            key={i}
-            style={[styles.kpi, { backgroundColor: colors.surface }]}
-          >
-            <Skeleton width={40} height={40} borderRadius={12} />
-            <Skeleton width="38%" height={30} style={{ marginTop: spacing.sm }} />
-            <Skeleton width="60%" height={14} style={{ marginTop: spacing.xs }} />
-            <Skeleton width="85%" height={11} style={{ marginTop: 6 }} />
+      <Skeleton width="30%" height={12} />
+      <Skeleton width="62%" height={44} borderRadius={radius.sm} />
+      <Skeleton height={64} borderRadius={radius.sm} style={{ marginTop: spacing.xs }} />
+      <View style={[styles.heroFoot, { borderColor: colors.border }]}>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={styles.heroCell}>
+            <Skeleton width={48} height={11} />
+            <Skeleton width={64} height={15} />
           </View>
         ))}
       </View>
-
-      {/* Liste */}
       <Skeleton width="40%" height={14} style={{ marginTop: spacing.xs }} />
-      {[0, 1, 2].map((i) => (
-        <OrderCardSkeleton key={i} />
-      ))}
+      <View style={{ marginHorizontal: -spacing.lg }}>
+        {[0, 1, 2].map((i) => (
+          <OrderCardSkeleton key={i} />
+        ))}
+      </View>
     </View>
   );
 }
@@ -153,31 +130,24 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
-    padding: spacing.md,
-    gap: spacing.sm,
-    borderRadius: radius.lg,
+    paddingVertical: spacing.sm,
+    marginHorizontal: spacing.lg,
+    gap: 13,
     minHeight: 64,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
   },
   lines: { flex: 1, minWidth: 0, gap: spacing.xs },
   trailing: { alignItems: "flex-end", gap: spacing.xs },
   dashboard: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  hero: { borderRadius: radius.xxl, padding: spacing.lg },
   heroTop: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: spacing.md,
   },
-  heroFoot: {
-    flexDirection: "row",
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-  },
-  heroCell: { flex: 1, alignItems: "center", gap: 6 },
-  kpiRow: { flexDirection: "row", gap: spacing.sm },
-  kpi: { flex: 1, borderRadius: radius.xl, padding: spacing.md },
-  rowSk: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, minHeight: 64 },
+  heroFoot: { flexDirection: "row", paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  heroCell: { flex: 1, gap: 6 },
+  rowSk: { flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: spacing.sm, minHeight: 64 },
 });
 
 // Cila turu: form ve detay ekranları için ortak yer tutucular (dönen gösterge yerine içeriğin biçimi).
@@ -186,9 +156,9 @@ export function FormSkeleton({ fields = 4, label = "Yükleniyor" }: { fields?: n
   const { colors } = useTheme();
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={{ padding: spacing.lg, gap: spacing.md }}>
-      <View style={{ borderRadius: radius.xl, padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.surfaceElevated }}>
+      <View style={{ gap: spacing.sm, paddingBottom: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }}>
         <Skeleton width="45%" height={12} />
-        <Skeleton width="65%" height={28} />
+        <Skeleton width="65%" height={36} />
       </View>
       {Array.from({ length: fields }).map((_, i) => (
         <View key={i} style={{ gap: 6 }}>
@@ -209,10 +179,10 @@ export function RowsSkeleton({ rows = 5, label = "Yükleniyor" }: { rows?: numbe
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      style={{ marginHorizontal: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface }}
+      style={{ marginHorizontal: spacing.lg }}
     >
       {Array.from({ length: rows }).map((_, i) => (
-        <View key={i} style={[styles.rowSk, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+        <View key={i} style={[styles.rowSk, { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}>
           <Skeleton width={36} height={36} borderRadius={10} />
           <View style={{ flex: 1, gap: 8 }}>
             <Skeleton width={i % 2 ? "52%" : "64%"} height={13} />

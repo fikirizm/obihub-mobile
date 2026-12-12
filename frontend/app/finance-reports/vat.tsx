@@ -38,7 +38,7 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 
 export default function VatReportScreen() {
   const { token, user } = useAuth();
@@ -165,7 +165,7 @@ export default function VatReportScreen() {
             ].map(([title, s]: any) => (
               <React.Fragment key={title}>
                 <SectionTitle title={title} />
-                <Card style={styles.block}>
+                <LineGroup style={styles.block}>
                   {(s?.by_rate || []).length ? (
                     s.by_rate.map((r: any, i: number) => (
                       <View key={String(r.rate)} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
@@ -177,7 +177,7 @@ export default function VatReportScreen() {
                   ) : (
                     <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu tarafta kayıt yok.</Text>
                   )}
-                </Card>
+                </LineGroup>
               </React.Fragment>
             ))}
             <SectionTitle title="Belge dökümü" />
@@ -193,7 +193,7 @@ export default function VatReportScreen() {
                 onChange={setSide}
               />
             </View>
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {(() => {
                 const rows = filterRows(data.rows, code, side);
                 if (!rows.length) return <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu süzgeçte belge yok.</Text>;
@@ -211,7 +211,7 @@ export default function VatReportScreen() {
                   );
                 });
               })()}
-            </Card>
+            </LineGroup>
           </>
         ) : null}
         {state.status === "ready" ? (
@@ -275,7 +275,7 @@ function CarryPanel({ token, carry, month, canEdit, onSaved }: { token: string |
       <SectionTitle title="Önceki aylardan devreden KDV (TL)" />
       <View style={[styles.block, { gap: spacing.sm }]}>
         {v.ok ? (
-          <Card style={{ marginHorizontal: 0 }}>
+          <LineGroup style={{ marginHorizontal: 0 }}>
             {[
               ["Önceki aydan devreden", carry.carry_in],
               ["Beyan edilen hesaplanan", carry.declared_vat],
@@ -293,7 +293,7 @@ function CarryPanel({ token, carry, month, canEdit, onSaved }: { token: string |
                 <Text style={[type.bodyStrong, tabular, { color: res.tone === "carry" ? colors.success : colors.textPrimary }]}>{money(res.amount, "TRY")}</Text>
               </View>
             ) : null}
-          </Card>
+          </LineGroup>
         ) : (
           <InfoNote tone={v.tone === "warning" ? "warning" : "info"}>{v.message}</InfoNote>
         )}

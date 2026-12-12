@@ -101,7 +101,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { fetchOrderLabelFile, labelOptionsFor, orderDisplayCodes, orderHasPrintableLabel, type LabelTemplate } from "../../src/labels";
 import { getIntegrations } from "../../src/api";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import { OrderHead } from "../../src/components/orders/OrderHead";
 import { StepStrip } from "../../src/components/orders/StepStrip";
 import { orderSteps } from "../../src/order-steps";
@@ -911,7 +911,7 @@ export default function OrderDetail() {
           <SafeAnimatedView entering={FadeInDown.delay(70).duration(380)}>
             <View>
               <SectionTitle title="Müşteri" />
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 <ListRow
                   testID="customer-name-row"
                   leading={
@@ -1033,7 +1033,7 @@ export default function OrderDetail() {
                   }
                 />
               ) : null}
-              </Card>
+              </LineGroup>
             </View>
           </SafeAnimatedView>
         </View>
@@ -1041,7 +1041,7 @@ export default function OrderDetail() {
         {order && (isWebOrder(order as any) || installmentText(order as any)) ? (
           <SafeAnimatedView entering={FadeInDown.delay(75).duration(380)}>
             <SectionTitle title={isWebOrder(order as any) ? "Web Mağaza ödemesi" : "Ödeme"} />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {(() => {
                 const o: any = order;
                 const rows: [string, string][] = [];
@@ -1060,7 +1060,7 @@ export default function OrderDetail() {
                   />
                 ));
               })()}
-            </Card>
+            </LineGroup>
             {canConfirmTransfer(order as any, isOwner(user)) ? (
               <View style={[styles.block, { marginTop: spacing.sm }]}>
                 <Button testID="web-transfer-confirm" label="Havaleyi doğrula" busy={transferBusy} disabled={transferBusy} onPress={confirmTransfer} />
@@ -1072,7 +1072,7 @@ export default function OrderDetail() {
         {showLabelCard ? (
           <SafeAnimatedView entering={FadeInDown.delay(80).duration(380)}>
             <SectionTitle title="Kargo ve etiket" />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {parts.map((p, idx) => (
                 <React.Fragment key={p.barcode}>
                 <ListRow
@@ -1290,7 +1290,7 @@ export default function OrderDetail() {
                   <Text style={[type.footnote, styles.flexText, { color: colors.error }]}>Son kargo denemesi: {order.cargo_error_message}</Text>
                 </View>
               ) : null}
-            </Card>
+            </LineGroup>
           </SafeAnimatedView>
         ) : null}
 
@@ -1298,7 +1298,7 @@ export default function OrderDetail() {
 
         <SafeAnimatedView entering={FadeInDown.delay(90).duration(380)}>
           <SectionTitle title="Fatura" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <ListRow
               testID="invoice-row"
               leading={
@@ -1336,7 +1336,7 @@ export default function OrderDetail() {
                 <Button testID="order-parasut-payment-btn" size="sm" variant="secondary" label="Tahsilatı Paraşüt'e işle" busy={parasutPayBusy} disabled={parasutPayBusy} onPress={handleParasutPayment} style={{ flexGrow: 1 }} />
               </View>
             ) : null}
-          </Card>
+          </LineGroup>
           <ButtonGroup style={styles.actions}>
             {canWriteOrder && badge.action === "officialize" ? (
               <Button testID="invoice-officialize-btn" label={officializerLabel} variant="secondary" icon={<FileTextIcon size={16} color={colors.primary} />} onPress={handleOpenInvoice} />
@@ -1387,7 +1387,7 @@ export default function OrderDetail() {
 
         <SafeAnimatedView entering={FadeInDown.delay(140).duration(380)}>
           <SectionTitle title="Sipariş bilgileri" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <ListRow
               leading={
                 <IconTile>
@@ -1398,7 +1398,7 @@ export default function OrderDetail() {
               subtitle={`${relativeDateLabel(order)} · ${providerLabel(provider)}`}
               trailing={<Text style={[type.callout, tabular, { color: colors.textPrimary }]}>{orderDateTime}</Text>}
             />
-          </Card>
+          </LineGroup>
         </SafeAnimatedView>
 
         <SafeAnimatedView entering={FadeInDown.delay(210).duration(380)}>
@@ -1410,7 +1410,7 @@ export default function OrderDetail() {
               </View>
             }
           />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {items.length === 0 ? (
               <View style={styles.emptyRow}>
                 <IconTile>
@@ -1516,7 +1516,7 @@ export default function OrderDetail() {
                 {totalText}
               </Text>
             </View>
-          </Card>
+          </LineGroup>
         </SafeAnimatedView>
       </ScrollView>
     </View>

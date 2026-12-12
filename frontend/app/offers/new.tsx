@@ -23,7 +23,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { SummaryHero } from "../../src/ui/SummaryHero";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 
 type Contact = { id: string; name: string; email?: string; city?: string };
 type Product = { id: string; name: string; list_price?: unknown; sales_price?: unknown; vat_rate?: unknown; currency?: string };
@@ -196,7 +196,7 @@ export default function NewOfferScreen() {
 
           <SectionTitle title="Müşteri" />
           {contact ? (
-            <Card padded style={[styles.block, styles.picked]}>
+            <LineGroup padded style={[styles.block, styles.picked]}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text testID="offer-contact-picked" style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>
                   {contact.name}
@@ -208,7 +208,7 @@ export default function NewOfferScreen() {
                 ) : null}
               </View>
               <Button testID="offer-contact-change" size="sm" variant="secondary" label="Değiştir" disabled={locked} onPress={() => { setContact(null); setQuery(""); }} />
-            </Card>
+            </LineGroup>
           ) : (
             <View style={styles.form}>
               <FormField
@@ -221,7 +221,7 @@ export default function NewOfferScreen() {
                 error={tried && !contact ? "Müşteri seçin." : undefined}
               />
               {query.trim().length >= 2 ? (
-                <Card>
+                <LineGroup>
                   {searching ? (
                     <Text style={[type.footnote, styles.pad, { color: colors.textTertiary }]}>Aranıyor…</Text>
                   ) : results.length === 0 ? (
@@ -242,7 +242,7 @@ export default function NewOfferScreen() {
                       </PressableScale>
                     ))
                   )}
-                </Card>
+                </LineGroup>
               ) : null}
             </View>
           )}
@@ -277,7 +277,7 @@ export default function NewOfferScreen() {
             const lineErr = tried ? v.lines[i] : undefined;
             const sugg = focusLine === i && !l.product_id ? suggestions(l) : [];
             return (
-              <Card key={i} style={[styles.block, styles.lineCard]}>
+              <LineGroup key={i} style={[styles.block, styles.lineCard]}>
                 <View testID={`offer-line-${i}`} style={styles.lineBody}>
                   <View style={styles.lineHead}>
                     <Text style={[type.caption, { color: colors.textTertiary, flex: 1 }]}>{`Satır ${i + 1}${l.product_id ? " · Paraşüt ürünü" : ""}`}</Text>
@@ -340,7 +340,7 @@ export default function NewOfferScreen() {
                     </Text>
                   ) : null}
                 </View>
-              </Card>
+              </LineGroup>
             );
           })}
 

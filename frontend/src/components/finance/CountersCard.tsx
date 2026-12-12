@@ -9,7 +9,7 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { tabular, type } from "../../theme/tokens";
 import { AlertIcon, MailIcon, RefreshIcon } from "../Icons";
 import { InlineEmpty } from "../InlineEmpty";
-import { Card, IconTile, ListRow, SectionTitle } from "../../ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../ui/ListRow";
 
 export function CountersCard({ token, refreshKey, style }: { token: string | null; refreshKey: number; style?: any }) {
   const { colors } = useTheme();
@@ -33,7 +33,7 @@ export function CountersCard({ token, refreshKey, style }: { token: string | nul
   return (
     <View testID="finance-counters">
       <SectionTitle title="Bekleyen işler" />
-      <Card style={style}>
+      <LineGroup style={style}>
         {state === "error" ? (
           <InlineEmpty
             testID="finance-counters-error"
@@ -63,7 +63,7 @@ export function CountersCard({ token, refreshKey, style }: { token: string | nul
             );
           })
         )}
-      </Card>
+      </LineGroup>
     </View>
   );
 }

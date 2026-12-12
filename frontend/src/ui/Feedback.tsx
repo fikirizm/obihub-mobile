@@ -242,7 +242,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
             exiting={SlideOutDown.duration(180)}
             testID="confirm-sheet"
             accessibilityViewIsModal
-            style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing.md }]}
+            style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + spacing.md }]}
           >
             <View style={[styles.grabber, { backgroundColor: colors.border }]} />
             <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary, textAlign: "center" }]}>
@@ -273,7 +273,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
               exiting={SlideOutDown.duration(180)}
               testID="number-sheet"
               accessibilityViewIsModal
-              style={[styles.sheetInFlow, { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, spacing.sm) + spacing.sm }]}
+              style={[styles.sheetInFlow, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, spacing.sm) + spacing.sm }]}
             >
               <View style={[styles.grabber, { backgroundColor: colors.border }]} />
               <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary, textAlign: "center" }]}>
@@ -287,7 +287,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                 accessible
                 accessibilityRole="text"
                 accessibilityLabel={`${numberState.title}: ${numberText || "0"} ${numberState.suffix || ""}`}
-                style={[styles.numberWrap, { borderColor: colors.primary, backgroundColor: colors.primarySoft }]}
+                style={[styles.numberWrap, { borderColor: colors.primary, backgroundColor: colors.surface }]}
               >
                 <Text testID="number-input" style={[styles.numberValue, { color: numberText ? colors.textPrimary : colors.textTertiary }]} numberOfLines={1} adjustsFontSizeToFit>
                   {numberText || "0"}
@@ -384,7 +384,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                   onBlur={() => setNoteFocused(false)}
                   returnKeyType="done"
                   maxLength={140}
-                  style={[styles.noteInput, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceMuted }]}
+                  style={[styles.noteInput, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]}
                 />
               ) : null}
               {/* Not yazılırken sistem klavyesi açılır; yer açmak için tuş takımı gizlenir. */}
@@ -437,7 +437,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
             exiting={SlideOutDown.duration(180)}
             testID="choose-sheet"
             accessibilityViewIsModal
-            style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing.md }]}
+            style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + spacing.md }]}
           >
             <View style={[styles.grabber, { backgroundColor: colors.border }]} />
             <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary, textAlign: "center" }]}>
@@ -483,8 +483,8 @@ const styles = StyleSheet.create({
   numberActions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
   keyboardWrap: { flex: 1, justifyContent: "flex-end" },
   sheetInFlow: {
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
+    borderTopLeftRadius: radius.hero,
+    borderTopRightRadius: radius.hero,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
   },
@@ -493,8 +493,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
+    borderTopLeftRadius: radius.hero,
+    borderTopRightRadius: radius.hero,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
   },

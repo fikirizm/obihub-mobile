@@ -19,7 +19,7 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
 
 const today = () => {
@@ -176,7 +176,7 @@ export default function DispatchFormScreen() {
           <View style={[styles.block, { gap: spacing.sm }]}>
             {!locked ? <SearchField inset={false} testID="dn-item-search" value={search} onChangeText={setSearch} placeholder="Ürün ara (ad, stok kodu, barkod)" /> : null}
             {results.length ? (
-              <Card style={{ marginHorizontal: 0 }}>
+              <LineGroup style={{ marginHorizontal: 0 }}>
                 {results.map((r, i) => (
                   <PressableScale
                     key={r.id}
@@ -191,10 +191,10 @@ export default function DispatchFormScreen() {
                     <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{r.tracks_stock === false ? "Stok takibi yok" : `Stokta: ${r.available ?? "—"}`}</Text>
                   </PressableScale>
                 ))}
-              </Card>
+              </LineGroup>
             ) : null}
             {lines.map((l, i) => (
-              <Card key={i} style={{ marginHorizontal: 0 }}>
+              <LineGroup key={i} style={{ marginHorizontal: 0 }}>
                 <View style={styles.line} testID={`dn-line-${i}`}>
                   <View style={[styles.lineTop, !l.product_id && styles.lineTopText]}>
                     {l.product_id ? (
@@ -219,7 +219,7 @@ export default function DispatchFormScreen() {
                     </View>
                   ) : null}
                 </View>
-              </Card>
+              </LineGroup>
             ))}
             {!lines.length ? <Text style={[type.footnote, { color: colors.textTertiary }]}>Henüz ürün eklenmedi.</Text> : null}
             {errors.lines ? <Text style={[type.caption, { color: colors.error }]}>{errors.lines}</Text> : null}

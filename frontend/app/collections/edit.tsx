@@ -38,7 +38,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { SummaryHero } from "../../src/ui/SummaryHero";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount } from "../../src/types";
 
 const trDate = (iso: string) => {
@@ -196,17 +196,17 @@ export default function CollectionEditScreen() {
               <Skeleton height={60} borderRadius={radius.md} />
             </View>
           ) : accounts.length === 0 ? (
-            <Card padded style={styles.block}>
+            <LineGroup padded style={styles.block}>
               <Text style={[type.body, { color: colors.textSecondary }]}>{currency} para biriminde etkin bir hesap yok; tahsilat mevcut hesabında kalır.</Text>
-            </Card>
+            </LineGroup>
           ) : (
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               <View accessibilityRole="radiogroup">
                 {accounts.map((a, i) => (
                   <AccountOption key={a.id} testID={`collection-edit-account-${a.id}`} account={a} selected={a.id === accountId} divider={i > 0} onPress={() => editable && setAccountId(a.id)} />
                 ))}
               </View>
-            </Card>
+            </LineGroup>
           )}
           {currentMissing ? (
             <Text style={[type.caption, styles.err, { color: colors.textTertiary }]}>Kayıtlı hesap bu listede görünmüyor (pasif ya da farklı para birimi); seçim yapmazsanız korunur.</Text>

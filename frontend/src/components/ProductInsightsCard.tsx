@@ -6,7 +6,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
 import { formatTry } from "../utils";
 import { Chip, ChipRow } from "../ui/Chip";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 import { PlatformLogo } from "./PlatformLogo";
 import { Skeleton } from "./Skeleton";
 
@@ -56,7 +56,7 @@ export function ProductInsightsCard({ token, productId, refreshKey = 0 }: { toke
           <Chip key={r.key} testID={`insights-${r.key}`} label={r.label} selected={range === r.key} onPress={() => setRange(r.key)} />
         ))}
       </ChipRow>
-      <Card style={styles.card}>
+      <LineGroup style={styles.card}>
         <View style={styles.cells}>
           {state === "loading" && !data
             ? [0, 1, 2].map((i) => (
@@ -88,7 +88,7 @@ export function ProductInsightsCard({ token, productId, refreshKey = 0 }: { toke
         ) : data && state === "ready" ? (
           <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md, paddingTop: 0 }]}>Bu dönemde satış yok.</Text>
         ) : null}
-      </Card>
+      </LineGroup>
     </View>
   );
 }

@@ -21,7 +21,7 @@ import { SegmentedControl } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 type Tab = "connection" | "auto" | "bulk" | "history";
 const TABS: { value: Tab; label: string }[] = [
@@ -211,11 +211,11 @@ function ConnectionSection({ token, view, onView, draft, patch, saveBar }: { tok
       {view?.connected ? (
         <>
           <SectionTitle title="Netgsm hesabı" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <ListRow title="Kullanıcı adı" trailing={<Text style={[type.callout, tabular, { color: colors.textPrimary }]}>{view.username || "—"}</Text>} />
             <ListRow divider title="Durum" trailing={<StatusBadge label={view.auth_failed ? "Erişim sorunu" : "Bağlı"} kind={view.auth_failed ? "error" : "success"} size="sm" />} />
             {view.verified_at ? <ListRow divider title="Son doğrulama" trailing={<Text style={[type.callout, tabular, { color: colors.textSecondary }]}>{fmtDate(view.verified_at)}</Text>} /> : null}
-          </Card>
+          </LineGroup>
           {can ? (
             <View style={styles.block}>
               <Button testID="sms-disconnect" variant="ghost" size="sm" label={removing ? "Kaldırılıyor…" : "Bağlantıyı kaldır"} disabled={removing} onPress={remove} style={{ alignSelf: "flex-start" }} />
@@ -225,7 +225,7 @@ function ConnectionSection({ token, view, onView, draft, patch, saveBar }: { tok
           )}
 
           <SectionTitle title="Bakiye" action={<Button variant="ghost" size="sm" label="Yenile" onPress={loadBalance} />} />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {balance.status === "loading" ? <ActivityIndicator color={colors.primary} style={{ margin: spacing.md }} /> : null}
             {balance.status === "error" ? <Text style={[type.footnote, { color: colors.error, padding: spacing.md }]}>{balance.msg}</Text> : null}
             {balance.status === "ready" ? (
@@ -237,10 +237,10 @@ function ConnectionSection({ token, view, onView, draft, patch, saveBar }: { tok
                 <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Netgsm bakiye bilgisi döndürmedi.</Text>
               )
             ) : null}
-          </Card>
+          </LineGroup>
 
           <SectionTitle title="Gönderici adı" action={<Button variant="ghost" size="sm" label={sendersBusy ? "Yenileniyor…" : "Listeyi yenile"} disabled={sendersBusy} onPress={refreshSenders} />} />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {senders.length ? (
               senders.map((s, i) => {
                 const on = draft.sender === s.name;
@@ -267,7 +267,7 @@ function ConnectionSection({ token, view, onView, draft, patch, saveBar }: { tok
             ) : (
               <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Henüz gönderici adı bulunamadı. Netgsm panelinizde bir başlık tanımlayıp listeyi yenileyin.</Text>
             )}
-          </Card>
+          </LineGroup>
           {sendersErr ? (
             <View style={styles.block}>
               <Note tone="error">{sendersErr}</Note>
@@ -275,7 +275,7 @@ function ConnectionSection({ token, view, onView, draft, patch, saveBar }: { tok
           ) : null}
 
           <SectionTitle title="Gönderim ayarları" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <ToggleRow
               testID="sms-encoding"
               title="Türkçe karakterleri koru"
@@ -283,7 +283,7 @@ function ConnectionSection({ token, view, onView, draft, patch, saveBar }: { tok
               value={draft.encoding === "TURKISH"}
               onChange={(v) => patch((d) => ({ ...d, encoding: v ? "TURKISH" : "DEFAULT" }))}
             />
-          </Card>
+          </LineGroup>
           <View style={[styles.block, { gap: spacing.sm, marginTop: spacing.xs }]}>
             <FormField testID="sms-store-name" label="Mağaza adı" hint="Mesajlarda [magaza] yerine bu ad yazılır." maxLength={60} value={draft.store_name} onChangeText={(v) => patch((d) => ({ ...d, store_name: v }))} />
             {saveBar}
@@ -392,14 +392,14 @@ function AutoSection({ token, view, draft, patch, saveBar }: { token: string | n
   return (
     <View style={{ gap: spacing.xs }} testID="sms-auto">
       <SectionTitle title="Sipariş SMS'leri" />
-      <Card style={styles.block}>
+      <LineGroup style={styles.block}>
         <ToggleRow testID="sms-enabled" title="Sipariş SMS'lerini gönder" hint="Kapalıyken aşağıdaki kuralların hiçbiri çalışmaz." value={draft.enabled} onChange={(v) => patch((d) => ({ ...d, enabled: v }))} />
-      </Card>
+      </LineGroup>
       <SectionTitle title="Hangi siparişler için?" />
-      <Card style={styles.block}>
+      <LineGroup style={styles.block}>
         <ToggleRow testID="sms-channel-website" title="Web mağazam" value={draft.channels.website} onChange={(v) => patch((d) => ({ ...d, channels: { ...d.channels, website: v } }))} />
         <ToggleRow testID="sms-channel-woo" divider title="WooCommerce" value={draft.channels.woocommerce} onChange={(v) => patch((d) => ({ ...d, channels: { ...d.channels, woocommerce: v } }))} />
-      </Card>
+      </LineGroup>
       <View style={styles.block}>
         <Note>WooCommerce sitenizde Netgsm eklentisi de açıksa müşteriye iki SMS gider; birini kapatın.</Note>
       </View>
@@ -408,7 +408,7 @@ function AutoSection({ token, view, draft, patch, saveBar }: { token: string | n
       {RULES.map(([key, title, hint]) => {
         const rule = draft.rules[key];
         return (
-          <Card key={key} style={[styles.block, { marginTop: spacing.xs }]}>
+          <LineGroup key={key} style={[styles.block, { marginTop: spacing.xs }]}>
             <ToggleRow testID={`sms-rule-${key}`} title={title} hint={hint} value={rule.enabled} onChange={(v) => setRule(key, (r) => ({ ...r, enabled: v }))} />
             {rule.enabled ? (
               <View style={styles.ruleBody}>
@@ -428,7 +428,7 @@ function AutoSection({ token, view, draft, patch, saveBar }: { token: string | n
             ) : rule.text ? (
               <Text style={[type.caption, styles.ruleQuiet, { color: colors.textTertiary }]} numberOfLines={2}>{rule.text}</Text>
             ) : null}
-          </Card>
+          </LineGroup>
         );
       })}
       <View style={[styles.block, { marginTop: spacing.md }]}>{saveBar}</View>

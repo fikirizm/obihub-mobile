@@ -43,7 +43,7 @@ import { runVoidCollection } from "../../src/collection-flow";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import { FxTlFields, useFxTl } from "../../src/components/FxTlFields";
 import type { CashAccount } from "../../src/types";
 import { cashOutOfBand, fxErrorText, needsCash, payAccounts, payCurrency, paymentBody, paymentLine, payRemaining } from "../../src/payable-fx";
@@ -249,7 +249,7 @@ export default function PayablePayScreen() {
     info && (info.items.length || info.voidedItems.length) ? (
       <>
         <SectionTitle title="Ödemeler" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           {info.items.map((p, i) => (
             <View key={p.id || i} testID={`payable-payment-${p.id}`} style={[styles.prev, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
               <Text style={[type.callout, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
@@ -274,7 +274,7 @@ export default function PayablePayScreen() {
               <Text style={[type.callout, tabular, { color: colors.textTertiary, textDecorationLine: "line-through" }]}>{formatMoney(p.amount, p.currency)}</Text>
             </View>
           ))}
-        </Card>
+        </LineGroup>
       </>
     ) : null;
 
@@ -423,15 +423,15 @@ export default function PayablePayScreen() {
 
           <SectionTitle title="Kasa / banka hesabı" />
           {accounts.length === 0 ? (
-            <Card padded style={styles.block}>
+            <LineGroup padded style={styles.block}>
               <Text style={[type.body, { color: colors.amber }]}>
                 {info.fx
                   ? `TL ya da ${info.fx.currency} kasa/banka hesabınız yok. Önce Kasa ve Bankalar ekranından bir hesap ekleyin.`
                   : `${currency} para biriminde kasa/banka hesabınız yok. Önce Kasa ve Bankalar ekranından bir ${currency} hesabı ekleyin.`}
               </Text>
-            </Card>
+            </LineGroup>
           ) : (
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               <View accessibilityRole="radiogroup">
                 {accounts.map((a, i) => (
                   <AccountOption
@@ -444,7 +444,7 @@ export default function PayablePayScreen() {
                   />
                 ))}
               </View>
-            </Card>
+            </LineGroup>
           )}
           {accountErr ? (
             <Text style={[type.caption, styles.err, { color: colors.error }]}>

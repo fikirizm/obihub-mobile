@@ -35,7 +35,7 @@ import { BigAmount, MerchThumb } from "../../src/ui/Studio";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
-import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { CatalogProduct, ChannelRef } from "../../src/types";
 import { VariantSection } from "../../src/components/VariantSection";
 import { consumeVariantChanged } from "../../src/api-varyant";
@@ -698,7 +698,7 @@ export default function ProductDetailScreen() {
               {`${lowStock ? (outOfStock ? "Stok yok · " : "Stok azaldı · ") : ""}Kritik seviye: ${criticalText(links.criticalStock, whNames)}`}
             </Text>
           ) : null}
-          <Card>
+          <LineGroup>
             {stockToolOptions.length > 0 ? (
               <ListRow
                 testID="product-stock-tools"
@@ -723,7 +723,7 @@ export default function ProductDetailScreen() {
                 onPress={() => router.push({ pathname: "/products/edit", params: { id: product.id } } as any)}
               />
             ) : null}
-          </Card>
+          </LineGroup>
         </View>
 
         {/* T-0139: ana ürün bağı ve varyant seçimi (bağsız kartta "Varyant olarak bağla"). */}
@@ -743,7 +743,7 @@ export default function ProductDetailScreen() {
         {links ? (
           <SafeAnimatedView entering={FadeInDown.delay(50).duration(380)}>
             <SectionTitle title="Fiyat ve indirim" />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               <ListRow
                 testID="product-regular-price"
                 title="Normal fiyat"
@@ -775,7 +775,7 @@ export default function ProductDetailScreen() {
               {canEdit && disc.discounted ? (
                 <ListRow divider testID="product-discount-remove" title="İndirimi kaldır" onPress={busyKey ? undefined : removeDiscount} />
               ) : null}
-            </Card>
+            </LineGroup>
           </SafeAnimatedView>
         ) : null}
 
@@ -817,7 +817,7 @@ export default function ProductDetailScreen() {
                 }
               />
               <StockPushWarnings channels={channels} style={[styles.block, { marginBottom: spacing.sm }]} />
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 {channels.map((ch, i) => {
                   const row = product.channelStocks.find((x) => x.integration_id === ch.id);
                   // FBA ürününde stok Amazon deposunda yönetilir: giriş kapalı.
@@ -852,7 +852,7 @@ export default function ProductDetailScreen() {
                     />
                   );
                 })}
-              </Card>
+              </LineGroup>
             </SafeAnimatedView>
 
             <SafeAnimatedView entering={FadeInDown.delay(150).duration(380)}>
@@ -864,7 +864,7 @@ export default function ProductDetailScreen() {
                   </Text>
                 }
               />
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 {channels.map((ch, i) => {
                   const row = product.channelPrices.find((x) => x.integration_id === ch.id);
                   const priceOk = channelPriceEditable(ch.platform);
@@ -884,12 +884,12 @@ export default function ProductDetailScreen() {
                     />
                   );
                 })}
-              </Card>
+              </LineGroup>
             </SafeAnimatedView>
 
             <SafeAnimatedView entering={FadeInDown.delay(190).duration(380)}>
               <SectionTitle title="Eşleştirmeler" />
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 {matchTargets.map((t, i) => (
                   <PressableScale
                     key={t.key}
@@ -926,7 +926,7 @@ export default function ProductDetailScreen() {
                     ) : null}
                   </PressableScale>
                 ))}
-              </Card>
+              </LineGroup>
               {/* Faz C5: kanaldan çekilen ürünün kanal kimlikleri (channel_details.<kanal>.{barcode, channel_sku, model_code, variant}). */}
               {links && channelDetails(links.channelDetails).length ? (
                 <View style={[styles.block, { marginTop: spacing.xs, gap: 2 }]} testID="product-channel-details">
@@ -954,14 +954,14 @@ export default function ProductDetailScreen() {
           </>
         ) : (
           <SafeAnimatedView entering={FadeInDown.delay(80).duration(380)}>
-            <Card padded style={[styles.block, styles.emptyCard]}>
+            <LineGroup padded style={[styles.block, styles.emptyCard]}>
               <IconTile>
                 <LinkIcon size={18} color={colors.primary} />
               </IconTile>
               <Text style={[type.footnote, styles.noteText, { color: colors.textSecondary }]}>
                 Kanal bilgisi henüz yüklenmedi. Yenilemek için ekranı aşağı çekin.
               </Text>
-            </Card>
+            </LineGroup>
           </SafeAnimatedView>
         )}
 

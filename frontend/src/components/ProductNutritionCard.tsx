@@ -10,7 +10,7 @@ import { radius, spacing, tabular, type } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { useFeedback } from "../ui/Feedback";
 import { FormField, OptionChips } from "../ui/FormField";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 import { Note } from "./sms/SmsParts";
 
 export function ProductNutritionCard({ token, productId, canEdit }: { token: string; productId: string; canEdit: boolean }) {
@@ -67,7 +67,7 @@ export function ProductNutritionCard({ token, productId, canEdit }: { token: str
   return (
     <View testID="product-nutrition">
       <SectionTitle title="Besin değerleri" />
-      <Card padded style={styles.block}>
+      <LineGroup padded style={styles.block}>
         <Text style={[type.footnote, { color: colors.textSecondary }]}>
           Web mağazasında 100 g ve 1 porsiyon sütunlarıyla gösterilir. Değerleri tek sütun için girin; diğeri kendiliğinden hesaplanır.
         </Text>
@@ -192,7 +192,7 @@ export function ProductNutritionCard({ token, productId, canEdit }: { token: str
             {data.nutrition ? <Button testID="nutrition-clear" variant="ghost" size="sm" label="Tabloyu kaldır" disabled={saving} onPress={() => save(true)} /> : null}
           </View>
         ) : null}
-      </Card>
+      </LineGroup>
     </View>
   );
 }

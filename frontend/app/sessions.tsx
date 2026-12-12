@@ -12,7 +12,7 @@ import { StatusBadge } from "../src/components/StatusBadge";
 import { Button } from "../src/ui/Button";
 import { useFeedback } from "../src/ui/Feedback";
 import { StackHeader } from "../src/ui/Header";
-import { Card, ListRow } from "../src/ui/ListRow";
+import { LineGroup, ListRow } from "../src/ui/ListRow";
 
 const when = (s?: string) => {
   const d = s ? new Date(s) : null;
@@ -88,7 +88,7 @@ export default function SessionsScreen() {
         <EmptyState icon={<AlertIcon size={30} color={colors.error} />} title="Oturumlar okunamadı" description="Biraz sonra yeniden deneyin." actionLabel="Tekrar dene" onAction={load} />
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
-          <Card>
+          <LineGroup>
             {items.map((s, i) => (
               <View key={s.id}>
                 <ListRow
@@ -106,7 +106,7 @@ export default function SessionsScreen() {
                 ) : null}
               </View>
             ))}
-          </Card>
+          </LineGroup>
           {items.some((s) => !s.current) ? (
             <Button testID="sessions-revoke-others" variant="secondary" label="Diğer tüm cihazlardan çık" busy={busy === "others"} disabled={Boolean(busy)} onPress={others} />
           ) : (

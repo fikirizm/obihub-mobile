@@ -7,7 +7,7 @@ import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { TabHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
 import { Skeleton } from "../../src/components/Skeleton";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
@@ -130,7 +130,7 @@ export default function IntegrationsScreen() {
         <ScrollView contentContainerStyle={styles.list} refreshControl={refreshControl} accessibilityLabel="Mağazalar yükleniyor">
           <Skeleton height={108} borderRadius={radius.xxl} style={{ marginBottom: spacing.xs }} />
           {[0, 1, 2].map((i) => (
-            <Card key={i} style={styles.card}>
+            <LineGroup key={i} style={styles.card}>
               <View style={styles.cardTop}>
                 <Skeleton width={56} height={56} borderRadius={14} />
                 <View style={{ flex: 1, gap: 8 }}>
@@ -143,7 +143,7 @@ export default function IntegrationsScreen() {
                 <Skeleton height={44} borderRadius={radius.md} style={{ flex: 1 }} />
                 <Skeleton height={44} borderRadius={radius.md} style={{ flex: 1 }} />
               </View>
-            </Card>
+            </LineGroup>
           ))}
         </ScrollView>
       ) : list.length === 0 ? (
@@ -221,7 +221,7 @@ export default function IntegrationsScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${name}, ${providerLabel(provider)}, ${st.label}, ${known ? `${known.pending} bekleyen, ${known.shipped} kargoda` : "sipariş sayıları alınamadı"}`}
                 >
-                  <Card style={styles.card}>
+                  <LineGroup style={styles.card}>
                     <View style={styles.cardTop}>
                       <PlatformLogo provider={provider} size="lg" />
                       <View style={styles.cardBody}>
@@ -265,7 +265,7 @@ export default function IntegrationsScreen() {
                         </Text>
                       </View>
                     </View>
-                  </Card>
+                  </LineGroup>
                 </PressableScale>
               </SafeAnimatedView>
             );

@@ -30,7 +30,7 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 
 const VAT_OPTIONS = [
   { value: "0", label: "%0" },
@@ -162,14 +162,14 @@ export default function VariantNewScreen() {
             rows.map((r) => {
               const key = variantKey(r.attributes);
               return (
-                <Card key={key} padded>
+                <LineGroup key={key} padded>
                   <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{variantLabel(r.attributes)}</Text>
                   <View style={[styles.axisRow, { marginTop: spacing.xs }]}>
                     <FormField style={{ flex: 1 }} label="SKU" value={r.sku} onChangeText={(t) => setLine(key, { sku: t })} autoCapitalize="characters" />
                     <FormField style={{ flex: 1 }} label="Barkod" value={r.barcode} onChangeText={(t) => setLine(key, { barcode: t })} keyboardType="number-pad" />
                     <FormField style={{ flex: 1 }} label="Stok" value={r.stock} onChangeText={(t) => setLine(key, { stock: t.replace(/\D/g, "") })} keyboardType="number-pad" placeholder="0" />
                   </View>
-                </Card>
+                </LineGroup>
               );
             })
           )}

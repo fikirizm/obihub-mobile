@@ -23,7 +23,7 @@ import * as Storage from "../../src/storage";
 import { EmptyState } from "../../src/components/EmptyState";
 import { useFocusLoad } from "../../src/hooks/useFocusLoad";
 import { TabHeader } from "../../src/ui/Header";
-import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import { Skeleton } from "../../src/components/Skeleton";
 import { InlineEmpty } from "../../src/components/InlineEmpty";
 import { AgingCard } from "../../src/components/AgingCard";
@@ -139,7 +139,7 @@ export default function FinanceScreen() {
       >
         {financeRead && !data ? (
           failed ? (
-            <Card style={[styles.block, { marginTop: spacing.xs }]}>
+            <LineGroup style={[styles.block, { marginTop: spacing.xs }]}>
               <InlineEmpty
                 icon={<AlertIcon size={22} color={colors.error} />}
                 title="Finans özeti yüklenemedi"
@@ -147,7 +147,7 @@ export default function FinanceScreen() {
                 actionLabel="Tekrar dene"
                 onAction={() => load()}
               />
-            </Card>
+            </LineGroup>
           ) : (
             <View accessible accessibilityRole="progressbar" accessibilityLabel="Finans özeti yükleniyor" style={{ gap: spacing.sm }}>
               <View style={{ marginHorizontal: spacing.lg, marginTop: spacing.xs }}>
@@ -214,7 +214,7 @@ export default function FinanceScreen() {
               </View>
             ) : null}
             <CashWarnings accounts={cashAccounts} />
-            <Card style={[styles.block, { marginTop: spacing.xs }]}>
+            <LineGroup style={[styles.block, { marginTop: spacing.xs }]}>
               {data.overdue_receivable > 0 ? (
                 <ListRow testID="finance-overdue-receivable" leading={<IconTile tone="error"><ClockIcon size={20} /></IconTile>} title="Vadesi geçen alacak" subtitle="Tahsil edilmeyi bekliyor" trailing={<Text style={[styles.rowValue, tabular, { color: colors.copper }]}>{hidden ? "••••" : formatTry(data.overdue_receivable)}</Text>} chevron={customers} onPress={customers ? () => router.push("/customers") : undefined} />
               ) : null}
@@ -223,7 +223,7 @@ export default function FinanceScreen() {
               ) : null}
               <ListRow divider={data.overdue_receivable > 0 || data.overdue_payable > 0} testID="finance-receivable" leading={<IconTile><FileTextIcon size={20} /></IconTile>} title={data.multiCurrency ? "Açık alacak (TL)" : "Açık alacak"} subtitle="Carilerden alacaklar" trailing={<Text style={[styles.rowValue, tabular, { color: colors.textPrimary }]}>{hidden ? "••••" : formatTry(data.receivable)}</Text>} chevron={customers} onPress={customers ? () => router.push("/customers") : undefined} />
               <ListRow divider testID="finance-payable" leading={<IconTile><FileTextIcon size={20} /></IconTile>} title={data.multiCurrency ? "Açık borç (TL)" : "Açık borç"} subtitle="Tedarikçilere borçlar" trailing={<Text style={[styles.rowValue, tabular, { color: colors.textPrimary }]}>{hidden ? "••••" : formatTry(data.payable)}</Text>} chevron={customers} onPress={customers ? () => router.push("/customers") : undefined} />
-            </Card>
+            </LineGroup>
             {dist.rows.length > 0 ? (
               <>
                 <SectionTitle title="TL dağılımı" action={<PressableScale testID="finance-dist-accounts" onPress={() => router.push("/cash")} accessibilityRole="button" style={styles.link}><Text style={[styles.linkText, { color: colors.primary }]}>Hesaplar</Text><ArrowRightIcon size={14} color={colors.primary} /></PressableScale>} />
@@ -251,7 +251,7 @@ export default function FinanceScreen() {
             {upcoming.length > 0 ? (
               <>
                 <SectionTitle title="Yaklaşan vadeler" />
-                <Card style={styles.block}>
+                <LineGroup style={styles.block}>
                   {upcoming.map((u, i) => {
                     const overdue = Boolean(u.date && u.date.slice(0, 10) < today);
                     const target = canAccess(user, "customers") ? upcomingTarget(u) : null;
@@ -271,7 +271,7 @@ export default function FinanceScreen() {
                       />
                     );
                   })}
-                </Card>
+                </LineGroup>
               </>
             ) : null}
           </>
@@ -284,7 +284,7 @@ export default function FinanceScreen() {
         {financeRead ? <AgingCard token={token} refreshKey={refreshing ? 1 : 0} /> : null}
 
         <SectionTitle title="İşlemler" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           {billing ? (
             <ListRow
               testID="finance-local-invoices"
@@ -383,12 +383,12 @@ export default function FinanceScreen() {
               onPress={() => router.push("/marketplace-finance" as any)}
             />
           ) : null}
-        </Card>
+        </LineGroup>
 
         {billing ? (
           <>
             <SectionTitle title="Giderler" />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {incomingVisible ? (
                 <ListRow
                   testID="finance-incoming"
@@ -419,7 +419,7 @@ export default function FinanceScreen() {
                 chevron
                 onPress={() => router.push("/employees" as any)}
               />
-            </Card>
+            </LineGroup>
           </>
         ) : null}
       </ScrollView>

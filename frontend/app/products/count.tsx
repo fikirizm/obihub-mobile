@@ -21,7 +21,7 @@ import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 
 export default function StockCountScreen() {
   const { token, user } = useAuth();
@@ -208,7 +208,7 @@ export default function StockCountScreen() {
           {lines.length ? (
             <>
               <SectionTitle title="Sayılanlar" action={<Text style={[type.caption, { color: colors.textTertiary }]}>{`${lines.length} ürün`}</Text>} />
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 {lines.map((l, i) => {
                   const r = rowsByCode.get(l.code);
                   const tone = !r ? colors.textTertiary : r.status === "error" ? colors.error : r.status === "change" ? colors.amber : colors.success;
@@ -250,7 +250,7 @@ export default function StockCountScreen() {
                     </View>
                   );
                 })}
-              </Card>
+              </LineGroup>
             </>
           ) : (
             <Text style={[type.caption, styles.block, { color: colors.textTertiary }]}>Barkod okutun ya da stok kodu yazıp ekleyin. Her okutma miktarı 1 artırır.</Text>

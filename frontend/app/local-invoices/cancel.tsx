@@ -20,7 +20,7 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 export default function CancelInvoiceScreen() {
   const params = useLocalSearchParams<{ id: string; title?: string }>();
@@ -118,17 +118,17 @@ export default function CancelInvoiceScreen() {
           ) : (
             <>
               <SectionTitle title="Yapılacaklar" />
-              <Card>
+              <LineGroup>
                 {v.steps.map((s, i) => (
                   <ListRow key={s} divider={i > 0} title={`${i + 1}. ${s}`} />
                 ))}
-              </Card>
+              </LineGroup>
             </>
           )}
           {v.payments.length ? (
             <>
               <SectionTitle title="Bağlı tahsilatlar" />
-              <Card>
+              <LineGroup>
                 {v.payments.map((p, i) => (
                   <ListRow
                     key={p.id || i}
@@ -139,17 +139,17 @@ export default function CancelInvoiceScreen() {
                     trailing={<StatusBadge label={p.actionLabel} kind={p.tone} size="sm" />}
                   />
                 ))}
-              </Card>
+              </LineGroup>
             </>
           ) : null}
           {v.accounts.length ? (
             <>
               <SectionTitle title="Ters kaydı yazılacak hesaplar" />
-              <Card>
+              <LineGroup>
                 {v.accounts.map((a, i) => (
                   <ListRow key={a.name + i} divider={i > 0} title={a.name} trailing={<Text style={[type.callout, tabular, { color: colors.textPrimary }]}>{`−${formatMoney(a.amount, a.currency)}`}</Text>} />
                 ))}
-              </Card>
+              </LineGroup>
             </>
           ) : null}
           {v.prepaidNote ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{v.prepaidNote}</Text> : null}

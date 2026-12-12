@@ -10,7 +10,7 @@ import { spacing, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, InboxIcon } from "../../src/components/Icons";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow } from "../../src/ui/ListRow";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
 
 const when = (s: string) => {
   const d = new Date(s);
@@ -49,11 +49,11 @@ export default function ExpenseHistoryScreen() {
         <EmptyState icon={<InboxIcon size={30} color={colors.textTertiary} />} title="Kayıt yok" description="Bu fatura için henüz işlem kaydı yok." />
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
-          <Card>
+          <LineGroup>
             {rows.map((r, i) => (
               <ListRow key={`${r.at}-${i}`} testID={`expense-history-${i}`} divider={i > 0} title={r.title} subtitle={[r.detail, when(r.at)].filter(Boolean).join(" · ")} />
             ))}
-          </Card>
+          </LineGroup>
           <Text style={[type.caption, { color: colors.textTertiary, textAlign: "center" }]}>En yeni işlem üstte.</Text>
         </ScrollView>
       )}

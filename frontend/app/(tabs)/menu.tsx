@@ -18,7 +18,7 @@ import { canAccess, canManage, canSeeReceipts, canSell } from "../../src/auth/pe
 import { TabHeader } from "../../src/ui/Header";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
-import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 const OBI_FACE = require("../../assets/obihub/obi-3b-yuz.png");
 
@@ -199,7 +199,7 @@ export default function MenuScreen() {
           results.length > 0 ? (
             <>
               <SectionTitle title={`${results.length} sonuç`} />
-              <Card style={styles.block}>{results.map((it, i) => row(it, i))}</Card>
+              <LineGroup style={styles.block}>{results.map((it, i) => row(it, i))}</LineGroup>
             </>
           ) : (
             <EmptyState
@@ -215,19 +215,19 @@ export default function MenuScreen() {
             {fav.length > 0 ? (
               <>
                 <SectionTitle title="Sık kullanılanlar" />
-                <Card style={styles.block}>{fav.map((it, i) => row(it, i, "menu-fav"))}</Card>
+                <LineGroup style={styles.block}>{fav.map((it, i) => row(it, i, "menu-fav"))}</LineGroup>
               </>
             ) : null}
             {groupMenu(visible).map((g) => (
               <React.Fragment key={g.key}>
                 <SectionTitle title={g.title} />
-                <Card style={styles.block}>{g.items.map((it, i) => row(it, i))}</Card>
+                <LineGroup style={styles.block}>{g.items.map((it, i) => row(it, i))}</LineGroup>
               </React.Fragment>
             ))}
           </>
         )}
 
-        <Card style={[styles.block, { marginTop: spacing.xl }]}>
+        <LineGroup style={[styles.block, { marginTop: spacing.xl }]}>
           <ListRow
             testID="menu-logout"
             leading={<IconTile tone="error"><LogoutIcon size={18} color={colors.error} /></IconTile>}
@@ -235,7 +235,7 @@ export default function MenuScreen() {
             destructive
             onPress={onLogout}
           />
-        </Card>
+        </LineGroup>
 
         <Text style={[type.caption, { color: colors.textTertiary, textAlign: "center", marginTop: spacing.xl, paddingHorizontal: spacing.xl }]}>
           Entegrasyon kurulumu web panelinden yapılır.

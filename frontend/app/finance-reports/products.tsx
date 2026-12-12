@@ -19,7 +19,7 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow } from "../../src/ui/ListRow";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
 
 const LIMIT = 50;
 
@@ -138,7 +138,7 @@ export default function ProductSalesReportScreen() {
               </View>
             ))}
             {all.length > 8 ? <FormField testID="ps-search" style={styles.block} label="Raporda ara" value={search} onChangeText={setSearch} placeholder={byProduct ? "Ürün ya da kategori" : "Kategori"} /> : null}
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {rows.length ? (
                 rows.slice(0, limit).map((r, i) => {
                   const note = costNote(r);
@@ -159,7 +159,7 @@ export default function ProductSalesReportScreen() {
               ) : (
                 <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Eşleşen satır yok.</Text>
               )}
-            </Card>
+            </LineGroup>
             <ButtonGroup style={[styles.block, styles.actions]}>
               {rows.length > limit ? <Button size="sm" variant="ghost" label={`Daha fazla göster (${rows.length - limit})`} onPress={() => setLimit((n) => n + LIMIT)} /> : null}
               <Button testID="ps-csv" size="sm" variant="secondary" label="CSV paylaş" onPress={shareCsv} />

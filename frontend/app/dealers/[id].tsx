@@ -29,7 +29,7 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 const BASE = "/settings/website/dealers";
 
@@ -149,13 +149,13 @@ export default function DealerApplicationScreen() {
       <StackHeader title="Bayi başvurusu" subtitle={app.company_title || undefined} />
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.huge }} keyboardShouldPersistTaps="handled">
         <SectionTitle title="Başvuru" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           <ListRow title="Firma" trailing={<Text style={[type.callout, { color: colors.textSecondary, flexShrink: 1 }]}>{app.company_title || "-"}</Text>} />
           <ListRow divider title="Web üyesi" subtitle={[app.member_email, app.member_name].filter(Boolean).join(" · ")} />
           {app.tax_number ? <ListRow divider title={app.tax_kind === "tckn" ? "TCKN" : "VKN"} subtitle={[app.tax_number, app.tax_office].filter(Boolean).join(" · ")} /> : null}
           {app.contact_name || app.phone ? <ListRow divider title="İletişim" subtitle={[app.contact_name, app.phone].filter(Boolean).join(" · ")} /> : null}
           {app.note ? <ListRow divider title="Not" subtitle={app.note} /> : null}
-        </Card>
+        </LineGroup>
 
         {decided ? (
           <Text style={[type.footnote, styles.block, { color: colors.textSecondary, marginTop: spacing.md }]}>Bu başvuru zaten sonuçlandırıldı.</Text>

@@ -10,7 +10,7 @@ import { spacing, type } from "../theme/tokens";
 import { formatDate, formatMoney } from "../utils";
 import { Button } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
-import { Card, ListRow, SectionTitle } from "../ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../ui/ListRow";
 
 const PERIODS: [string, string][] = [["all", "Tümü"], ["30", "30 gün"], ["90", "90 gün"], ["365", "1 yıl"]];
 const PAGE = 50;
@@ -54,7 +54,7 @@ export function PurchasedItems({ token, customerId }: { token: string; customerI
         <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Bu dönemde aldığı ürün yok.</Text>
       ) : null}
       {data && data.summary.length > 0 ? (
-        <Card style={[styles.block, { marginTop: spacing.sm }]}>
+        <LineGroup style={[styles.block, { marginTop: spacing.sm }]}>
           {data.summary.map((s, i) => (
             <ListRow
               key={`${s.product_id || s.name}-${s.currency}-${i}`}
@@ -66,12 +66,12 @@ export function PurchasedItems({ token, customerId }: { token: string; customerI
               onPress={s.product_id ? () => router.push({ pathname: "/products/[id]", params: { id: s.product_id as string } }) : undefined}
             />
           ))}
-        </Card>
+        </LineGroup>
       ) : null}
       {items.length > 0 ? (
         <>
           <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Tutarlar KDV dahildir.</Text>
-          <Card style={[styles.block, { marginTop: spacing.xs }]}>
+          <LineGroup style={[styles.block, { marginTop: spacing.xs }]}>
             {items.map((it, i) => {
               const target = itemTarget(it);
               return (
@@ -86,7 +86,7 @@ export function PurchasedItems({ token, customerId }: { token: string; customerI
                 />
               );
             })}
-          </Card>
+          </LineGroup>
         </>
       ) : null}
       {data?.truncated ? (

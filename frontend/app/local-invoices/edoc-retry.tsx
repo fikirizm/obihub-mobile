@@ -13,7 +13,7 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 export default function EdocRetryScreen() {
   const params = useLocalSearchParams<{ id: string; title?: string; reason?: string }>();
@@ -74,7 +74,7 @@ export default function EdocRetryScreen() {
           </View>
 
           {form ? (
-            <Card padded style={{ gap: spacing.sm }}>
+            <LineGroup padded style={{ gap: spacing.sm }}>
               <View testID="edoc-retry-form" style={{ gap: spacing.sm }}>
               <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Alıcı bilgilerini tamamlayın</Text>
               <Text style={[type.caption, { color: colors.textTertiary }]}>
@@ -107,7 +107,7 @@ export default function EdocRetryScreen() {
                 </>
               ) : null}
               </View>
-            </Card>
+            </LineGroup>
           ) : null}
 
           {error ? (

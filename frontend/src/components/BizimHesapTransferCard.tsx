@@ -11,7 +11,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../theme/tokens";
 import { Button, ButtonGroup } from "../ui/Button";
 import { FormField } from "../ui/FormField";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 
 function ResolveSheet({
   outcome,
@@ -135,7 +135,7 @@ export function BizimHesapTransferCard({
   return (
     <View testID="bizimhesap-transfer-card">
       <SectionTitle title="BizimHesap" />
-      <Card style={styles.block}>
+      <LineGroup style={styles.block}>
         <View style={styles.body}>
           <View style={styles.pills}>
             <View testID="bh-state" style={[styles.pill, { backgroundColor: ok ? colors.successBg : colors.warningBg }]}>
@@ -187,7 +187,7 @@ export function BizimHesapTransferCard({
             />
           ) : null}
         </View>
-      </Card>
+      </LineGroup>
       {dlg && token ? (
         <ResolveSheet
           outcome={dlg}

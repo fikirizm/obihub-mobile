@@ -8,7 +8,7 @@ import { markCatalogDirty } from "../catalogCache";
 import { variantError, variantLabel, type GroupInfo, type VariantProduct } from "../variants";
 import { spacing } from "../theme/tokens";
 import { useFeedback } from "../ui/Feedback";
-import { Card, ListRow, SectionTitle } from "../ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../ui/ListRow";
 import { VariantPicker } from "./VariantPicker";
 
 export function VariantSection({
@@ -60,9 +60,9 @@ export function VariantSection({
     return (
       <>
         <SectionTitle title="Varyant" />
-        <Card style={{ marginHorizontal: spacing.lg }}>
+        <LineGroup style={{ marginHorizontal: spacing.lg }}>
           <ListRow testID="product-variant-link" chevron title="Varyant olarak bağla" subtitle="Bu kartı bir ana ürünün varyantı yapın (ör. Renk, Beden)." onPress={linkScreen} />
-        </Card>
+        </LineGroup>
       </>
     );
   }
@@ -92,7 +92,7 @@ export function VariantSection({
   return (
     <>
       <SectionTitle title="Ana ürün" />
-      <Card style={{ marginHorizontal: spacing.lg }}>
+      <LineGroup style={{ marginHorizontal: spacing.lg }}>
         <ListRow
           testID="product-variant-group"
           chevron
@@ -117,7 +117,7 @@ export function VariantSection({
         ) : null}
         {manage ? <ListRow divider testID="product-variant-edit" chevron title="Özellikleri düzenle" onPress={linkScreen} /> : null}
         {manage ? <ListRow divider destructive testID="product-variant-unlink" title={busy ? "Çözülüyor…" : "Ana ürün bağını çöz"} onPress={busy ? undefined : unlink} /> : null}
-      </Card>
+      </LineGroup>
     </>
   );
 }

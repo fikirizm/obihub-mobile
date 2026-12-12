@@ -9,7 +9,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
 import { formatDate, formatMoney } from "../utils";
 import { Button, ButtonGroup } from "../ui/Button";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 
 // T-0142: hatırlatma fatura detayında bağlamsal işlem ("Hatırlat"); onView ile koşul ve alıcı üst ekrana verilir, hideRemind ile kartta tekrar edilmez.
 export function CollectionFollowupCard({
@@ -54,7 +54,7 @@ export function CollectionFollowupCard({
   return (
     <View testID="followup-card">
       <SectionTitle title="Tahsilat takibi" />
-      <Card padded style={[styles.block, { gap: spacing.xs }]}>
+      <LineGroup padded style={[styles.block, { gap: spacing.xs }]}>
         <View style={styles.row}>
           <Text style={[type.callout, { color: colors.textSecondary, flex: 1 }]}>Kalan</Text>
           <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{formatMoney(f.remaining, f.currency)}</Text>
@@ -89,7 +89,7 @@ export function CollectionFollowupCard({
             ) : null}
           </ButtonGroup>
         ) : null}
-      </Card>
+      </LineGroup>
     </View>
   );
 }

@@ -14,7 +14,7 @@ import { Button } from "../src/ui/Button";
 import { useFeedback } from "../src/ui/Feedback";
 import { FormField } from "../src/ui/FormField";
 import { StackHeader } from "../src/ui/Header";
-import { Card } from "../src/ui/ListRow";
+import { LineGroup } from "../src/ui/ListRow";
 
 export default function AccountDeleteScreen() {
   const { token, user } = useAuth();
@@ -99,15 +99,15 @@ export default function AccountDeleteScreen() {
         ) : status === null ? (
           <FormSkeleton fields={2} label="Yükleniyor" />
         ) : v.pending ? (
-          <Card padded style={styles.block}>
+          <LineGroup padded style={styles.block}>
             <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Silme talebi bekliyor</Text>
             <Text style={[type.footnote, { color: colors.textSecondary, marginTop: spacing.xs }]} testID="account-delete-pending">
               {v.text}
             </Text>
             <Button testID="account-delete-cancel" label="Talebi iptal et" variant="secondary" busy={busy} disabled={busy} onPress={cancel} style={{ marginTop: spacing.md }} />
-          </Card>
+          </LineGroup>
         ) : (
-          <Card padded style={styles.block}>
+          <LineGroup padded style={styles.block}>
             <Text style={[type.footnote, { color: colors.textSecondary }]}>
               Talep açtığınızda hesabınız, ekibinizin erişimi ve firmanıza ait tüm veriler (siparişler, ürünler, cariler, faturalar, bağlantılar) 30 gün sonra kalıcı olarak silinir. Bu süre içinde talebi buradan iptal edebilirsiniz.
             </Text>
@@ -135,7 +135,7 @@ export default function AccountDeleteScreen() {
               style={{ marginTop: spacing.sm }}
             />
             <Button testID="account-delete-submit" label="Silme talebi aç" busy={busy} disabled={busy} onPress={submit} style={{ marginTop: spacing.md, backgroundColor: colors.error }} />
-          </Card>
+          </LineGroup>
         )}
       </ScrollView>
     </View>

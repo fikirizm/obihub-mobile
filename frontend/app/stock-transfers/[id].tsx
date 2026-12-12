@@ -22,7 +22,7 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 const POLL_MS = 3000;
 
@@ -162,7 +162,7 @@ export default function StockTransferDetailScreen() {
         </View>
 
         <SectionTitle title="Bilgiler" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           <ListRow title="Çıkış deposu" trailing={value(t.from_warehouse_name || "—")} />
           <ListRow divider title="Giriş deposu" trailing={value(t.to_warehouse_name || "—")} />
           <ListRow divider title="Tarih" trailing={value(formatDate(t.date))} />
@@ -170,10 +170,10 @@ export default function StockTransferDetailScreen() {
           {t.status === "cancelled" ? (
             <ListRow divider title={`İptal edildi${t.cancelled_at ? ` · ${formatDate(t.cancelled_at)}` : ""}`} subtitle={`Gerekçe: ${t.cancel_reason || "—"}`} />
           ) : null}
-        </Card>
+        </LineGroup>
 
         <SectionTitle title="Ürünler" action={<Text style={[type.caption, { color: colors.textTertiary }]}>{`${lines.length} ürün`}</Text>} />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           {lines.map((l, i) => (
             <ListRow
               key={l.line_index ?? i}
@@ -183,14 +183,14 @@ export default function StockTransferDetailScreen() {
               trailing={<Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]}>{`${l.quantity} adet`}</Text>}
             />
           ))}
-        </Card>
+        </LineGroup>
 
         <View style={[styles.block, { gap: spacing.xs, marginTop: spacing.md }]}>
           <Button testID="trf-pdf" variant="secondary" label="Fiş PDF / Yazdır" busy={busy === "pdf"} onPress={pdf} />
           {mayWrite && ps?.retryable ? <Button testID="trf-parasut-retry" variant="secondary" label="Paraşüt'e yeniden gönder" busy={busy === "retry"} onPress={retry} /> : null}
           {mayWrite && canCancel(t) && !cancelOpen ? <Button testID="trf-cancel-open" variant="ghost" label="Transferi iptal et" onPress={() => setCancelOpen(true)} /> : null}
           {mayWrite && canCancel(t) && cancelOpen ? (
-            <Card style={{ marginHorizontal: 0 }}>
+            <LineGroup style={{ marginHorizontal: 0 }}>
               <View style={{ padding: spacing.md, gap: spacing.sm }}>
                 <FormField
                   testID="trf-cancel-reason"
@@ -206,7 +206,7 @@ export default function StockTransferDetailScreen() {
                   <Button testID="trf-cancel" label="İptal et" busy={busy === "cancel"} onPress={cancel} />
                 </ButtonGroup>
               </View>
-            </Card>
+            </LineGroup>
           ) : null}
         </View>
       </ScrollView>

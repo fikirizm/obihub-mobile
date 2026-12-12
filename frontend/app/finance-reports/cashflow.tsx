@@ -15,7 +15,7 @@ import { PressableScale } from "../../src/components/KPICard";
 import { CurrencyChips, FigureHero, InfoNote } from "../../src/components/reports/ReportParts";
 import { OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 
 type Pick = { row: string; col: number | "overdue" | "later" } | null;
 
@@ -128,7 +128,7 @@ export default function CashflowReportScreen() {
             {flowGroups(b).map((g) => (
               <React.Fragment key={g.title}>
                 <SectionTitle title={g.title} />
-                <Card style={styles.block}>
+                <LineGroup style={styles.block}>
                   {g.rows.map((r: any, i: number) => {
                     const val = valueOf(r);
                     const open = pick?.row === r.key && pick?.col === col;
@@ -162,7 +162,7 @@ export default function CashflowReportScreen() {
                       </View>
                     );
                   })}
-                </Card>
+                </LineGroup>
               </React.Fragment>
             ))}
           </>

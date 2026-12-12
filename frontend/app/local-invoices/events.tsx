@@ -11,7 +11,7 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, ClockIcon } from "../../src/components/Icons";
 import { Button } from "../../src/ui/Button";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow } from "../../src/ui/ListRow";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
 
 const stamp = (s?: string) => {
   const d = s ? new Date(s) : null;
@@ -60,7 +60,7 @@ export default function InvoiceEventsScreen() {
         <EmptyState icon={<ClockIcon size={30} color={colors.textTertiary} />} title="Henüz kayıt yok" description="Bu belgede yapılan işlemler burada sırayla görünür." />
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
-          <Card>
+          <LineGroup>
             {items.map((e, i) => (
               <ListRow
                 key={e.id || i}
@@ -71,7 +71,7 @@ export default function InvoiceEventsScreen() {
                 meta={e.summary && e.summary !== eventLabel(e) ? e.summary : e.data?.reason ? `Gerekçe: ${e.data.reason}` : undefined}
               />
             ))}
-          </Card>
+          </LineGroup>
           {next ? (
             <Button
               variant="secondary"

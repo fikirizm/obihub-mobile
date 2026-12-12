@@ -19,7 +19,7 @@ import { radius, spacing, tabular, type } from "../src/theme/tokens";
 import { Chip, ChipRow } from "../src/ui/Chip";
 import { StackHeader } from "../src/ui/Header";
 import { HeroCard, ON_HERO } from "../src/ui/HeroCard";
-import { Card, IconTile, ListRow, SectionTitle } from "../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../src/ui/ListRow";
 import { formatDate, formatMoney } from "../src/utils";
 
 const PRESET_KEYS = ["thisMonth", "lastMonth", "ytd"] as const;
@@ -131,7 +131,7 @@ function IncomeExpenseContent() {
             <Skeleton height={150} borderRadius={radius.lg} />
           </View>
         ) : error ? (
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <InlineEmpty
               testID="ie-error"
               icon={<AlertIcon size={22} color={colors.error} />}
@@ -140,16 +140,16 @@ function IncomeExpenseContent() {
               actionLabel="Yeniden dene"
               onAction={load}
             />
-          </Card>
+          </LineGroup>
         ) : data && data.currencies.length === 0 ? (
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <InlineEmpty
               testID="ie-empty"
               icon={<ChartIcon size={22} color={colors.textTertiary} />}
               title="Bu dönemde hareket yok"
               description={basis === "cash" ? "Seçili dönemde kasa ya da bankaya para girişi veya çıkışı yok." : "Seçili dönemde kesilmiş fatura, gelir ya da gider kaydı yok."}
             />
-          </Card>
+          </LineGroup>
         ) : data ? (
           <View style={{ opacity: loading ? 0.6 : 1 }}>
             {data.currencies.map((c, i) => (
@@ -229,7 +229,7 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
         return (
           <View key={side}>
             <SectionTitle title={`${side === "income" ? (basis === "cash" ? "Girişler" : "Gelir") : basis === "cash" ? "Çıkışlar" : "Gider"}${c.currency !== "TRY" ? ` · ${c.currency}` : ""}`} />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {rows.map(([key, s], i) => (
                 <ListRow
                   key={key}
@@ -249,7 +249,7 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
                   }
                 />
               ))}
-            </Card>
+            </LineGroup>
           </View>
         );
       })}
@@ -257,7 +257,7 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
       {expenseCats.length ? (
         <>
           <SectionTitle title={`Gider kategorileri${c.currency !== "TRY" ? ` · ${c.currency}` : ""}`} />
-          <Card padded style={styles.block}>
+          <LineGroup padded style={styles.block}>
             {expenseCats.map((k, i) => {
               const share = expense > 0 ? Math.max(0, Math.min(1, num(k.net) / expense)) : 0;
               return (
@@ -274,7 +274,7 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
                 </View>
               );
             })}
-          </Card>
+          </LineGroup>
         </>
       ) : null}
 
@@ -294,7 +294,7 @@ function TagProfit({ c, note }: { c: CurrencySummary; note: string }) {
   return (
     <View testID={`ie-tags-${c.currency}`}>
       <SectionTitle title={`Etiket bazında kârlılık${c.currency !== "TRY" ? ` · ${c.currency}` : ""}`} />
-      <Card style={styles.block}>
+      <LineGroup style={styles.block}>
         {rows.length === 0 ? (
           <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu dönemde etiketli ya da etiketsiz gelir/gider kaydı yok.</Text>
         ) : (
@@ -322,7 +322,7 @@ function TagProfit({ c, note }: { c: CurrencySummary; note: string }) {
         <Text testID={`ie-tags-note-${c.currency}`} style={[type.caption, { color: colors.textTertiary, paddingHorizontal: spacing.md, paddingBottom: spacing.md, paddingTop: rows.length ? spacing.xs : 0 }]}>
           {note}
         </Text>
-      </Card>
+      </LineGroup>
     </View>
   );
 }

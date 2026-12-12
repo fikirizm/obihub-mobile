@@ -7,7 +7,7 @@ import { FadeIn, FadeInUp, SafeAnimatedView } from "../src/components/SafeAnimat
 import { useAuth } from "../src/auth/AuthProvider";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { StackHeader } from "../src/ui/Header";
-import { Card, SectionTitle } from "../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../src/ui/ListRow";
 import { Chip, ChipRow } from "../src/ui/Chip";
 import { canAccess } from "../src/auth/permissions";
 import { EmptyState } from "../src/components/EmptyState";
@@ -559,7 +559,7 @@ function ReportsContent() {
 
             <SafeAnimatedView entering={FadeInUp.delay(180).duration(450)}>
               <SectionTitle title="Öne çıkanlar" />
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 <InsightRow
                   icon={<TrendUpIcon size={16} color={colors.success} />}
                   label="En güçlü mağaza"
@@ -595,7 +595,7 @@ function ReportsContent() {
                   }
                   valueColor={trendPct == null ? colors.textTertiary : trendUp ? colors.success : colors.error}
                 />
-              </Card>
+              </LineGroup>
             </SafeAnimatedView>
 
             <SafeAnimatedView entering={FadeInUp.delay(240).duration(450)}>
@@ -603,7 +603,7 @@ function ReportsContent() {
                 title="Mağaza dağılımı"
                 action={<Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${channelBreakdown.length} mağaza`}</Text>}
               />
-              <Card padded style={styles.block}>
+              <LineGroup padded style={styles.block}>
                 {channelBreakdown.length === 0 ? (
                   <Text style={[type.footnote, { color: colors.textTertiary }]}>Bu dönem için mağaza verisi bulunamadı.</Text>
                 ) : (
@@ -645,12 +645,12 @@ function ReportsContent() {
                     </View>
                   </View>
                 )}
-              </Card>
+              </LineGroup>
             </SafeAnimatedView>
 
             <SafeAnimatedView entering={FadeInUp.delay(300).duration(450)}>
               <SectionTitle title="En çok satanlar" action={<Text style={[type.caption, { color: colors.textTertiary }]}>İlk 5 ürün</Text>} />
-              <Card style={styles.block}>
+              <LineGroup style={styles.block}>
                 {topProducts.length === 0 ? (
                   <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Sipariş verisi yetersiz.</Text>
                 ) : (
@@ -686,13 +686,13 @@ function ReportsContent() {
                     );
                   })
                 )}
-              </Card>
+              </LineGroup>
             </SafeAnimatedView>
 
             {statusBreakdown.length > 0 ? (
               <SafeAnimatedView entering={FadeInUp.delay(360).duration(450)}>
                 <SectionTitle title="Sipariş durumu" />
-                <Card padded style={styles.block}>
+                <LineGroup padded style={styles.block}>
                   <View style={styles.statusGrid}>
                     {statusBreakdown.map((s, i) => (
                       <View key={`${s.status}-${i}`} accessible style={[styles.statusCell, { backgroundColor: colors.surfaceMuted }]}>
@@ -703,7 +703,7 @@ function ReportsContent() {
                       </View>
                     ))}
                   </View>
-                </Card>
+                </LineGroup>
               </SafeAnimatedView>
             ) : null}
           </>

@@ -23,7 +23,7 @@ import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 const dateTime = (v: string) => {
   const d = new Date(v);
@@ -154,7 +154,7 @@ export default function PosReceiptScreen() {
           ))}
         </View>
         <SectionTitle title="Bilgiler" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           <ListRow title="Müşteri" trailing={value(d.customer)} />
           <ListRow divider title="Satış tarihi" trailing={value(dateTime(d.createdAt))} />
           <ListRow divider title="Ödeme yöntemi" trailing={value(d.method)} />
@@ -167,9 +167,9 @@ export default function PosReceiptScreen() {
               onPress={() => router.push({ pathname: "/local-invoices/[id]", params: { id: d.invoiceId! } })}
             />
           ) : null}
-        </Card>
+        </LineGroup>
         <SectionTitle title="Kalemler" action={<Text style={[type.caption, { color: colors.textTertiary }]}>{`${d.lines.length} kalem`}</Text>} />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           {d.lines.map((l, i) => (
             <ListRow
               key={i}
@@ -179,14 +179,14 @@ export default function PosReceiptScreen() {
               trailing={<Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]}>{formatTry(l.total)}</Text>}
             />
           ))}
-        </Card>
+        </LineGroup>
         <SectionTitle title="Tutar" />
-        <Card style={styles.block}>
+        <LineGroup style={styles.block}>
           <ListRow title="Ara toplam" trailing={value(formatTry(d.subtotal))} />
           {d.discount ? <ListRow divider title="Genel indirim" trailing={value(`−${formatTry(d.discount)}`)} /> : null}
           <ListRow divider title="KDV (dahil)" trailing={value(formatTry(d.vat))} />
           <ListRow divider title="Toplam" trailing={<Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]} testID="pos-receipt-total">{formatTry(d.total)}</Text>} />
-        </Card>
+        </LineGroup>
         {inv.state !== "none" ? (
           <View testID="pos-receipt-invoice-state" style={[styles.block, styles.notice, { backgroundColor: inv.tone === "error" ? colors.errorBg : inv.tone === "success" ? colors.successBg : colors.infoBg, gap: 4 }]} accessibilityRole={inv.tone === "error" ? "alert" : undefined}>
             <View style={styles.badges}>
@@ -200,11 +200,11 @@ export default function PosReceiptScreen() {
         {pays.length ? (
           <>
             <SectionTitle title="Tahsilat" />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {pays.map((p, i) => (
                 <ListRow key={i} divider={i > 0} title={p.label} subtitle={p.where || undefined} trailing={value(formatMoney(p.amount, p.currency))} />
               ))}
-            </Card>
+            </LineGroup>
             <Text style={[type.caption, styles.block, { color: colors.textTertiary }]}>Fişin tahsilatı satış iptaliyle birlikte geri alınır.</Text>
           </>
         ) : null}

@@ -50,7 +50,7 @@ import { printOrShare } from "../../src/pdf";
 import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 function shortDate(iso: string) {
   const t = Date.parse(String(iso).slice(0, 10) + "T12:00:00Z");
@@ -361,7 +361,7 @@ export default function ExpenseDetailScreen() {
 
         <SafeAnimatedView entering={FadeInDown.delay(100).duration(380)}>
           <SectionTitle title="Bilgiler" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             <ListRow
               title="Tedarikçi VKN"
               trailing={
@@ -417,12 +417,12 @@ export default function ExpenseDetailScreen() {
                 }
               />
             ) : null}
-          </Card>
+          </LineGroup>
         </SafeAnimatedView>
 
         <SafeAnimatedView entering={FadeInDown.delay(150).duration(380)}>
           <SectionTitle title="Kalemler" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {d.lines.length === 0 ? (
               <View style={styles.emptyRow}>
                 <ReceiptIcon size={18} color={colors.textTertiary} />
@@ -483,12 +483,12 @@ export default function ExpenseDetailScreen() {
                 </View>
               ))
             )}
-          </Card>
+          </LineGroup>
         </SafeAnimatedView>
 
         <SafeAnimatedView entering={FadeInDown.delay(200).duration(380)}>
           <SectionTitle title="Toplamlar" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {totals.map(([k, v], i) => {
               const last = i === totals.length - 1;
               return (
@@ -529,7 +529,7 @@ export default function ExpenseDetailScreen() {
                 </View>
               );
             })}
-          </Card>
+          </LineGroup>
         </SafeAnimatedView>
         {layout.risky.length ? (
           <View testID="expense-risky">

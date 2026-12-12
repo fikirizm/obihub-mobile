@@ -21,7 +21,7 @@ import { Chip } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 const trDay = (iso: string) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 const isoOf = (t: string) => {
@@ -233,7 +233,7 @@ export default function QuickReceiptScreen() {
             ) : null}
           </View>
 
-          <Card padded style={{ gap: 4 }}>
+          <LineGroup padded style={{ gap: 4 }}>
             {pv.status === "loading" ? <Text style={[type.caption, { color: colors.textTertiary }]}>Sunucu toplamı hesaplıyor…</Text> : null}
             {pv.status === "error" ? <Text style={[type.caption, { color: colors.error }]}>{pv.message}</Text> : null}
             {fresh && pv.data?.totals ? (
@@ -256,7 +256,7 @@ export default function QuickReceiptScreen() {
             ) : null}
             {differs ? <Text testID="quick-differs" style={[type.caption, { color: colors.amber }]}>Sunucunun hesapladığı toplam girdiğiniz tutardan farklı; tutarı kontrol edin.</Text> : null}
             {fresh ? (pv.data?.blockers || []).map((b) => <Text key={b} style={[type.caption, { color: colors.error }]}>{b}</Text>) : null}
-          </Card>
+          </LineGroup>
           {outcome ? <Text style={[type.footnote, { color: outcome.tone === "bad" ? colors.error : outcome.tone === "warn" ? colors.amber : colors.info }]}>{outcome.text}</Text> : null}
           <Button testID="quick-save" label="Fişi kaydet" busy={saving} disabled={!canConfirm} onPress={save} />
         </ScrollView>

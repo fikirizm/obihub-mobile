@@ -17,7 +17,7 @@ import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 const qtyText = (n: number) => String(Math.round(n * 1e6) / 1e6).replace(".", ",");
 
@@ -108,7 +108,7 @@ export default function InvoiceReturnScreen() {
             {unkeyed ? (
               <Text style={[type.caption, { color: colors.textTertiary }]}>{`${unkeyed} kalem eski kayıt olduğu için iade edilemez; gerekirse faturayı iptal edip yenisini oluşturun.`}</Text>
             ) : null}
-            <Card padded style={{ gap: spacing.md }}>
+            <LineGroup padded style={{ gap: spacing.md }}>
               {rows.length ? (
                 rows.map((r) => (
                   <View key={r.key} testID={`return-line-${r.key}`} style={styles.row}>
@@ -136,7 +136,7 @@ export default function InvoiceReturnScreen() {
               ) : (
                 <Text style={[type.callout, { color: colors.textSecondary }]}>İade edilebilecek kalem yok.</Text>
               )}
-            </Card>
+            </LineGroup>
             <View style={{ marginHorizontal: -spacing.lg }}>
               <ChipRow>
                 <Chip testID="return-stock-in" label="Ürünleri stoğa geri al" selected={stockIn} onPress={() => setStockIn(!stockIn)} />

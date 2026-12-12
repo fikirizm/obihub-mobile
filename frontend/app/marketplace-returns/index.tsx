@@ -18,7 +18,7 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 export default function MarketplaceReturnsScreen() {
   const { token, user } = useAuth();
@@ -111,7 +111,7 @@ export default function MarketplaceReturnsScreen() {
           {items.map((raw) => {
             const r = rowView(raw);
             return (
-              <Card key={r.id} style={styles.block}>
+              <LineGroup key={r.id} style={styles.block}>
                 <View style={styles.row} testID={`return-row-${r.id}`}>
                   <View style={styles.top}>
                     <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>{r.title}</Text>
@@ -129,7 +129,7 @@ export default function MarketplaceReturnsScreen() {
                   ) : null}
                   <ReturnActions row={raw} token={token} canAct={mayAct} onUpdated={(item) => setData((d: any) => replaceRow(d, item))} />
                 </View>
-              </Card>
+              </LineGroup>
             );
           })}
         </ScrollView>

@@ -17,7 +17,7 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
 export default function DispatchNewScreen() {
   const p = useLocalSearchParams<{ orderId?: string; invoiceId?: string; title?: string }>();
@@ -76,18 +76,18 @@ export default function DispatchNewScreen() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <ScrollView contentContainerStyle={{ paddingBottom: spacing.huge, gap: spacing.sm }} keyboardShouldPersistTaps="handled">
             <SectionTitle title="Bilgiler" />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               <ListRow title="Müşteri" trailing={<Text style={[type.callout, { color: colors.textPrimary }]}>{pre.party_name}</Text>} />
               <ListRow divider title="Tarih" trailing={<Text style={[type.callout, { color: colors.textPrimary }]}>{formatDate(pre.issue_date)}</Text>} />
               {pre.order_no ? <ListRow divider title="Sipariş" trailing={<Text style={[type.callout, { color: colors.textPrimary }]}>{pre.order_no}</Text>} /> : null}
-            </Card>
+            </LineGroup>
             <View style={[styles.block, { gap: spacing.sm }]}>
               <FormField testID="dispatch-carrier" label="Kargo firması" value={carrier} onChangeText={setCarrier} maxLength={120} />
               <FormField testID="dispatch-tracking" label="Takip no" value={tracking} onChangeText={setTracking} autoCapitalize="characters" maxLength={80} />
               <FormField testID="dispatch-notes" label="Not (isteğe bağlı)" value={notes} onChangeText={setNotes} multiline maxLength={1000} />
             </View>
             <SectionTitle title="Kalemler" />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {(pre.lines || []).map((l: any, i: number) => (
                 <ListRow
                   key={l.line_key || i}
@@ -96,7 +96,7 @@ export default function DispatchNewScreen() {
                   trailing={<Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]}>{`${String(l.quantity).replace(".", ",")} ${l.unit || ""}`}</Text>}
                 />
               ))}
-            </Card>
+            </LineGroup>
             <Text style={[type.caption, styles.block, { color: colors.textTertiary }]}>
               {pre.order_id ? "Siparişe bağlı irsaliye stoğa dokunmaz; stok siparişte düştü." : "Faturadan irsaliye: stok irsaliyeyle düşer."}
             </Text>

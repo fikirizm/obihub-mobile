@@ -20,7 +20,7 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { Chip, ChipRow, SegmentedControl } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 const TONE: Record<string, "info" | "success" | "neutral" | "error" | "warning"> = {
   portfoy: "info",
@@ -196,7 +196,7 @@ export default function ChequesScreen() {
               {figs.map(([label, rows]) => {
                 const tt = totalsOf(rows);
                 return (
-                  <Card key={String(label)} padded style={styles.fig}>
+                  <LineGroup key={String(label)} padded style={styles.fig}>
                     <Text style={[type.caption, { color: colors.textTertiary }]}>{String(label)}</Text>
                     {(tt.lines.length ? tt.lines : [{ currency: "TRY", amount: 0 }]).map((l) => (
                       <Text key={l.currency} style={[type.bodyStrong, tabular, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -204,7 +204,7 @@ export default function ChequesScreen() {
                       </Text>
                     ))}
                     <Text style={[type.caption, { color: colors.textTertiary }]}>{`${tt.count} çek`}</Text>
-                  </Card>
+                  </LineGroup>
                 );
               })}
             </View>
@@ -219,7 +219,7 @@ export default function ChequesScreen() {
             const late = typeof c.days_to_due === "number" && c.days_to_due < 0 && (c.status === "portfoy" || c.status === "verildi");
             return (
               <View key={c.id} testID={`cheque-${c.id}`}>
-              <Card padded style={[styles.block, { gap: spacing.xs }]}>
+              <LineGroup padded style={[styles.block, { gap: spacing.xs }]}>
                 <View style={styles.row}>
                   <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={1}>
                     {direction === "received" ? c.customer_name || c.drawer || "Müşteri" : c.supplier_name || "Tedarikçi"}
@@ -254,7 +254,7 @@ export default function ChequesScreen() {
                     ))}
                   </ButtonGroup>
                 ) : null}
-              </Card>
+              </LineGroup>
               </View>
             );
           })}

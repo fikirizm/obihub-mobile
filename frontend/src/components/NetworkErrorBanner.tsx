@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text } from "react-native";
 import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, type } from "../theme/tokens";
+import { spacing, type } from "../theme/tokens";
 import { ZapIcon } from "./Icons";
 
 type Props = {
@@ -14,8 +14,8 @@ type Props = {
 export function NetworkErrorBanner({ visible, message, offline }: Props) {
   const { colors } = useTheme();
   if (!visible) return null;
-  const bg = offline ? colors.warningBg : colors.errorBg;
-  const fg = offline ? colors.warning : colors.error;
+  // T-0145: zeminsiz şerit — anlam rengi simge ve yazıda, altında ince çizgi.
+  const fg = offline ? colors.amber : colors.error;
   const defaultMsg = offline
     ? "Çevrimdışısınız, önbellekteki veriler gösteriliyor."
     : "Bağlantı hatası, veriler güncellenemiyor.";
@@ -24,7 +24,7 @@ export function NetworkErrorBanner({ visible, message, offline }: Props) {
       entering={FadeInDown.duration(300)}
       exiting={FadeOutUp.duration(200)}
       accessibilityRole="alert"
-      style={[styles.banner, { backgroundColor: bg, borderColor: fg }]}
+      style={[styles.banner, { borderBottomColor: colors.border }]}
     >
       <ZapIcon size={14} color={fg} />
       <Text style={[styles.text, { color: fg }]} numberOfLines={1}>
@@ -39,10 +39,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderWidth: 1,
-    borderRadius: radius.md,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
     marginHorizontal: spacing.lg,
     marginBottom: 6,
   },

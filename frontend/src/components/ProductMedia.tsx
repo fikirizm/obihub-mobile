@@ -14,7 +14,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type, palette } from "../theme/tokens";
 import { useFeedback } from "../ui/Feedback";
 import { Button, ButtonGroup } from "../ui/Button";
-import { Card, SectionTitle } from "../ui/ListRow";
+import { LineGroup, SectionTitle } from "../ui/ListRow";
 import { AlertIcon, PlusIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
 
@@ -230,7 +230,7 @@ export function ProductSalesStatus({
   return (
     <View testID="product-sales-status">
       <SectionTitle title="Satış durumu" />
-      <Card style={styles.salesCard}>
+      <LineGroup style={styles.salesCard}>
         <View style={styles.salesHead}>
           <View style={[styles.dot, { backgroundColor: state === "open" ? colors.success : state === "closed" ? colors.error : colors.amber }]} />
           <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>
@@ -252,7 +252,7 @@ export function ProductSalesStatus({
             ) : null}
           </ButtonGroup>
         ) : null}
-      </Card>
+      </LineGroup>
     </View>
   );
 }

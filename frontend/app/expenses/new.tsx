@@ -48,7 +48,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
-import { Card, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import type { UiCapabilities } from "../../src/types";
 
 // Dalga 1: eski tarihli belgeler için %8 ve %18 de seçilebilir.
@@ -636,7 +636,7 @@ export default function ManualExpenseScreen() {
             const total = lineTotal(l);
             return (
               <SafeAnimatedView key={i} entering={FadeInDown.duration(300)}>
-                <Card style={styles.lineCard}>
+                <LineGroup style={styles.lineCard}>
                   <View style={styles.lineHead}>
                     <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>{`Satır ${i + 1}`}</Text>
                     <Text style={[type.callout, tabular, { color: colors.textPrimary, fontWeight: "700" }]}>{total !== null ? formatMoney(total, f.currency && f.currency !== "TRY" ? f.currency : "TRY") : "—"}</Text>
@@ -677,7 +677,7 @@ export default function ManualExpenseScreen() {
                   <Text style={[type.callout, { color: colors.textSecondary, fontWeight: "600" }]}>KDV</Text>
                   <OptionChips testIDPrefix={`line-${i}-vat`} options={VAT} value={l.vatRate} onChange={(v) => setLine(i, { vatRate: v })} />
                   <FormField testID={`line-${i}-discount`} label="İskonto (isteğe bağlı)" value={l.discount} onChangeText={(v) => setLine(i, { discount: v })} keyboardType="decimal-pad" placeholder="0,00" suffix="₺" />
-                </Card>
+                </LineGroup>
               </SafeAnimatedView>
             );
           })}

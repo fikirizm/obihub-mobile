@@ -13,7 +13,7 @@ import { InfoNote } from "../../src/components/reports/ReportParts";
 import { Button } from "../../src/ui/Button";
 import { OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { Card } from "../../src/ui/ListRow";
+import { LineGroup } from "../../src/ui/ListRow";
 
 type Phase = "loading" | "preview" | "applying" | "result";
 
@@ -137,7 +137,7 @@ export default function BulkImportScreen() {
               const d = effectiveDecision(s, edits);
               const tax = String(s.supplier_tax_no || "");
               return (
-                <Card key={tax || "none"} style={styles.card}>
+                <LineGroup key={tax || "none"} style={styles.card}>
                   <Text testID="bulk-supplier" style={[type.rowTitle, { color: colors.textPrimary }]}>{supplierTitle(s)}</Text>
                   <Text style={[type.footnote, { color: colors.textSecondary }]}>{`${s.count} fatura · ${amountsText(s.amounts)} · ${edits[tax] ? SOURCE_LABEL.request : SOURCE_LABEL[s.decision_source] || SOURCE_LABEL.default}`}</Text>
                   <OptionChips testIDPrefix="bulk-mode" options={[{ value: "expense", label: "Gider olarak" }, { value: "stock", label: "Stok alışı olarak" }]} value={d.mode} onChange={(v) => !busy && edit(tax, { mode: v as "expense" | "stock" })} />
@@ -147,7 +147,7 @@ export default function BulkImportScreen() {
                       <OptionChips testIDPrefix="bulk-warehouse" options={warehouses.map((w) => ({ value: w.id, label: w.name }))} value={d.warehouse_id || ""} onChange={(v) => !busy && edit(tax, { warehouse_id: v })} />
                     </>
                   ) : null}
-                </Card>
+                </LineGroup>
               );
             })}
             <View style={styles.remember}>
@@ -177,11 +177,11 @@ export default function BulkImportScreen() {
           <>
             <Text testID="bulk-result" style={[type.bodyStrong, { color: colors.textPrimary }]}>{jobLine(job)}</Text>
             {attention.length ? (
-              <Card style={styles.card}>
+              <LineGroup style={styles.card}>
                 {attention.map((i: any) => (
                   <Text key={i.document_key} style={[type.footnote, { color: colors.textSecondary }]}>{itemText(i)}</Text>
                 ))}
-              </Card>
+              </LineGroup>
             ) : null}
             {canUndo(job) ? <Button testID="bulk-undo" variant="secondary" label="İçeri alınanları geri al" busy={busy} disabled={busy} onPress={undo} /> : null}
             <Button label="Kapat" onPress={() => router.back()} />

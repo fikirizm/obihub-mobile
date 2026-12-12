@@ -5,7 +5,8 @@ import { Image, ScrollView, StyleProp, StyleSheet, Text, View, ViewStyle } from 
 import { useTheme } from "../theme/ThemeProvider";
 import { spacing, tabular } from "../theme/tokens";
 import { amountParts, amountScale, fitSize } from "../amount-parts";
-import { ArrowUpRightIcon, ChevronRightIcon, ObiMarkIcon, PackageIcon } from "../components/Icons";
+import { AlertIcon, ArrowUpRightIcon, ChevronRightIcon, ObiMarkIcon, PackageIcon } from "../components/Icons";
+import { splitAmountText } from "../amount-parts";
 import { PressableScale } from "../components/KPICard";
 import { GradientFill } from "./Gradient";
 
@@ -236,26 +237,232 @@ export function PageTitle({ title, action, sub }: { title: string; action?: Reac
 }
 
 // Üçlü (ya da ikili) rakam şeridi: üstte ve altta ince çizgi; etiket küçük, değer büyük.
-export type Figure = { label: string; value: string; tone?: "bad" | "brand"; testID?: string };
+// onPress verilen hücre dokunulabilir; hint altında altı çizili kısa ipucu (ör. "Düzenle").
+export type Figure = { label: string; value: string; tone?: "bad" | "brand" | "warn"; testID?: string; onPress?: () => void; hint?: string };
 export function Figures({ items, style }: { items: Figure[]; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.figures, { borderColor: colors.border }, style]}>
-      {items.map((f) => (
-        <View key={f.label} style={styles.figure} testID={f.testID} accessible accessibilityLabel={`${f.label}: ${f.value}`}>
-          <Text style={[styles.figLabel, { color: colors.textSecondary }]} numberOfLines={2}>
-            {f.label}
+      {items.map((f, i) => {
+        const cell = (
+          <>
+            <Text style={[styles.figLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+              {f.label}
+            </Text>
+            <Text
+              style={[
+                styles.figValue,
+                tabular,
+                { fontSize: items.length >= 3 ? 18 : 22, color: f.tone === "bad" ? colors.copper : f.tone === "brand" ? colors.primary : f.tone === "warn" ? colors.amber : colors.textPrimary },
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+            >
+              {f.value}
+            </Text>
+            {f.hint ? <Text style={[styles.figHint, { color: colors.primary }]}>{f.hint}</Text> : null}
+          </>
+        );
+        return f.onPress ? (
+          <PressableScale key={`${f.label}-${i}`} style={styles.figure} testID={f.testID} onPress={f.onPress} accessibilityRole="button" accessibilityLabel={`${f.label}: ${f.value}${f.hint ? `, ${f.hint}` : ""}`}>
+            {cell}
+          </PressableScale>
+        ) : (
+          <View key={`${f.label}-${i}`} style={styles.figure} testID={f.testID} accessible accessibilityLabel={`${f.label}: ${f.value}`}>
+            {cell}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+// Biçimlenmiş tutar metni ("₺1.234,56", "$12,00", "-₺5,00") büyük tutar tipografisinde: simge küçük, tam kısım büyük,
+// kuruş küçük ve soluk. Tutar olmayan metin (ör. "12") aynı büyüklükte düz yazılır.
+export function BigText({ text, size = 40, tone, testID }: { text: string; size?: number; tone?: "bad" | "brand"; testID?: string }) {
+  const { colors } = useTheme();
+  const p = splitAmountText(text);
+  const fs = Math.round(size * amountScale(p.whole || text));
+  const color = tone === "bad" ? colors.copper : tone === "brand" ? colors.primary : colors.textPrimary;
+  return (
+    <Text
+      testID={testID}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.6}
+      maxFontSizeMultiplier={1.25}
+      style={[styles.big, tabular, { fontSize: fs, lineHeight: Math.round(fs * 1.18), letterSpacing: -fs * 0.045, color }]}
+    >
+      {p.whole ? (
+        <>
+          {p.pre ? <Text style={{ fontSize: Math.round(fs * 0.74), fontWeight: "500", letterSpacing: 0 }}>{`${p.pre} `}</Text> : null}
+          {p.whole}
+          {p.cents ? <Text style={{ fontSize: Math.round(fs * 0.6), fontWeight: "500", color: colors.textSecondary }}>{`,${p.cents}`}</Text> : null}
+          {p.post ? <Text style={{ fontSize: Math.round(fs * 0.6), fontWeight: "500", color: colors.textSecondary }}>{` ${p.post}`}</Text> : null}
+        </>
+      ) : (
+        text
+      )}
+    </Text>
+  );
+}
+
+// Liste/form ekranlarının düz özet başlığı (eski koyu özet kartının yerine): etiket, büyük tutar, altında rakam şeridi.
+export type HeadFact = { label: string; value: string; tone?: "good" | "warn" | "bad" };
+const factTone = (t?: HeadFact["tone"]): Figure["tone"] => (t === "good" ? "brand" : t);
+export function SummaryHead({
+  label,
+  value,
+  facts = [],
+  footer,
+  style,
+  testID,
+  tone,
+}: {
+  label: string;
+  value: string;
+  facts?: HeadFact[];
+  footer?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+  tone?: "bad" | "brand";
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      testID={testID}
+      style={[styles.head, style]}
+      accessible
+      accessibilityLabel={[`${label} ${value}`, ...facts.map((f) => `${f.label} ${f.value}`)].join(", ")}
+    >
+      <Text style={[styles.headLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+        {label}
+      </Text>
+      <BigText text={value} tone={tone} />
+      {facts.length ? <Figures style={{ marginTop: 12 }} items={facts.map((f) => ({ label: f.label, value: f.value, tone: factTone(f.tone) }))} /> : null}
+      {footer ? <View style={{ marginTop: 10 }}>{footer}</View> : null}
+    </View>
+  );
+}
+
+// Detay ekranlarının düz başlığı (eski koyu detay kartının yerine): solda logo/görsel, üst satır (no · kaynak), başlık,
+// alt bilgi, durum; büyük ana değer; altında rakam şeridi (dokunulabilir hücre destekli).
+export function DetailHead({
+  leading,
+  eyebrow,
+  title,
+  subtitle,
+  badge,
+  badgeBelow = false,
+  value,
+  valueLabel,
+  valueTone,
+  stats,
+  children,
+  style,
+  testID,
+  onHeadPress,
+  headHint,
+  headTestID,
+}: {
+  leading?: React.ReactNode;
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  badge?: React.ReactNode;
+  badgeBelow?: boolean;
+  value?: string;
+  valueLabel?: string;
+  valueTone?: "bad" | "brand";
+  stats?: (Omit<Figure, "tone"> & { tone?: Figure["tone"] | "good" })[];
+  children?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+  onHeadPress?: () => void;
+  headHint?: string;
+  headTestID?: string;
+}) {
+  const { colors } = useTheme();
+  const head = (
+    <>
+      {leading ? <View style={styles.leading}>{leading}</View> : null}
+      <View style={styles.texts}>
+        {eyebrow ? (
+          <Text style={[styles.eyebrow, { color: colors.textSecondary }]} numberOfLines={1}>
+            {eyebrow}
           </Text>
-          <Text
-            style={[styles.figValue, tabular, { color: f.tone === "bad" ? colors.copper : f.tone === "brand" ? colors.primary : colors.textPrimary }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
-          >
-            {f.value}
+        ) : null}
+        <Text accessibilityRole="header" style={[styles.detailTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={2} selectable={!onHeadPress}>
+            {subtitle}
           </Text>
+        ) : null}
+        {headHint ? (
+          <Text style={[styles.sub, { color: colors.primary, fontWeight: "700" }]} numberOfLines={1}>
+            {`${headHint} ›`}
+          </Text>
+        ) : null}
+      </View>
+      {badge && !badgeBelow ? <View style={{ alignSelf: "flex-start" }}>{badge}</View> : null}
+    </>
+  );
+  return (
+    <View testID={testID} style={[styles.head, style]}>
+      {onHeadPress ? (
+        <PressableScale testID={headTestID} onPress={onHeadPress} accessibilityRole="button" accessibilityLabel={`${title}${headHint ? `, ${headHint}` : ""}`} style={styles.headRow}>
+          {head}
+        </PressableScale>
+      ) : (
+        <View style={styles.headRow}>{head}</View>
+      )}
+      {badge && badgeBelow ? <View style={{ marginTop: 8 }}>{badge}</View> : null}
+      {value ? (
+        <View style={{ marginTop: 14 }}>
+          {valueLabel ? <Text style={[styles.headLabel, { color: colors.textSecondary }]}>{valueLabel}</Text> : null}
+          <BigText text={value} tone={valueTone} />
         </View>
-      ))}
+      ) : null}
+      {stats && stats.length ? <Figures style={{ marginTop: 14 }} items={stats.map((f) => ({ ...f, tone: f.tone === "good" ? ("brand" as const) : f.tone }))} /> : null}
+      {children}
+    </View>
+  );
+}
+
+// Uyarı/bilgi satırı (eski dolu sarı/kırmızı kutunun yerine): solda anlam renginde çizgi simge, başlık ve açıklama;
+// zemin düz, altında ince çizgi. action: altında küçük bağlantı/düğme.
+export function Notice({
+  tone = "warn",
+  title,
+  text,
+  icon,
+  action,
+  testID,
+  style,
+  last,
+}: {
+  tone?: "warn" | "bad" | "info" | "good";
+  title?: string;
+  text?: React.ReactNode;
+  icon?: React.ReactElement<{ color?: string; size?: number }>;
+  action?: React.ReactNode;
+  testID?: string;
+  style?: StyleProp<ViewStyle>;
+  last?: boolean;
+}) {
+  const { colors } = useTheme();
+  const color = tone === "bad" ? colors.copper : tone === "warn" ? colors.amber : tone === "good" ? colors.success : colors.primary;
+  return (
+    <View testID={testID} accessibilityRole={tone === "bad" || tone === "warn" ? "alert" : undefined} style={[styles.notice, !last && { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }, style]}>
+      <View style={{ paddingTop: 1 }}>{React.cloneElement(icon ?? <AlertIcon />, { color, size: 19 })}</View>
+      <View style={styles.texts}>
+        {title ? <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text> : null}
+        {text ? typeof text === "string" ? <Text style={[styles.sub, { color: colors.textSecondary }]}>{text}</Text> : text : null}
+        {action ? <View style={{ marginTop: 8, alignItems: "flex-start" }}>{action}</View> : null}
+      </View>
     </View>
   );
 }
@@ -311,4 +518,11 @@ const styles = StyleSheet.create({
   figure: { flex: 1, justifyContent: "space-between", minWidth: 0 },
   figLabel: { fontSize: 12, fontWeight: "600" },
   figValue: { fontSize: 22, fontWeight: "700", marginTop: 6, letterSpacing: -0.5 },
+  figHint: { fontSize: 12, fontWeight: "700", marginTop: 3 },
+  head: { marginHorizontal: GUTTER, marginTop: 4 },
+  headRow: { flexDirection: "row", alignItems: "center", gap: 13 },
+  headLabel: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  eyebrow: { fontSize: 12.5, fontWeight: "700", marginBottom: 2 },
+  detailTitle: { fontSize: 22, lineHeight: 28, fontWeight: "700", letterSpacing: -0.7 },
+  notice: { flexDirection: "row", alignItems: "flex-start", gap: 13, paddingVertical: 14 },
 });

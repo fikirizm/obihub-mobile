@@ -47,7 +47,7 @@ import { POS_PREPAID_NOTE, posPrepaid } from "../../src/pos-invoice";
 import { archiveText } from "../../src/cancel-chain";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
-import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { LocalInvoice } from "../../src/types";
 
 // Sunucu kalem tutarını `line_total` adıyla döndürür.
@@ -613,7 +613,7 @@ export default function LocalInvoiceDetailScreen() {
           {st.notOfficial ? <StatusBadge label={st.notOfficial.label} kind={st.notOfficial.kind} size="sm" plain /> : null}
           {/* Ödeme durumu (Ödendi / Vadesi geçti / kısmi) sağ üstte; burada tekrarlanmaz (T-0144 PM). */}
         </View>
-        <Card style={[styles.block, { marginTop: spacing.xs }]}>
+        <LineGroup style={[styles.block, { marginTop: spacing.xs }]}>
           {/* Tam unvan satır sınırı olmadan, seçilebilir. */}
           <View style={styles.customer}>
             <Text testID="invoice-customer-name" selectable style={[styles.customerName, { color: colors.textPrimary }]}>
@@ -621,7 +621,7 @@ export default function LocalInvoiceDetailScreen() {
             </Text>
             <Text style={[styles.dateLabel, { color: colors.textSecondary, marginTop: 2 }]}>{String(inv.document_name || "").trim() || "Cari"}</Text>
           </View>
-        </Card>
+        </LineGroup>
         <View style={[styles.block, styles.dates]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.dateLabel, { color: colors.textSecondary }]}>Düzenleme</Text>
@@ -747,7 +747,7 @@ export default function LocalInvoiceDetailScreen() {
 
         <SafeAnimatedView entering={FadeInDown.delay(140).duration(380)}>
           <SectionTitle title="Tutarlar" />
-          <Card style={styles.block}>
+          <LineGroup style={styles.block}>
             {amountRows(inv).map((r, i) => (
               <ListRow
                 key={r.key}
@@ -763,13 +763,13 @@ export default function LocalInvoiceDetailScreen() {
               title="Kalan"
               trailing={<Text style={amount(settled ? colors.success : isOverdue ? colors.error : colors.textPrimary, true)}>{formatMoney(Math.max(0, remaining), cur)}</Text>}
             />
-          </Card>
+          </LineGroup>
         </SafeAnimatedView>
 
         {lines.length > 0 ? (
           <SafeAnimatedView entering={FadeInDown.delay(200).duration(380)}>
             <SectionTitle title="Kalemler" action={<Text style={[type.footnote, tabular, { color: colors.textSecondary }]}>{lines.length} kalem</Text>} />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {lines.map((l, i) => (
                 <ListRow
                   key={i}
@@ -784,7 +784,7 @@ export default function LocalInvoiceDetailScreen() {
                   trailing={lineTotal(l) != null ? <Text style={amount(colors.textPrimary)}>{formatMoney(lineTotal(l), cur)}</Text> : undefined}
                 />
               ))}
-            </Card>
+            </LineGroup>
           </SafeAnimatedView>
         ) : null}
 
@@ -796,7 +796,7 @@ export default function LocalInvoiceDetailScreen() {
         {payments.length > 0 ? (
           <SafeAnimatedView entering={FadeInDown.delay(260).duration(380)}>
             <SectionTitle title="Tahsilatlar" action={<Text style={[type.footnote, tabular, { color: colors.textSecondary }]}>{payments.length} kayıt</Text>} />
-            <Card style={styles.block}>
+            <LineGroup style={styles.block}>
               {payments.map((p, i) => {
                 const acts = mayWrite ? invoicePaymentActions(inv, p) : null;
                 const ps = parasutPayView(p, { linked: Boolean(inv.parasut_invoice_id), locked: !mayWrite || Boolean(inv.officialize_lock), canSend: caps.payment_sync });
@@ -846,16 +846,16 @@ export default function LocalInvoiceDetailScreen() {
                 </View>
                 );
               })}
-            </Card>
+            </LineGroup>
           </SafeAnimatedView>
         ) : null}
 
         {inv.notes ? (
           <SafeAnimatedView entering={FadeInDown.delay(320).duration(380)}>
             <SectionTitle title="Not" />
-            <Card padded style={styles.block}>
+            <LineGroup padded style={styles.block}>
               <Text style={[type.body, { color: colors.textSecondary }]}>{inv.notes}</Text>
-            </Card>
+            </LineGroup>
           </SafeAnimatedView>
         ) : null}
         {layout.risky.length ? (

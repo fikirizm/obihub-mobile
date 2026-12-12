@@ -12,7 +12,7 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { radius, spacing, type } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { useFeedback } from "../../ui/Feedback";
-import { Card, SectionTitle } from "../../ui/ListRow";
+import { LineGroup, SectionTitle } from "../../ui/ListRow";
 
 export function AmazonStockPushCard({ integration }: { integration: any }) {
   const { token, user } = useAuth();
@@ -58,7 +58,7 @@ export function AmazonStockPushCard({ integration }: { integration: any }) {
   return (
     <View testID="amazon-stock-push-card">
       <SectionTitle title="Stok gönderimi" />
-      <Card style={styles.block}>
+      <LineGroup style={styles.block}>
         <View style={styles.body}>
           <Text style={[type.caption, { color: colors.textSecondary }]}>
             ObiHub, satılabilir stoğu yalnız satıcı gönderimli (FBM) Amazon ürünlerine gönderir. Amazon deposundaki (FBA) ürünlere ve gönderim türü belli olmayan ilanlara stok yazılmaz; fiyat Amazon'a gönderilmez.
@@ -89,7 +89,7 @@ export function AmazonStockPushCard({ integration }: { integration: any }) {
             </Text>
           ) : null}
         </View>
-      </Card>
+      </LineGroup>
     </View>
   );
 }
