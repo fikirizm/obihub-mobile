@@ -4,8 +4,9 @@ import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
 import { haptic } from "../haptics";
 import { PressableScale } from "../components/KPICard";
+import { GradientFill } from "./Gradient";
 
-// Hiyerarşi: birincil (dolu turkuaz, ekranda bir) · ikincil (nötr zemin, turkuaz yazı) · metin · tehlike (kırmızı tonlu).
+// Hiyerarşi (T-0144 Design Lab): birincil (marka gradyanı, ekranda bir) · ikincil (ince çerçeve, koyu yazı) · metin · tehlike (kırmızı tonlu).
 // İki yükseklik: tek başına eylem 48 (md); grup ve satır içi eylem 44 (sm). Yan yana düğmeler ButtonGroup'a konur.
 type Variant = "primary" | "secondary" | "ghost" | "destructive";
 
@@ -35,11 +36,14 @@ export function Button({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, studio } = useTheme();
+  const gradient = variant === "primary" && !selected;
   const bg = selected
     ? colors.primarySoft
-    : variant === "primary" ? colors.primary : variant === "destructive" ? colors.errorBg : variant === "secondary" ? colors.fill : "transparent";
-  const fg = selected ? colors.primaryStrong : variant === "destructive" ? colors.error : variant === "primary" ? colors.onPrimary : colors.primary;
+    : variant === "primary" ? colors.primary : variant === "destructive" ? colors.errorBg : "transparent";
+  const fg = selected
+    ? colors.primaryStrong
+    : variant === "destructive" ? colors.error : variant === "primary" ? colors.onPrimary : variant === "secondary" ? colors.textPrimary : colors.primary;
   return (
     <PressableScale
       testID={testID}
@@ -61,9 +65,12 @@ export function Button({
         // Büyük yazı (Dinamik Yazı) metni kesmesin: yükseklik alt sınırdır, metin büyüdükçe düğme uzar.
         { backgroundColor: bg, minHeight: size === "sm" ? 44 : 48, paddingVertical: size === "sm" ? 3 : 5 },
         selected && { borderWidth: 1, borderColor: colors.primary },
+        variant === "secondary" && !selected && { borderWidth: 1, borderColor: colors.border },
+        (disabled || busy) && gradient && { opacity: 0.55 },
         style,
       ]}
     >
+      {gradient ? <GradientFill colors={studio.primaryGrad} radius={radius.md} /> : null}
       {busy ? (
         <ActivityIndicator color={fg} />
       ) : (
@@ -127,7 +134,7 @@ export function IconButton({ icon: Icon, onPress, label, size = 40, testID }: { 
 }
 
 const styles = StyleSheet.create({
-  base: { borderRadius: radius.md, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
+  base: { borderRadius: radius.md, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.xs, maxWidth: "100%" },
   group: { flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", justifyContent: "flex-start", gap: spacing.xs },
   cell: { flexGrow: 1, flexBasis: "45%", minWidth: 0 },

@@ -34,20 +34,6 @@ const LIFT = CENTER_BADGE.lift; // rozetin çubuk üst kenarından yukarı taşm
 const GEO = badgeGeometry();
 const HUMP = Math.ceil(-GEO.humpTop) + 2; // kavisin çubuk üstüne yükseldiği alan (SVG bu kadar yukarıdan başlar)
 
-function luminance(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  const f = (v: number) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
-}
-
-// Vurgu rengi açıksa (koyu temadaki turuncu, sarı gibi) simge koyu çizilir.
-function inkOn(bg: string) {
-  return 1.05 / (luminance(bg) + 0.05) >= 3 ? palette.light.onSolid : palette.dark.onPrimary;
-}
-
 function TabButton({ label, Icon, accent, active, onPress, testID }: { label: string; Icon: typeof HomeIcon; accent: string; active: boolean; onPress: () => void; testID: string }) {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
@@ -70,16 +56,11 @@ function TabButton({ label, Icon, accent, active, onPress, testID }: { label: st
       onPress={onPress}
       style={styles.tabBtn}
     >
-      <Animated.View
-        style={[
-          styles.pill,
-          active && { backgroundColor: accent, shadowColor: accent, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
-          animated,
-        ]}
-      >
-        <Icon size={22} color={active ? inkOn(accent) : colors.textSecondary} strokeWidth={active ? 2.2 : 1.8} />
+      {/* T-0144 Design Lab: dolu hap yok; seçili sekme marka renginde, diğerleri koyu ve hafif soluk. */}
+      <Animated.View style={[styles.pill, animated]}>
+        <Icon size={24} color={active ? accent : colors.textPrimary} strokeWidth={active ? 2.3 : 1.9} />
       </Animated.View>
-      <Text numberOfLines={1} style={[styles.label, { color: active ? colors.textPrimary : colors.textTertiary, fontWeight: active ? "700" : "500" }]}>
+      <Text numberOfLines={1} style={[styles.label, { color: active ? accent : colors.textPrimary, fontWeight: active ? "700" : "600", opacity: active ? 1 : 0.84 }]}>
         {label}
       </Text>
     </Pressable>
@@ -262,7 +243,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 6, backgroundColor: "transparent", overflow: "visible" },
   tabBtn: { flex: 1, alignItems: "center", justifyContent: "center", height: BAR_H, gap: 4 },
-  pill: { width: 48, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  pill: { width: 48, height: 30, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 12, letterSpacing: 0.1 },
   centerSlot: { width: BADGE + 28, height: BAR_H, alignItems: "center", overflow: "visible" },
   centerPress: { alignItems: "center", marginTop: -LIFT, width: BADGE + 28 },

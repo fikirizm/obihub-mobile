@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
 import * as Storage from "../storage";
-import { palette, Palette, ThemeMode, shadow } from "./tokens";
+import { palette, Palette, ThemeMode, shadow, studio, Studio } from "./tokens";
 
 type ShadowSet = typeof shadow.light;
 
@@ -9,6 +9,7 @@ type ThemeContextValue = {
   mode: ThemeMode;
   colors: Palette;
   shadows: ShadowSet;
+  studio: Studio;
   toggle: () => void;
   setMode: (m: ThemeMode) => void;
 };
@@ -46,6 +47,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       mode,
       colors: palette[mode],
       shadows: shadow[mode],
+      studio: studio[mode],
       toggle,
       setMode,
     }),

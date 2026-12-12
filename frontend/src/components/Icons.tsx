@@ -1,6 +1,6 @@
 import { palette } from "../theme/tokens";
 import React from "react";
-import Svg, { Path, Circle, Rect, Line, G } from "react-native-svg";
+import Svg, { Path, Circle, Rect, Line, G, Defs, LinearGradient, Stop } from "react-native-svg";
 
 type IconProps = { size?: number; color?: string; strokeWidth?: number };
 
@@ -357,5 +357,100 @@ export const CopyIcon = ({ size = 24, color = palette.light.textPrimary, strokeW
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Rect x={8.5} y={8.5} width={11.5} height={11.5} rx={2.5} stroke={color} strokeWidth={strokeWidth} />
     <Path d="M15.5 5.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+  </Svg>
+);
+
+// T-0144 Design Lab çizgi simgeleri (24 pt ızgara, yuvarlak uç; nötr renk çağırandan).
+const strokeProps = (color: string, strokeWidth: number) => ({ stroke: color, strokeWidth, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" });
+
+export const EyeIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 1.8 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M2.1 12.3a1 1 0 0 1 0-.6 10.7 10.7 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.7 10.7 0 0 1-19.8 0" {...strokeProps(color, strokeWidth)} />
+    <Circle cx={12} cy={12} r={3} {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const EyeOffIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 1.8 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M10.7 5.1a10.7 10.7 0 0 1 11.2 6.6 1 1 0 0 1 0 .6 10.7 10.7 0 0 1-1.4 2.5M14.1 14.2a3 3 0 0 1-4.3-4.3M17.5 17.5a10.7 10.7 0 0 1-15.4-5.2 1 1 0 0 1 0-.6 10.7 10.7 0 0 1 4.4-5.1M2 2l20 20" {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const ScanLineIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 1.9 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const HandCoinsIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 1.9 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17M7 21l1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.8-2.9l-4.2 3.9M2 16l6 6" {...strokeProps(color, strokeWidth)} />
+    <Circle cx={16} cy={9} r={2.9} {...strokeProps(color, strokeWidth)} />
+    <Circle cx={6} cy={5} r={3} {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const ArrowUpRightIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M7 7h10v10M7 17 17 7" {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const ArrowDownRightIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="m7 7 10 10M17 7v10H7" {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const ArrowDownLeftIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M17 7 7 17M17 17H7V7" {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const ArrowsLeftRightIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 1.9 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4" {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const ChevronDownIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 2 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="m6 9 6 6 6-6" {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const ShareIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 1.9 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx={18} cy={5} r={3} {...strokeProps(color, strokeWidth)} />
+    <Circle cx={6} cy={12} r={3} {...strokeProps(color, strokeWidth)} />
+    <Circle cx={18} cy={19} r={3} {...strokeProps(color, strokeWidth)} />
+    <Path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const SlidersIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 1.9 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+export const ClipboardListIcon = ({ size = 24, color = palette.light.textPrimary, strokeWidth = 1.9 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x={5} y={4} width={14} height={17} rx={2} {...strokeProps(color, strokeWidth)} />
+    <Path d="M9 9h6M9 13h6M9 17h3" {...strokeProps(color, strokeWidth)} />
+  </Svg>
+);
+
+// Obi işareti: konuşma balonu + onay; çizgisi marka gradyanıyla (renkler temadan, studio.obiText).
+export const ObiMarkIcon = ({ size = 22, colors, id = "obi-mark", strokeWidth = 2.1 }: { size?: number; colors: string[]; id?: string; strokeWidth?: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Defs>
+      <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0.3">
+        <Stop offset="0" stopColor={colors[0]} />
+        <Stop offset="1" stopColor={colors[colors.length - 1]} />
+      </LinearGradient>
+    </Defs>
+    <Path d="M3 5.5Q3 3 5.5 3H18Q21 3 21 6V15Q21 18 18 18H11L6 21V18Q3 18 3 15Z M8 9L11.5 12.5L16 8" stroke={`url(#${id})`} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" />
   </Svg>
 );
