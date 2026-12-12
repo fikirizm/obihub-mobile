@@ -55,7 +55,7 @@ await t("stok bitti: sunucu süzgeci stock_state=zero (web sekmesi) ve ürün ek
   assert.deepEqual([...ids], ["p1"]);
   assert.equal(paths[0], `/products?stock_state=zero&limit=${m.LOW_PAGE}&skip=0`);
   const list = read("app/products/index.tsx");
-  assert.match(list, /label="Stok bitti"/);
+  assert.match(list, /label(=|: )"(Stok bitti|Tükendi)"/);
   assert.match(list, /products-filter-out/);
 });
 // T-0066 / T-0069: /stock/summary totals.out_of_stock, negative_stock, low_stock, level_defined (tek tanım; Ürünler ile aynı sayı)

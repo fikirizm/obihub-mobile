@@ -4,7 +4,7 @@ import { Image as ExpoImage } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FadeInDown } from "react-native-reanimated";
 import { useAuth } from "../../src/auth/AuthProvider";
-import { canManage } from "../../src/auth/permissions";
+import { canAccess, canManage } from "../../src/auth/permissions";
 import { isUncertainWrite } from "../../src/api-finans";
 import { channelDetails } from "../../src/channel-import";
 import { channelLinkFor, channelPushBadge, getProductLinks, updateProductPricing, type ChannelPush, type ProductLinks, type PushBadge } from "../../src/api-urun-stok";
@@ -21,7 +21,7 @@ import { listPath } from "../../src/warehouses";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { palette, radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { formatTry } from "../../src/utils";
-import { ArrowRightIcon, LinkIcon, PackageIcon, ReceiptIcon, TagIcon, ZapIcon } from "../../src/components/Icons";
+import { ArrowRightIcon, LinkIcon, PackageIcon, ReceiptIcon, SlidersIcon, TagIcon, ZapIcon } from "../../src/components/Icons";
 import { EmptyState } from "../../src/components/EmptyState";
 import { PressableScale } from "../../src/components/KPICard";
 import { PlatformLogo } from "../../src/components/PlatformLogo";
@@ -30,8 +30,8 @@ import { StockMovements } from "../../src/components/StockMovements";
 import { ProductMedia, ProductSalesStatus } from "../../src/components/ProductMedia";
 import { ProductInsightsCard } from "../../src/components/ProductInsightsCard";
 import { ProductNutritionCard } from "../../src/components/ProductNutritionCard";
-import { DetailHero } from "../../src/ui/DetailHero";
-import { heroFigures, heroLeading } from "../../src/product-screen";
+import { heroLeading, stockTools, stockTriple } from "../../src/product-screen";
+import { BigAmount } from "../../src/ui/Studio";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { ON_HERO } from "../../src/ui/HeroCard";
@@ -59,59 +59,6 @@ function samePrice(a: number, b: number) {
 }
 
 // Özet kartındaki rakam hücresi. Düzenlenebiliyorsa hücrenin kendisi dokunulabilir olur.
-function HeroStat({
-  label,
-  value,
-  bad,
-  busy,
-  onPress,
-  testID,
-  valueTestID,
-}: {
-  label: string;
-  value: string;
-  bad?: boolean;
-  busy?: boolean;
-  onPress?: () => void;
-  testID: string;
-  valueTestID: string;
-}) {
-  const inner = (
-    <View style={styles.statInner}>
-      <Text style={styles.statLabel} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text testID={valueTestID} style={[styles.statValue, tabular, { color: bad ? HERO_BAD : ON_HERO.text }]} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      {onPress ? (
-        <View style={styles.statHintRow}>
-          {busy ? <ActivityIndicator size="small" color={ON_HERO.soft} /> : <Text style={styles.statHint}>Düzenle</Text>}
-        </View>
-      ) : null}
-    </View>
-  );
-  if (!onPress) {
-    return (
-      <View style={styles.statCell} accessible accessibilityLabel={`${label}: ${value}`}>
-        {inner}
-      </View>
-    );
-  }
-  return (
-    <PressableScale
-      testID={testID}
-      onPress={onPress}
-      disabled={busy}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${value}, Düzenle`}
-      accessibilityState={{ busy: Boolean(busy), disabled: Boolean(busy) }}
-      style={styles.statCell}
-    >
-      {inner}
-    </PressableScale>
-  );
-}
 
 // Kanal satırı: solda pazaryeri logosu, sağda değer; eşleşme yoksa soluk, ana stoktan farklıysa uyarı notu.
 function ChannelRow({
@@ -214,8 +161,8 @@ export default function ProductDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = String(params.id || "");
   const { token, user, accountingProgram, accountingLoaded, reloadAccounting } = useAuth();
-  const { colors } = useTheme();
-  const { toast, promptNumber, promptEntry, confirm } = useFeedback();
+  const { colors, studio } = useTheme();
+  const { toast, promptNumber, promptEntry, confirm, choose } = useFeedback();
   const [product, setProduct] = useState<CatalogProduct | null>(() => recallProduct(id));
   const [channels, setChannels] = useState<ChannelRef[]>(() => recallChannels());
   const [refreshing, setRefreshing] = useState(false);
@@ -400,7 +347,7 @@ export default function ProductDetailScreen() {
   if (!product) {
     return (
       <View style={[styles.wrap, { backgroundColor: colors.background }]}>
-        <StackHeader title="Ürün" />
+        <StackHeader title="Ürün detayı" />
         <EmptyState icon={<PackageIcon size={30} color={colors.textTertiary} />} title="Ürün bulunamadı" description="Ürünü listeden yeniden açın." />
       </View>
     );
@@ -657,7 +604,11 @@ export default function ProductDetailScreen() {
   const lowStock = outOfStock || Boolean(links?.isLow);
   const reserved = Number(product.reserved || 0);
   const onHand = typeof product.onHand === "number" ? product.onHand : product.stock + reserved;
-  const figures = heroFigures({ onHand, reserved, sellable: product.stock });
+  // Stok araçları (tek satır): satılabilir stoğu düzenle + sayım/depolar/transferler (yetki web ile aynı).
+  const stockToolOptions = [
+    ...(canEdit ? [{ key: "edit", label: "Satılabilir stoğu düzenle", run: () => editBaseStock() }] : []),
+    ...stockTools({ read: canAccess(user, "inventory"), manage: canManage(user, "inventory") }).map((t) => ({ key: t.key, label: t.label, run: () => router.push(t.route as any) })),
+  ];
   // Özet kartının başlığı iki satırla sınırlıdır; uzun adlar ve kodlar kesilmeden, seçilebilir biçimde altında gösterilir.
   const longName = product.name.length > 40;
   const codes = [
@@ -669,102 +620,106 @@ export default function ProductDetailScreen() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="product-detail-screen">
-      <StackHeader title="Ürün" />
+      <StackHeader title="Ürün detayı" />
       <ScrollView
         contentContainerStyle={{ paddingTop: spacing.xs, paddingBottom: spacing.huge }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setMovementsKey((k) => k + 1); setPushKey((k) => k + 1); reload(true); }} tintColor={colors.primary} />}
       >
-        <DetailHero
-          testID="product-hero"
-          // T-0142 madde 5: görsel yoksa büyük dekoratif simge yok (başlık sola yaslanır, üst alan küçülür).
-          leading={
-            heroLeading(hasImage) === "image" ? (
-              <View style={styles.image}>
-                <ExpoImage source={{ uri: product.image_url as string }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+        {/* T-0144 Design Lab: görsel · kod · ad · fiyat başlığı; toplam/ayrılan/satılabilir üçlüsü; tek "Stok araçları". */}
+        <View testID="product-hero" style={styles.hero}>
+          {heroLeading(hasImage) === "image" ? (
+            <View style={[styles.heroImage, { backgroundColor: studio.merch }]}>
+              <ExpoImage source={{ uri: product.image_url as string }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+            </View>
+          ) : null}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.heroCode, tabular, { color: colors.textSecondary }]} numberOfLines={1} selectable>
+              {codes.length ? codes.map((c) => c.value).join(" · ") : "Kod yok"}
+            </Text>
+            <Text testID="product-full-name" accessibilityRole="header" style={[styles.heroName, { color: colors.textPrimary }]} selectable>
+              {product.name}
+            </Text>
+            <PressableScale
+              testID="product-edit-price"
+              disabled={!canEdit || Boolean(busyKey)}
+              onPress={canEdit ? editBasePrice : undefined}
+              accessibilityRole={canEdit ? "button" : undefined}
+              accessibilityLabel={`${disc.discounted ? `İndirimli fiyat ${disc.percent}` : "Ana fiyat"} ${formatTry(product.price)}${canEdit ? ", düzenle" : ""}`}
+              style={styles.priceRow}
+            >
+              <View testID="product-price">
+                <BigAmount value={product.price} size={30} />
               </View>
-            ) : undefined
-          }
-          title={product.name}
-          subtitle={codes.length === 0 ? "Kod yok" : undefined}
-        >
-          {longName || codes.length > 0 ? (
-            <View style={styles.identity}>
-              {longName ? (
-                <Text testID="product-full-name" style={styles.fullName} selectable>
-                  {product.name}
-                </Text>
-              ) : null}
-              {codes.map((c) => (
-                <View key={c.label} style={styles.codeRow}>
-                  <Text style={styles.codeLabel}>{c.label}</Text>
-                  <Text style={[styles.codeValue, tabular]} selectable>
-                    {c.value}
+              {busyKey === "price" ? <ActivityIndicator size="small" color={colors.textSecondary} /> : canEdit ? <TagIcon size={16} color={colors.textSecondary} /> : null}
+            </PressableScale>
+            {disc.discounted ? <Text style={[styles.heroCode, { color: colors.success }]}>{`İndirimli fiyat · ${disc.percent}`}</Text> : null}
+          </View>
+        </View>
+        <View style={styles.block}>
+          <View testID="product-stock-figures" style={[styles.triple, { borderColor: colors.border }]}>
+            {stockTriple({ onHand, reserved, sellable: product.stock }).map((f) =>
+              f.key === "sellable" ? (
+                <PressableScale
+                  key={f.key}
+                  testID="product-edit-stock"
+                  disabled={!canEdit || Boolean(busyKey)}
+                  onPress={canEdit ? editBaseStock : undefined}
+                  accessibilityRole={canEdit ? "button" : undefined}
+                  accessibilityLabel={`${f.label} ${f.value}${canEdit ? ", düzenle" : ""}`}
+                  style={styles.tripleCell}
+                >
+                  <Text style={[styles.tripleLabel, { color: colors.textSecondary }]} numberOfLines={2}>{f.label}</Text>
+                  {busyKey === "stock" ? (
+                    <ActivityIndicator size="small" color={colors.textSecondary} style={{ alignSelf: "flex-start", marginTop: 6 }} />
+                  ) : (
+                    <Text testID="product-stock" style={[styles.tripleValue, tabular, { color: f.bad || lowStock ? colors.error : colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+                      {f.value.toLocaleString("tr-TR")}
+                    </Text>
+                  )}
+                </PressableScale>
+              ) : (
+                <View key={f.key} testID={`product-stock-figures-${f.key}`} style={styles.tripleCell} accessible accessibilityLabel={`${f.label} ${f.value}`}>
+                  <Text style={[styles.tripleLabel, { color: colors.textSecondary }]} numberOfLines={2}>{f.label}</Text>
+                  <Text style={[styles.tripleValue, tabular, { color: f.value < 0 ? colors.error : colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+                    {f.value.toLocaleString("tr-TR")}
                   </Text>
                 </View>
-              ))}
-            </View>
-          ) : null}
-          <View style={styles.stats}>
-            <HeroStat
-              label="Satılabilir stok"
-              value={String(product.stock)}
-              bad={lowStock}
-              busy={busyKey === "stock"}
-              onPress={canEdit ? editBaseStock : undefined}
-              testID="product-edit-stock"
-              valueTestID="product-stock"
-            />
-            <View style={styles.statDivider} />
-            <HeroStat
-              label={disc.discounted ? `İndirimli fiyat · ${disc.percent}` : "Ana fiyat"}
-              value={formatTry(product.price)}
-              busy={busyKey === "price"}
-              onPress={canEdit ? editBasePrice : undefined}
-              testID="product-edit-price"
-              valueTestID="product-price"
-            />
+              )
+            )}
           </View>
-          {/* Satılabilir üstte bir kez; kırılım yalnız ayrılmış stok varken (Elde · Ayrılmış). */}
-          {figures.length > 0 ? (
-            <>
-              <View style={styles.figures} testID="product-stock-figures" accessible accessibilityLabel={`Elde ${onHand}, ayrılmış ${reserved}`}>
-                {figures.map((f) => (
-                  <View key={f.key} style={styles.figure} testID={`product-stock-figures-${f.key}`}>
-                    <Text style={styles.figureLabel}>{f.label}</Text>
-                    <Text style={[styles.figureValue, tabular, f.value < 0 && { color: HERO_BAD }]}>{f.value.toLocaleString("tr-TR")}</Text>
-                  </View>
-                ))}
-              </View>
-              <Text style={styles.figureHint}>Ayrılmış: stoğu düşülmüş, henüz kargoya verilmemiş siparişler.</Text>
-            </>
-          ) : null}
+          {reserved ? <Text style={[styles.heroNote, { color: colors.textSecondary }]}>Ayrılan: stoğu düşülmüş, henüz kargoya verilmemiş siparişler.</Text> : null}
           {links ? (
-            <Text testID="product-critical-stock" style={styles.figureHint}>Kritik seviye: {criticalText(links.criticalStock, whNames)}</Text>
+            <Text testID="product-critical-stock" style={[styles.heroNote, { color: lowStock ? colors.amber : colors.textSecondary }]}>
+              {`${lowStock ? (outOfStock ? "Stok yok · " : "Stok azaldı · ") : ""}Kritik seviye: ${criticalText(links.criticalStock, whNames)}`}
+            </Text>
           ) : null}
-          {lowStock ? (
-            <View style={styles.lowRow}>
-              <View style={[styles.lowDot, { backgroundColor: HERO_BAD }]} />
-              <Text style={styles.lowText} numberOfLines={1}>
-                {outOfStock ? "Stok yok" : "Stok azaldı"}
-              </Text>
-            </View>
-          ) : null}
-          {canEditInfo ? (
-            <PressableScale
-              testID="product-edit-info"
-              onPress={() => router.push({ pathname: "/products/edit", params: { id: product.id } } as any)}
-              accessibilityRole="button"
-              accessibilityLabel="Ad, kod ve açıklamayı düzenle"
-              style={styles.editInfo}
-            >
-              <TagIcon size={16} color={ON_HERO.text} />
-              <Text style={styles.editInfoText} numberOfLines={1}>
-                Ad, kod ve açıklama
-              </Text>
-              <ArrowRightIcon size={16} color={ON_HERO.soft} />
-            </PressableScale>
-          ) : null}
-        </DetailHero>
+          <Card>
+            {stockToolOptions.length > 0 ? (
+              <ListRow
+                testID="product-stock-tools"
+                leading={<IconTile><SlidersIcon size={20} /></IconTile>}
+                title="Stok araçları"
+                subtitle={stockToolOptions.map((o) => o.label).join(" · ")}
+                chevron
+                onPress={async () => {
+                  const key = await choose({ title: "Stok araçları", options: stockToolOptions.map((o) => ({ value: o.key, label: o.label })) });
+                  stockToolOptions.find((o) => o.key === key)?.run();
+                }}
+              />
+            ) : null}
+            {canEditInfo ? (
+              <ListRow
+                divider={stockToolOptions.length > 0}
+                testID="product-edit-info"
+                leading={<IconTile><TagIcon size={20} /></IconTile>}
+                title="Ad, kod ve açıklama"
+                subtitle="Ürün kartını düzenle"
+                chevron
+                onPress={() => router.push({ pathname: "/products/edit", params: { id: product.id } } as any)}
+              />
+            ) : null}
+          </Card>
+        </View>
 
         {/* T-0139: ana ürün bağı ve varyant seçimi (bağsız kartta "Varyant olarak bağla"). */}
         {links && token ? (
@@ -1035,6 +990,16 @@ export default function ProductDetailScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
+  hero: { flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: 18 },
+  heroImage: { width: "30%", aspectRatio: 0.92, borderRadius: 12, overflow: "hidden" },
+  heroCode: { fontSize: 12.5, fontWeight: "500" },
+  heroName: { fontSize: 19, lineHeight: 24, fontWeight: "700", letterSpacing: -0.5, marginTop: 4 },
+  priceRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6, alignSelf: "flex-start", minHeight: 44 },
+  triple: { flexDirection: "row", gap: 8, paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  tripleCell: { flex: 1, justifyContent: "space-between", minWidth: 0 },
+  tripleLabel: { fontSize: 12, fontWeight: "600" },
+  tripleValue: { fontSize: 22, fontWeight: "700", marginTop: 6, letterSpacing: -0.5 },
+  heroNote: { fontSize: 12, marginTop: 8 },
   image: { width: 64, height: 64, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: ON_HERO.faint },
   identity: { marginTop: spacing.md, gap: 6 },
   fullName: { color: ON_HERO.soft, fontSize: 13, lineHeight: 18 },

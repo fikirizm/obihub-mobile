@@ -37,3 +37,15 @@ export function heroFigures(s: { onHand: number; reserved: number; sellable: num
   ];
 }
 export const heroLeading = (hasImage: boolean): "image" | null => (hasImage ? "image" : null);
+
+// T-0144 Design Lab ürün detayı: toplam / ayrılan / satılabilir üçlüsü her zaman görünür; satılabilir ≤ 0 kötü tonda.
+// warehouse verilirse ayrılan ve satılabilir etiketine depo adı eklenir (varsayılan depo).
+export function stockTriple(s: { onHand: number; reserved?: number; sellable: number; warehouse?: string }) {
+  const tail = s.warehouse ? ` · ${s.warehouse}` : "";
+  const sellable = num(s.sellable);
+  return [
+    { key: "total", label: "Toplam stok", value: num(s.onHand), bad: false },
+    { key: "reserved", label: `Ayrılan${tail}`, value: num(s.reserved), bad: false },
+    { key: "sellable", label: `Satılabilir${tail}`, value: sellable, bad: sellable <= 0 },
+  ];
+}

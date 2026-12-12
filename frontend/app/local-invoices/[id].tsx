@@ -40,6 +40,7 @@ import { Skeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { ACTION_LABELS, actionLayout, type DocAction } from "../../src/doc-actions";
+import { BigAmount } from "../../src/ui/Studio";
 import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
 import { POS_PREPAID_NOTE, posPrepaid } from "../../src/pos-invoice";
@@ -590,47 +591,58 @@ export default function LocalInvoiceDetailScreen() {
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="local-invoice-detail">
       {fxRequest ? <FxTlSheet request={fxRequest} /> : null}
-      <StackHeader title={inv.invoice_number || "Fatura"} subtitle={formatDate(inv.issue_date)} />
+      <StackHeader title="Satış faturası" />
       <ScrollView
         contentContainerStyle={{ paddingBottom: spacing.huge }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
       >
-        <DetailHero
-          style={styles.hero}
-          leading={
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initials(inv.customer_name)}</Text>
+        {/* T-0144 Design Lab: no · kaynak · durum; büyük tutar; cari; düzenleme/vade; tahsil edilen/kalan. */}
+        <View testID="invoice-head" style={styles.head}>
+          <Text style={[styles.headNo, { color: colors.textPrimary }]} numberOfLines={1}>
+            {[inv.invoice_number || "Taslak", mirrorBadge(inv) ? "Paraşüt" : "ObiHub"].join(" · ")}
+          </Text>
+          <Text style={[styles.headStatus, { color: settled && !isCancelled ? colors.success : isOverdue ? colors.copper : colors.textSecondary }]} numberOfLines={1}>
+            {isCancelled ? st.document.label : settled ? "Ödendi" : isOverdue ? "Vadesi geçti" : st.payment?.label || st.document.label}
+          </Text>
+        </View>
+        <View style={styles.block} accessible accessibilityLabel={`Fatura toplamı ${formatMoney(inv.total, cur)}`}>
+          <BigAmount value={inv.total} size={44} currency={!cur || cur === "TRY" ? "₺" : `${cur} `} />
+        </View>
+        <View style={[styles.badges, styles.block]} testID="invoice-status-badges">
+          <StatusBadge label={st.document.label} kind={st.document.kind} size="sm" plain />
+          {st.notOfficial ? <StatusBadge label={st.notOfficial.label} kind={st.notOfficial.kind} size="sm" plain /> : null}
+          {st.payment ? <StatusBadge label={st.payment.label} kind={st.payment.kind} size="sm" plain /> : null}
+        </View>
+        <Card style={[styles.block, { marginTop: spacing.xs }]}>
+          {/* Tam unvan satır sınırı olmadan, seçilebilir. */}
+          <View style={styles.customer}>
+            <Text testID="invoice-customer-name" selectable style={[styles.customerName, { color: colors.textPrimary }]}>
+              {inv.customer_name || "Müşteri"}
+            </Text>
+            <Text style={[styles.dateLabel, { color: colors.textSecondary, marginTop: 2 }]}>{String(inv.document_name || "").trim() || "Cari"}</Text>
+          </View>
+        </Card>
+        <View style={[styles.block, styles.dates]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.dateLabel, { color: colors.textSecondary }]}>Düzenleme</Text>
+            <Text style={[styles.dateValue, tabular, { color: colors.textPrimary }]}>{formatDate(inv.issue_date)}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.dateLabel, { color: colors.textSecondary }]}>Vade</Text>
+            <Text style={[styles.dateValue, tabular, { color: isOverdue && !settled ? colors.copper : colors.textPrimary }]}>{inv.due_date ? formatDate(inv.due_date) : "-"}</Text>
+          </View>
+        </View>
+        {showProgress ? (
+          <View style={[styles.block, styles.progress]} accessible accessibilityRole="progressbar" accessibilityLabel={`Tahsil edilen oran yüzde ${Math.round(paidRatio * 100)}`}>
+            <View style={styles.progressHead}>
+              <Text style={[styles.dateLabel, { color: colors.textSecondary }]}>{`Tahsil edilen ${formatMoney(paid, cur)}`}</Text>
+              <Text style={[styles.dateLabel, tabular, { color: settled ? colors.success : colors.textPrimary, fontWeight: "700" }]}>{`Kalan ${formatMoney(Math.max(0, remaining), cur)}`}</Text>
             </View>
-          }
-          title={inv.customer_name || "Müşteri"}
-          subtitle={[String(inv.document_name || "").trim() || null, inv.invoice_number, formatDate(inv.issue_date)].filter(Boolean).join(" · ")}
-          badgeBelow
-          badge={
-            <View style={styles.badges} testID="invoice-status-badges">
-              <StatusBadge label={st.document.label} kind={st.document.kind} size="sm" />
-              {st.notOfficial ? <StatusBadge label={st.notOfficial.label} kind={st.notOfficial.kind} size="sm" /> : null}
-              {st.payment ? <StatusBadge label={st.payment.label} kind={st.payment.kind} size="sm" /> : null}
-              {mirrorBadge(inv) ? <StatusBadge label="Paraşüt" kind="neutral" size="sm" /> : null}
+            <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
+              <View style={[styles.progressFill, { width: `${Math.round(paidRatio * 100)}%`, backgroundColor: colors.primary }]} />
             </View>
-          }
-          value={formatMoney(inv.total, cur)}
-          valueLabel="Fatura toplamı"
-          stats={stats}
-        >
-          {showProgress ? (
-            <View
-              style={styles.progress}
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel={`Tahsil edilen oran yüzde ${Math.round(paidRatio * 100)}`}
-            >
-              <View style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: `${Math.round(paidRatio * 100)}%` }]} />
-              </View>
-              <Text style={[styles.progressText, tabular]}>%{Math.round(paidRatio * 100)} tahsil edildi</Text>
-            </View>
-          ) : null}
-        </DetailHero>
+          </View>
+        ) : null}
         {invClassOn ? <ClassChips row={inv} names={invCls.names} hidden={invCls.hidden} max={6} style={styles.classRow} testID="invoice-class-chips" /> : null}
         {/* T-0136: iptal edilen / silinen belge — kim, ne zaman, gerekçe, e-belge iptali (sunucu archive_info). */}
         {archiveText(inv) ? (
@@ -732,16 +744,6 @@ export default function LocalInvoiceDetailScreen() {
             {inv.cancel_reason && !archiveText(inv) ? <Text style={[type.caption, { color: colors.textSecondary }]}>{`İptal gerekçesi: ${inv.cancel_reason}`}</Text> : null}
           </SafeAnimatedView>
         ) : null}
-
-        {/* Hero başlığı iki satırda kesilir; tam unvan burada satır sınırı olmadan görünür. */}
-        <SafeAnimatedView entering={FadeInDown.delay(110).duration(380)}>
-          <SectionTitle title="Müşteri" />
-          <Card padded style={styles.block}>
-            <Text testID="invoice-customer-name" selectable style={[type.bodyStrong, { color: colors.textPrimary }]}>
-              {inv.customer_name || "Müşteri"}
-            </Text>
-          </Card>
-        </SafeAnimatedView>
 
         <SafeAnimatedView entering={FadeInDown.delay(140).duration(380)}>
           <SectionTitle title="Tutarlar" />
@@ -880,12 +882,18 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   hero: { marginTop: spacing.sm },
   block: { marginHorizontal: spacing.lg },
-  avatar: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: ON_HERO.faint },
-  avatarText: { color: ON_HERO.text, fontSize: 16, fontWeight: "700" },
-  progress: { marginTop: spacing.md, gap: 6 },
-  progressTrack: { height: 6, borderRadius: 3, backgroundColor: ON_HERO.faint, overflow: "hidden" },
-  progressFill: { height: 6, borderRadius: 3, backgroundColor: ON_HERO.live },
-  progressText: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: 4 },
+  headNo: { flex: 1, fontSize: 14, fontWeight: "700" },
+  customer: { paddingVertical: 12 },
+  customerName: { fontSize: 15, lineHeight: 20, fontWeight: "600" },
+  headStatus: { fontSize: 13, fontWeight: "700", maxWidth: "45%" },
+  dates: { flexDirection: "row", gap: spacing.sm, paddingVertical: 14 },
+  dateLabel: { fontSize: 12.5, fontWeight: "500" },
+  dateValue: { fontSize: 14, fontWeight: "700", marginTop: 4 },
+  progress: { gap: 8, marginBottom: spacing.sm },
+  progressHead: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
+  progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
+  progressFill: { height: 6, borderRadius: 3 },
   alert: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md },
   psRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.sm, marginTop: -spacing.xs },
   rowActs: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.sm, marginTop: -spacing.xs },

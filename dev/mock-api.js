@@ -866,6 +866,14 @@ http
         id: `inv${i}`, invoice_no: `OBI2026${String(100 + i)}`, issue_date: new Date(Date.now() - i * 86400000).toISOString().slice(0, 10),
         gross_total: 1200 + i * 310.5, contact_name: NAMES[i % NAMES.length], can_officialize: i % 2 === 0,
       })), total: 6, page: 1, per_page: 600 });
+    // T-0144: entegre fatura ayrıntısı (kareler için).
+    if (/^\/parasut\/invoices\/inv\d+$/.test(path) && req.method === "GET") {
+      const i = Number(path.slice(-1));
+      return send(res, 200, { id: `inv${i}`, invoice_no: `OBI2026${100 + i}`, issue_date: "2026-12-11", due_date: "2026-12-16", gross_total: 1200 + i * 310.5, total_vat: 200 + i * 51.75,
+        contact_name: NAMES[i % NAMES.length], order_no: `TY-84${i}0`, billing_address: "Atatürk Mah. 1203 Sk. No:5", can_officialize: i % 2 === 0,
+        contact: { tax_office: "Kadıköy", tax_number: "1234567890", city: "İzmir", district: "Bornova" },
+        details: [{ id: "d1", product_name: "Kanvas çanta · Kum 1", quantity: 1, unit_price: 1000 + i * 258.75, net_total: 1000 + i * 258.75, vat_rate: 20 }] });
+    }
     if (path === "/parasut/sales-offers" && req.method !== "POST") return send(res, 200, { offers, total: offers.length });
     if (path === "/reports/overview") {
       // Gerçek sunucu gibi: since_date'ten bugüne, sipariş tarihine göre; 30 güne kadar günlük kova.

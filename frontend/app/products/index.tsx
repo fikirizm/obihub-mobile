@@ -17,7 +17,7 @@ import { consumeCatalogDirty, recallProduct, rememberCatalog } from "../../src/c
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { formatTry } from "../../src/utils";
-import { PackageIcon, Path, SearchIcon, Svg, PlusIcon, WalletIcon } from "../../src/components/Icons";
+import { PackageIcon, Path, SearchIcon, Svg, PlusIcon, WalletIcon, ChevronRightIcon } from "../../src/components/Icons";
 import { AccountingDifferences } from "../../src/components/AccountingDifferences";
 import { StockOverview } from "../../src/components/StockOverview";
 import { StockPushWarnings } from "../../src/components/StockPushWarnings";
@@ -31,6 +31,7 @@ import { Skeleton } from "../../src/components/Skeleton";
 import { useDebounce } from "../../src/hooks/useDebounce";
 import { Button, IconButton } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
+import { UnderlineTabs, MerchThumb } from "../../src/ui/Studio";
 import { StackHeader } from "../../src/ui/Header";
 import { SearchField } from "../../src/ui/SearchField";
 import { lowStockIds } from "../../src/low-stock";
@@ -68,13 +69,8 @@ function BarcodeIcon({ size = 18, color }: { size?: number; color: string }) {
 function ProductRowSkeleton() {
   const { colors, shadows } = useTheme();
   return (
-    <View
-      style={[
-        styles.row,
-        { backgroundColor: colors.surface },
-      ]}
-    >
-      <Skeleton width={52} height={52} borderRadius={radius.md} />
+    <View style={[styles.row, { borderBottomColor: colors.border }]}>
+      <Skeleton width={46} height={50} borderRadius={9} />
       <View style={{ flex: 1, gap: 8 }}>
         <Skeleton width="78%" height={14} />
         <Skeleton width="52%" height={11} />
@@ -293,11 +289,6 @@ export default function ProductsScreen() {
                 ? `${total} ${filter === "out" ? "stoğu biten" : "düşük stoklu"} ürün`
                 : `${total} ürün`
         }
-        right={
-          canCreate ? (
-            <IconButton testID="products-new" icon={PlusIcon} label="Yeni ürün" onPress={() => router.push("/products/new")} />
-          ) : undefined
-        }
       />
       <SearchField
         testID="products-search"
@@ -305,76 +296,54 @@ export default function ProductsScreen() {
         onChangeText={setSearch}
         placeholder="Ürün adı, SKU veya barkod"
       />
-      {Platform.OS !== "web" || canPos ? (
+      {/* T-0144 Design Lab: Yeni ürün (ana) · Barkod okut · Stok araçları (sayım, depolar, transfer — T-0142 tek menü). */}
+      {canCreate || Platform.OS !== "web" || tools.length > 0 || canPos ? (
         <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)} style={styles.actionRow}>
+          {canCreate ? (
+            <View style={{ flex: 1 }}>
+              <Button testID="products-new" size="sm" label="Yeni ürün" onPress={() => router.push("/products/new")} style={styles.scanBtn} />
+            </View>
+          ) : null}
           {Platform.OS !== "web" ? (
-            <View style={[{ flex: 1 }, shadows.primary]}>
+            <View style={{ flex: 1 }}>
+              <Button testID="products-scan" size="sm" variant="secondary" label="Barkod" icon={<BarcodeIcon size={16} color={colors.textPrimary} />} onPress={() => router.push("/products/scan")} style={styles.scanBtn} />
+            </View>
+          ) : null}
+          {tools.length > 0 ? (
+            <View style={{ flex: 1 }}>
               <Button
-                testID="products-scan"
-                label="Barkod okut"
-                icon={<BarcodeIcon size={18} color={colors.onPrimary} />}
-                onPress={() => router.push("/products/scan")}
+                testID="products-stock-tools"
+                size="sm"
+                variant="secondary"
+                label="Stok araçları"
+                onPress={async () => {
+                  const key = await choose({ title: "Stok araçları", options: tools.map((x) => ({ value: x.key, label: x.label })) });
+                  const tool = tools.find((x) => x.key === key);
+                  if (tool) router.push(tool.route as any);
+                }}
                 style={styles.scanBtn}
               />
             </View>
           ) : null}
-          {canPos ? (
+          {canPos && !canCreate ? (
             <View style={{ flex: 1 }}>
-              <Button
-                testID="products-pos"
-                label="Satış yap"
-                variant="secondary"
-                icon={<WalletIcon size={18} color={colors.textPrimary} />}
-                onPress={() => router.push("/pos")}
-                style={styles.scanBtn}
-              />
+              <Button testID="products-pos" size="sm" variant="secondary" label="Satış yap" onPress={() => router.push("/pos")} style={styles.scanBtn} />
             </View>
           ) : null}
         </SafeAnimatedView>
       ) : null}
-      {/* Dalga 4 sayım, 29 Kas depo/transfer. T-0142 madde 4: üçü tek "Stok araçları" menüsünde (yetki aynı). */}
-      {tools.length > 0 ? (
-        <View style={styles.stockActions}>
-          <Button
-            testID="products-stock-tools"
-            size="sm"
-            variant="ghost"
-            label="Stok araçları"
-            icon={<PackageIcon size={16} color={colors.primary} />}
-            onPress={async () => {
-              const key = await choose({ title: "Stok araçları", options: tools.map((x) => ({ value: x.key, label: x.label })) });
-              const tool = tools.find((x) => x.key === key);
-              if (tool) router.push(tool.route as any);
-            }}
-          />
-        </View>
-      ) : null}
-      <ChipRow>
-        <Chip
-          label="Tümü"
-          selected={filter === "all"}
-          onPress={() => setFilter("all")}
-          testID="products-filter-all"
-        />
-        <Chip
-          label="Düşük stok"
-          selected={filter === "low"}
-          onPress={() => setFilter("low")}
-          testID="products-filter-low"
-        />
-        <Chip
-          label="Stok bitti"
-          selected={filter === "out"}
-          onPress={() => setFilter("out")}
-          testID="products-filter-out"
-        />
-        <Chip
-          label="Gruplu"
-          selected={grouped}
-          onPress={() => setFilter("grouped")}
-          testID="products-filter-grouped"
-        />
-      </ChipRow>
+      <UnderlineTabs
+        testID="products-filters"
+        style={{ marginTop: spacing.sm }}
+        value={grouped ? "grouped" : filter}
+        onChange={(k) => setFilter(k as any)}
+        items={[
+          { key: "all", label: "Tümü", count: !loading && filter === "all" && !grouped ? total : undefined, testID: "products-filter-all" },
+          { key: "low", label: "Kritik", count: !loading && filter === "low" ? total : undefined, testID: "products-filter-low" },
+          { key: "out", label: "Tükendi", count: !loading && filter === "out" ? total : undefined, testID: "products-filter-out" },
+          { key: "grouped", label: "Gruplu", testID: "products-filter-grouped" },
+        ]}
+      />
       {grouped && token ? (
         <GroupedCatalog token={token} search={debounced} canManage={canCreate} header={canCreate ? <GroupedActions /> : undefined} />
       ) : loading ? (
@@ -462,32 +431,11 @@ export default function ProductsScreen() {
               ) : null}
             </>
           }
-          ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
           extraData={lowIds}
           renderItem={({ item, index }) => {
             const out = item.stock <= 0;
             const low = !out && lowIds.has(item.id);
-            const stateColor = out
-              ? colors.error
-              : low
-                ? colors.warning
-                : undefined;
-            const pillBg = out
-              ? colors.errorBg
-              : low
-                ? colors.warningBg
-                : colors.surfaceMuted;
-            const pillFg = out
-              ? colors.error
-              : low
-                ? colors.amber
-                : colors.textSecondary;
-            const stockText =
-              item.stock === 0
-                ? "Stok yok"
-                : low
-                  ? `Az stok · ${item.stock}`
-                  : `${item.stock} adet`;
+            const stockText = out ? (item.stock < 0 ? `Eksi stok · ${item.stock}` : "Tükendi") : low ? `Kritik · ${item.stock} satılabilir` : `${item.stock} satılabilir`;
             const row = (
               <PressableScale
                 testID={`product-${item.id}`}
@@ -499,88 +447,25 @@ export default function ProductsScreen() {
                 }
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name}, stok ${item.stock}, fiyat ${formatTry(item.price)}`}
-                style={[
-                  styles.row,
-                  {
-                    backgroundColor: colors.surface,
-                  },
-                ]}
+                style={[styles.row, { borderBottomColor: colors.border }]}
               >
-                {stateColor ? (
-                  <View
-                    style={[styles.accent, { backgroundColor: stateColor }]}
-                  />
-                ) : null}
-                <View
-                  style={[
-                    styles.thumb,
-                    {
-                      backgroundColor: colors.primarySoft,
-                    },
-                  ]}
-                >
-                  {item.image_url && /^https?:\/\//i.test(item.image_url) ? (
-                    <ExpoImage
-                      source={{ uri: item.image_url }}
-                      style={styles.thumbImg}
-                      contentFit="cover"
-                      transition={150}
-                    />
-                  ) : (
-                    <PackageIcon size={22} color={colors.primary} />
-                  )}
-                </View>
+                {/* T-0144: küçük görsel; yoksa nötr yer tutucu (çizim değil). */}
+                <MerchThumb uri={item.image_url && /^https?:\/\//i.test(item.image_url) ? item.image_url : null} size={46} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text
-                    style={[type.bodyStrong, { color: colors.textPrimary }]}
-                    numberOfLines={2}
-                  >
+                  <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={2}>
                     {item.name}
                   </Text>
-                  <Text
-                    style={[
-                      type.caption,
-                      tabular,
-                      { color: colors.textTertiary, marginTop: 2 },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {[item.sku && `SKU ${item.sku}`, item.barcode]
-                      .filter(Boolean)
-                      .join(" · ") || "Kod yok"}
+                  <Text style={[type.caption, tabular, { color: colors.textSecondary, marginTop: 3 }]} numberOfLines={1}>
+                    {item.sku || item.barcode ? `${item.sku || item.barcode} · ` : ""}
+                    <Text style={{ color: out ? colors.error : low ? colors.amber : colors.textSecondary, fontWeight: out || low ? "700" : "500" }}>{stockText}</Text>
                   </Text>
                 </View>
                 <View style={styles.trailing}>
-                  <Text
-                    style={[
-                      type.bodyStrong,
-                      tabular,
-                      { color: colors.textPrimary },
-                    ]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.8}
-                  >
+                  <Text style={[styles.price, tabular, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                     {formatTry(item.price)}
                   </Text>
-                  <View style={[styles.pill, { backgroundColor: pillBg }]}>
-                    {stateColor ? (
-                      <View
-                        style={[styles.dot, { backgroundColor: stateColor }]}
-                      />
-                    ) : null}
-                    <Text
-                      style={[
-                        type.caption,
-                        tabular,
-                        { color: pillFg, fontWeight: "700" },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {stockText}
-                    </Text>
-                  </View>
                 </View>
+                <ChevronRightIcon size={14} color={colors.textTertiary} />
               </PressableScale>
             );
             // İlk ekrandaki satırlar sırayla kayarak gelir; sonradan yüklenenler beklemeden görünür.
@@ -649,34 +534,19 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.xxs,
     paddingBottom: spacing.huge,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radius.lg,
-    minHeight: 76,
+    gap: 13,
+    paddingVertical: 11,
+    minHeight: 74,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
   },
-  accent: {
-    position: "absolute",
-    left: 0,
-    top: 14,
-    bottom: 14,
-    width: 4,
-    borderTopRightRadius: 4,
-    borderBottomRightRadius: 4,
-  },
-  thumb: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
+  name: { fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
+  price: { fontSize: 14, fontWeight: "700" },
   thumbImg: { width: "100%", height: "100%" },
   trailing: { alignItems: "flex-end", gap: 6, maxWidth: "42%", flexShrink: 0 },
   pill: {

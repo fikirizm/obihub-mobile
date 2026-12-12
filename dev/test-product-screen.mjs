@@ -42,4 +42,15 @@ t("görsel yoksa büyük dekoratif simge yok", () => {
   assert.equal(m.heroLeading(true), "image");
   assert.equal(m.heroLeading(false), null);
 });
+t("T-0144 üçlü: toplam · ayrılan · satılabilir her zaman; satılabilir ≤ 0 kötü tonda", () => {
+  assert.deepEqual(m.stockTriple({ onHand: 12, reserved: 2, sellable: 10 }).map((f) => [f.key, f.label, f.value, Boolean(f.bad)]), [
+    ["total", "Toplam stok", 12, false],
+    ["reserved", "Ayrılan", 2, false],
+    ["sellable", "Satılabilir", 10, false],
+  ]);
+  const z = m.stockTriple({ onHand: 1, reserved: 1, sellable: 0 });
+  assert.equal(z[2].bad, true);
+  assert.equal(m.stockTriple({ onHand: NaN, reserved: undefined, sellable: -3 })[0].value, 0);
+  assert.equal(m.stockTriple({ onHand: 5, reserved: 0, sellable: 5, warehouse: "Merkez" })[1].label, "Ayrılan · Merkez");
+});
 console.log(`\n${n} test geçti`);
