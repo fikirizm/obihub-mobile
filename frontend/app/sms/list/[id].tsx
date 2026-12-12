@@ -58,7 +58,12 @@ export default function SmsListScreen() {
 
   const removePicked = async () => {
     if (!token || !d || !picked.size || busy) return;
-    const ok = await confirm({ title: "Seçilenler listeden çıkarılsın mı?", message: `${picked.size} kişi "${d.name}" listesinden çıkarılacak. Kişilerin kendisi silinmez.`, confirmLabel: "Çıkar", destructive: true });
+    const ok = await confirm({
+      title: "Seçilenler listeden çıkarılsın mı?",
+      message: `${picked.size} kişi "${d.name}" listesinden çıkarılacak. Kişilerin kendisi silinmez.`,
+      confirmLabel: "Çıkar",
+      destructive: true,
+    });
     if (!ok) return;
     setBusy("remove");
     try {
@@ -92,7 +97,12 @@ export default function SmsListScreen() {
 
   const remove = async () => {
     if (!token || !d || busy) return;
-    const ok = await confirm({ title: "Liste silinsin mi?", message: `"${d.name}" listesi (${d.count} kişi) silinecek. Kişilerin kendisi ve geçmiş gönderimler silinmez. Bu işlem geri alınamaz.`, confirmLabel: "Sil", destructive: true });
+    const ok = await confirm({
+      title: "Liste silinsin mi?",
+      message: `"${d.name}" listesi (${d.count} kişi) silinecek. Kişilerin kendisi ve geçmiş gönderimler silinmez. Bu işlem geri alınamaz.`,
+      confirmLabel: "Sil",
+      destructive: true,
+    });
     if (!ok) return;
     setBusy("delete");
     try {
@@ -153,19 +163,23 @@ export default function SmsListScreen() {
           renderItem={({ item, index }) => {
             const on = picked.has(item.phone);
             return (
-              // Tek kart görünümü: satırlar ayrı kart değil, ilk/son satır köşeli (bildirimler listesiyle aynı).
-              <View style={[styles.block, styles.item, { backgroundColor: colors.surface }, index === 0 && styles.first, index === shown.length - 1 && styles.last]}>
+              // Kartsız ince çizgili liste (bildirimler listesiyle aynı); son satırın altında çizgi.
+              <View style={[styles.block, index === shown.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}>
                 <PressableScale
                   testID={`sms-list-member-${index}`}
                   onPress={() => toggle(item.phone)}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${item.name || "İsimsiz"} ${item.phone}`}
-                  style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+                  style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
                 >
-                  <View style={[styles.box, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>{on ? <CheckIcon size={14} color={colors.onPrimary} /> : null}</View>
+                  <View style={[styles.box, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>
+                    {on ? <CheckIcon size={14} color={colors.onPrimary} /> : null}
+                  </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[type.body, { color: colors.textPrimary }]} numberOfLines={1}>{item.name || "İsimsiz"}</Text>
+                    <Text style={[type.body, { color: colors.textPrimary }]} numberOfLines={1}>
+                      {item.name || "İsimsiz"}
+                    </Text>
                     <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{item.phone}</Text>
                   </View>
                 </PressableScale>
@@ -183,9 +197,6 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   actions: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
   selbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  item: { overflow: "hidden" },
-  first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 56 },
+  row: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 56 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
 });

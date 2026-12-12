@@ -134,7 +134,7 @@ export default function AccountDeleteScreen() {
               multiline
               style={{ marginTop: spacing.sm }}
             />
-            <Button testID="account-delete-submit" label="Silme talebi aç" busy={busy} disabled={busy} onPress={submit} style={{ marginTop: spacing.md, backgroundColor: colors.error }} />
+            <Button testID="account-delete-submit" variant="destructive" label="Silme talebi aç" busy={busy} disabled={busy} onPress={submit} style={{ marginTop: spacing.md }} />
           </LineGroup>
         )}
       </ScrollView>

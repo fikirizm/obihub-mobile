@@ -6,18 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canManage } from "../../src/auth/permissions";
 import { request } from "../../src/api";
-import {
-  approveBody,
-  choiceWarning,
-  dealerMessage,
-  defaultChoice,
-  groupOptions,
-  newAllowed,
-  rejectProblem,
-  suggestionLabel,
-  type Choice,
-  type Suggestion,
-} from "../../src/dealer";
+import { approveBody, choiceWarning, dealerMessage, defaultChoice, groupOptions, newAllowed, rejectProblem, suggestionLabel, type Choice, type Suggestion } from "../../src/dealer";
 import { EmptyState } from "../../src/components/EmptyState";
 import { CheckIcon, UserIcon } from "../../src/components/Icons";
 import { PressableScale } from "../../src/components/KPICard";
@@ -30,6 +19,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { Notice } from "../../src/ui/Studio";
 
 const BASE = "/settings/website/dealers";
 
@@ -128,10 +118,7 @@ export default function DealerApplicationScreen() {
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled }}
-      style={[
-        styles.option,
-        { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.infoBg : colors.surface, opacity: disabled ? 0.5 : 1 },
-      ]}
+      style={[styles.option, { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : "transparent", opacity: disabled ? 0.5 : 1 }]}
     >
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>
@@ -195,14 +182,18 @@ export default function DealerApplicationScreen() {
                 onSelect={(o) => setChoice({ ...choice, groupId: o.id })}
               />
             </View>
-            {warn ? (
-              <View testID="dealer-app-warning" style={[styles.note, { backgroundColor: colors.warningBg }]}>
-                <Text style={[type.footnote, { color: colors.textPrimary }]}>{warn}</Text>
-              </View>
-            ) : null}
+            {warn ? <Notice testID="dealer-app-warning" tone="warn" text={warn} style={styles.note} /> : null}
             {rejecting ? (
               <View style={[styles.block, { marginTop: spacing.md }]}>
-                <FormField testID="dealer-reject-reason" label="Ret gerekçesi (isteğe bağlı)" value={reason} onChangeText={setReason} placeholder="Başvurana e-postayla iletilir" multiline maxLength={500} />
+                <FormField
+                  testID="dealer-reject-reason"
+                  label="Ret gerekçesi (isteğe bağlı)"
+                  value={reason}
+                  onChangeText={setReason}
+                  placeholder="Başvurana e-postayla iletilir"
+                  multiline
+                  maxLength={500}
+                />
               </View>
             ) : null}
             {error ? (
@@ -238,7 +229,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   options: { marginHorizontal: spacing.lg, gap: spacing.sm, marginBottom: spacing.md },
-  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1.5 },
-  note: { marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.sm, borderRadius: radius.md },
+  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
+  note: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
 });

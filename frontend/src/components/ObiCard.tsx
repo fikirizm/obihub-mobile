@@ -37,19 +37,19 @@ export function ObiCard() {
       accessibilityRole="button"
       accessibilityLabel="Obi'ye sor, takıldığınız yerde yardım alın"
       onPress={() => router.push("/obi/new" as any)}
-      style={[styles.field, { backgroundColor: colors.surface }]}
+      style={[styles.field, { backgroundColor: colors.surface, borderColor: colors.border }]}
     >
       <SparkleIcon size={20} color={colors.primary} />
       <Text style={[type.body, styles.placeholder, { color: colors.textTertiary }]}>Obi'ye sor</Text>
-      <View style={[styles.send, { backgroundColor: colors.primary }]}>
-        <ArrowUpIcon size={18} color={colors.onPrimary} />
+      <View style={styles.send}>
+        <ArrowUpIcon size={18} color={colors.primary} />
       </View>
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm, minHeight: 52, paddingLeft: spacing.md, paddingRight: 6, borderRadius: 16, },
+  field: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm, minHeight: 52, paddingLeft: spacing.md, paddingRight: 6, borderRadius: 12, borderWidth: 1 },
   placeholder: { flex: 1 },
-  send: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  send: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
 });

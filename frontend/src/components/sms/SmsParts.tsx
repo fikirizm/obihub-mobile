@@ -1,4 +1,4 @@
-// SMS ekranının ortak parçaları: uyarı notu, anahtar satırı ve değişkenli metin düzenleyici (POST /netgsm/preview, 400 ms gecikmeli).
+// SMS ekranının ortak parçaları: uyarı notu (zeminsiz; anlam rengi yalnız simgede), anahtar satırı ve değişkenli metin düzenleyici (POST /netgsm/preview, 400 ms gecikmeli).
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { request } from "../../api";
@@ -6,22 +6,40 @@ import { appendVar, bare, previewBody, tag } from "../../sms";
 import { useTheme } from "../../theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../theme/tokens";
 import { PressableScale } from "../KPICard";
+import { AlertIcon, CheckIcon } from "../Icons";
 
 export function Note({ tone = "info", children, testID }: { tone?: "info" | "warning" | "error" | "success"; children: React.ReactNode; testID?: string }) {
   const { colors } = useTheme();
-  const bg = { info: colors.infoBg, warning: colors.warningBg, error: colors.errorBg, success: colors.successBg }[tone];
-  const fg = { info: colors.textSecondary, warning: colors.textPrimary, error: colors.error, success: colors.textPrimary }[tone];
+  const ic = { info: colors.primary, warning: colors.amber, error: colors.error, success: colors.success }[tone];
+  const fg = tone === "info" ? colors.textSecondary : colors.textPrimary;
   return (
-    <View style={[styles.note, { backgroundColor: bg }]} testID={testID} accessibilityRole={tone === "error" || tone === "warning" ? "alert" : undefined}>
-      {typeof children === "string" ? <Text style={[type.footnote, { color: fg }]}>{children}</Text> : children}
+    <View style={styles.note} testID={testID} accessibilityRole={tone === "error" || tone === "warning" ? "alert" : undefined}>
+      <View style={styles.noteIcon}>{tone === "success" ? <CheckIcon size={17} color={ic} /> : <AlertIcon size={17} color={ic} />}</View>
+      <View style={styles.noteBody}>{typeof children === "string" ? <Text style={[type.footnote, { color: fg }]}>{children}</Text> : children}</View>
     </View>
   );
 }
 
-export function ToggleRow({ title, hint, value, onChange, disabled, testID, divider }: { title: string; hint?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean; testID?: string; divider?: boolean }) {
+export function ToggleRow({
+  title,
+  hint,
+  value,
+  onChange,
+  disabled,
+  testID,
+  divider,
+}: {
+  title: string;
+  hint?: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+  testID?: string;
+  divider?: boolean;
+}) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.toggle, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+    <View style={[styles.toggle, divider && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{title}</Text>
         {hint ? <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]}>{hint}</Text> : null}
@@ -103,7 +121,7 @@ export function SmsEditor({
               onPress={() => onChange(appendVar(value, v))}
               accessibilityRole="button"
               accessibilityLabel={`${tag(v)} ekle`}
-              style={[styles.var, { borderColor: colors.border, backgroundColor: colors.primarySoft }]}
+              style={[styles.var, { borderColor: colors.border }]}
             >
               <Text style={[type.caption, { color: colors.primary, fontWeight: "600" }]}>{tag(v)}</Text>
             </PressableScale>
@@ -118,7 +136,7 @@ export function SmsEditor({
       </View>
       {unknown.length ? <Text style={[type.caption, { color: colors.error }]}>{`Tanınmayan değişken: ${unknown.map(tag).join(", ")}`}</Text> : null}
       {data?.text && !unknown.length ? (
-        <View style={[styles.sample, { backgroundColor: colors.surfaceMuted }]}>
+        <View style={[styles.sample, { borderColor: colors.border }]}>
           <Text style={[type.caption, { color: colors.textTertiary, fontWeight: "600" }]}>Örnek önizleme</Text>
           <Text style={[type.footnote, { color: colors.textSecondary }]}>{data.text}</Text>
         </View>
@@ -128,11 +146,13 @@ export function SmsEditor({
 }
 
 const styles = StyleSheet.create({
-  note: { padding: spacing.sm, borderRadius: radius.md, gap: spacing.xxs },
-  toggle: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 56 },
+  note: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingVertical: spacing.xs },
+  noteIcon: { paddingTop: 1 },
+  noteBody: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  toggle: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 56 },
   text: { minHeight: 96, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm, fontSize: 15, textAlignVertical: "top" },
   vars: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
   var: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, minHeight: 32, justifyContent: "center" },
   meta: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  sample: { borderRadius: radius.md, padding: spacing.sm, gap: 2 },
+  sample: { borderLeftWidth: 2, paddingLeft: spacing.sm, paddingVertical: 2, gap: 2 },
 });

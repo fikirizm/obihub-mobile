@@ -9,11 +9,12 @@ import { INVOICE_PROVIDERS } from "../../channel-import";
 import { getPickableAccounts, request } from "../../api";
 import { effectiveAutoOfficialize, invoiceSettingsPayload, kasaAccounts, kasaErrorText, kasaWarning, readInvoiceSettings, type InvoiceSettingsState } from "../../order-invoice";
 import { useTheme } from "../../theme/ThemeProvider";
-import { radius, spacing, type } from "../../theme/tokens";
+import { spacing, type } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Chip, ChipRow } from "../../ui/Chip";
 import { useFeedback } from "../../ui/Feedback";
 import { LineGroup, SectionTitle } from "../../ui/ListRow";
+import { Notice } from "../../ui/Studio";
 
 export function InvoiceSettingsCard({ integration, onSaved }: { integration: any; onSaved?: () => void }) {
   const { token, user } = useAuth();
@@ -78,7 +79,7 @@ export function InvoiceSettingsCard({ integration, onSaved }: { integration: any
           <Text style={[type.callout, { color: colors.textSecondary, fontWeight: "600" }]}>Tahsilat kasası</Text>
           <Text style={[type.caption, { color: colors.textTertiary }]}>Seçerseniz sipariş faturası "Tahsil edildi" kesilir ve tahsilat bu hesaba yazılır. Boş bırakırsanız açık alacak olur.</Text>
           {accounts === null ? null : (
-            <View style={{ marginHorizontal: -spacing.md }}>
+            <View style={{ marginHorizontal: -spacing.lg }}>
               <ChipRow>
                 <Chip testID="inv-kasa-none" label="Açık alacak" selected={!state.obihub_kasa_id} onPress={() => patch({ obihub_kasa_id: "" })} />
                 {accounts.map((a) => (
@@ -95,15 +96,19 @@ export function InvoiceSettingsCard({ integration, onSaved }: { integration: any
                 {provider ? `Otomatik kesilen faturayı ${providerLabel || "bağlı sağlayıcı"} ile resmileştirir.` : "Resmileştirme için muhasebe ya da e-belge bağlantısı yok."}
               </Text>
             </View>
-            <Switch testID="inv-auto-officialize" value={auto} disabled={!provider || !canEdit} onValueChange={(v) => patch({ auto_officialize: v })} trackColor={{ true: colors.primary, false: colors.border }} />
+            <Switch
+              testID="inv-auto-officialize"
+              value={auto}
+              disabled={!provider || !canEdit}
+              onValueChange={(v) => patch({ auto_officialize: v })}
+              trackColor={{ true: colors.primary, false: colors.border }}
+            />
           </View>
-          {error ? (
-            <View style={[styles.err, { backgroundColor: colors.errorBg }]} accessibilityRole="alert">
-              <Text style={[type.footnote, { color: colors.error }]}>{error}</Text>
-            </View>
-          ) : null}
+          {error ? <Notice tone="bad" text={error} last style={{ paddingVertical: spacing.xs }} /> : null}
           {!canEdit ? <Text style={[type.caption, { color: colors.textTertiary }]}>Bu ayarı değiştirmek için entegrasyon yönetim izni gerekir.</Text> : null}
-          {dirty && canEdit ? <Button testID="inv-settings-save" size="sm" label={busy ? "Kaydediliyor…" : "Kaydet"} busy={busy} disabled={busy} onPress={save} style={{ alignSelf: "flex-start" }} /> : null}
+          {dirty && canEdit ? (
+            <Button testID="inv-settings-save" size="sm" label={busy ? "Kaydediliyor…" : "Kaydet"} busy={busy} disabled={busy} onPress={save} style={{ alignSelf: "flex-start" }} />
+          ) : null}
         </View>
       </LineGroup>
     </View>
@@ -112,7 +117,6 @@ export function InvoiceSettingsCard({ integration, onSaved }: { integration: any
 
 const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
-  body: { padding: spacing.md, gap: spacing.xs },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm, marginTop: spacing.xs },
-  err: { borderRadius: radius.md, padding: spacing.sm },
+  body: { paddingVertical: spacing.md, gap: spacing.xs },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth * 2, paddingTop: spacing.sm, marginTop: spacing.xs },
 });

@@ -200,8 +200,8 @@ export function CheckoutCustomerSheet({
   };
 
   const pill = (label: string, tone: "muted" | "warning", testID?: string) => (
-    <View testID={testID} style={[styles.pill, { backgroundColor: tone === "warning" ? colors.warningBg : colors.fill }]}>
-      <Text style={[type.caption, { color: tone === "warning" ? colors.textPrimary : colors.textSecondary, fontWeight: "600" }]}>{label}</Text>
+    <View testID={testID} style={[styles.pill, { borderColor: tone === "warning" ? colors.amber : colors.border }]}>
+      <Text style={[type.caption, { color: tone === "warning" ? colors.amber : colors.textSecondary, fontWeight: "600" }]}>{label}</Text>
     </View>
   );
   const badges = (h: CustomerHit) => (
@@ -233,7 +233,7 @@ export function CheckoutCustomerSheet({
               {formatTry(total)}
             </Text>
           </View>
-          <PressableScale testID="checkout-cancel" onPress={() => !busy && onClose()} accessibilityRole="button" accessibilityLabel="Vazgeç" style={[styles.close, { backgroundColor: colors.fill }]}>
+          <PressableScale testID="checkout-cancel" onPress={() => !busy && onClose()} accessibilityRole="button" accessibilityLabel="Vazgeç" style={styles.close}>
             <CloseIcon size={18} color={colors.textPrimary} />
           </PressableScale>
         </View>
@@ -315,11 +315,12 @@ export function CheckoutCustomerSheet({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  title: { fontSize: 18, lineHeight: 24, fontWeight: "700", letterSpacing: -0.5 },
   head: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
-  close: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -spacing.xs },
   searchWrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   body: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
-  foot: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  foot: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth * 2 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  pill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.sm },
+  pill: { paddingHorizontal: 8, paddingVertical: 1, borderRadius: radius.sm, borderWidth: 1 },
 });

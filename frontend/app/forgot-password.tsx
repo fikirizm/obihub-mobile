@@ -7,7 +7,7 @@ import { SafeAnimatedView } from "../src/components/SafeAnimatedView";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { hitTarget, radius, spacing, tabular, type } from "../src/theme/tokens";
 import { PressableScale } from "../src/components/KPICard";
-import { ArrowLeftIcon, CheckIcon } from "../src/components/Icons";
+import { AlertIcon, ArrowLeftIcon, CheckIcon } from "../src/components/Icons";
 import { Button } from "../src/ui/Button";
 import { BrandLogo } from "../src/brand/BrandLogo";
 import { TopTint } from "../src/ui/Gradient";
@@ -79,7 +79,7 @@ export default function ForgotPasswordScreen() {
         <Stack.Screen options={{ headerShown: false }} />
         <TopTint height={420} />
         <View style={styles.center}>
-          <View style={[styles.successBadge, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+          <View style={[styles.successBadge, { borderColor: colors.border }]}>
             <CheckIcon size={30} color={colors.primary} />
           </View>
           <Text accessibilityRole="header" style={[styles.h1, styles.centerText, { color: colors.textPrimary }]}>
@@ -100,8 +100,9 @@ export default function ForgotPasswordScreen() {
   ];
   const labelStyle = [type.caption, styles.label, { color: colors.textSecondary }];
   const errorBox = error ? (
-    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.errorBox, { backgroundColor: colors.errorBg }]}>
-      <Text style={[type.footnote, styles.errorText, { color: colors.error }]}>{error}</Text>
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorBox}>
+      <AlertIcon size={17} color={colors.error} />
+      <Text style={[type.footnote, styles.errorText, { color: colors.error, flex: 1, minWidth: 0 }]}>{error}</Text>
     </View>
   ) : null;
 
@@ -275,7 +276,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     marginBottom: 2,
   },
-  errorBox: { marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.sm },
+  errorBox: { marginTop: spacing.sm, flexDirection: "row", alignItems: "flex-start", gap: spacing.xs, paddingVertical: spacing.xs },
   errorText: { fontWeight: "600" },
   submitBtn: { marginTop: spacing.lg },
   resendBtn: { alignItems: "center", justifyContent: "center", minHeight: hitTarget, marginTop: spacing.xs },

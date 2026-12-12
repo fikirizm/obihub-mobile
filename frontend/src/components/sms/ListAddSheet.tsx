@@ -71,10 +71,10 @@ export function ListAddSheet({
     <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.overlay }]} onPress={() => !busy && onClose()} accessibilityLabel="Kapat" />
       <View style={styles.end} pointerEvents="box-none">
-        <View testID="sms-list-add-sheet" accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing.md }]}>
+        <View testID="sms-list-add-sheet" accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + spacing.md }]}>
           <View style={[styles.grabber, { backgroundColor: colors.border }]} />
           <View>
-            <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary }]}>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
               Listeye ekle
             </Text>
             <Text style={[type.caption, { color: colors.textSecondary }]}>{`${members.length.toLocaleString("tr-TR")} seçili kişi kayıtlı listeye eklenecek.`}</Text>
@@ -108,7 +108,8 @@ export function ListAddSheet({
 
 const styles = StyleSheet.create({
   end: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, padding: spacing.lg, gap: spacing.md },
+  title: { fontSize: 18, lineHeight: 24, fontWeight: "700", letterSpacing: -0.5 },
+  sheet: { borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero, padding: spacing.lg, gap: spacing.md },
   grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, marginTop: -spacing.xs },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   actions: { flexDirection: "row", gap: spacing.sm },

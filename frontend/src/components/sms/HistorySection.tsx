@@ -35,9 +35,9 @@ function Row({ title, sub, meta, row, divider }: { title: string; sub: string; m
   const { colors } = useTheme();
   const s = stateInfo(row);
   return (
-    <View style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+    <View style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
       <View style={styles.top}>
-        <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>{title}</Text>
+        <Text style={[styles.title, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>{title}</Text>
         <StatusBadge label={s.label} kind={s.tone} size="sm" />
       </View>
       <Text style={[type.caption, tabular, { color: colors.textTertiary }]} numberOfLines={1}>{sub}</Text>
@@ -57,7 +57,7 @@ function ListCard({ title, state, onReload, empty, render }: { title: string; st
         {state.status === "error" ? <Note tone="error">{state.msg}</Note> : null}
         {state.status === "ready" ? (
           <LineGroup style={{ marginHorizontal: 0 }}>
-            {state.items.length ? state.items.slice(0, 100).map(render) : <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>{empty}</Text>}
+            {state.items.length ? state.items.slice(0, 100).map(render) : <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>{empty}</Text>}
           </LineGroup>
         ) : null}
       </View>
@@ -107,6 +107,7 @@ export function HistorySection({ token }: { token: string | null }) {
 
 const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
-  row: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: 2 },
+  row: { paddingVertical: spacing.sm, gap: 2 },
   top: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  title: { fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
 });

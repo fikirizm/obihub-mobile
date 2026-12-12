@@ -4,24 +4,20 @@ import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { EdocProviderView, Tone } from "../edoc-provider";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../theme/tokens";
+import { spacing, tabular, type } from "../theme/tokens";
 import { Button, ButtonGroup } from "../ui/Button";
 import { LineGroup, SectionTitle } from "../ui/ListRow";
+import { Notice } from "../ui/Studio";
 import { PressableScale } from "./KPICard";
 
 function Pill({ label, tone, testID }: { label: string; tone: Tone | "test"; testID?: string }) {
   const { colors } = useTheme();
-  const map = {
-    ok: [colors.successBg, colors.success],
-    warn: [colors.warningBg, colors.amber],
-    crit: [colors.errorBg, colors.error],
-    neutral: [colors.surfaceMuted, colors.textSecondary],
-    test: [colors.warningBg, colors.amber],
-  } as const;
-  const [bg, fg] = map[tone];
+  // Zeminsiz rozet (nokta + yazı); anlam rengi noktada ve yazıda.
+  const fg = { ok: colors.success, warn: colors.amber, crit: colors.error, neutral: colors.textSecondary, test: colors.amber }[tone];
   return (
-    <View testID={testID} style={[styles.pill, { backgroundColor: bg }]}>
-      <Text style={[type.caption, { color: fg, fontWeight: "700" }]}>{label}</Text>
+    <View testID={testID} style={styles.pill}>
+      <View style={[styles.dot, { backgroundColor: fg }]} />
+      <Text style={[type.caption, { color: fg, fontWeight: "600" }]}>{label}</Text>
     </View>
   );
 }
@@ -59,21 +55,15 @@ export function EdocProviderCard({ view, busy, onRefresh, onResend }: { view: Ed
                     </Text>
                   ))
                 : null}
-              {showPrev ? (
-                <Text style={[type.caption, { color: colors.textTertiary }]}>Yeniden gönderimde ETTN yenilenir; resmî fatura numarası aynı kalır.</Text>
-              ) : null}
+              {showPrev ? <Text style={[type.caption, { color: colors.textTertiary }]}>Yeniden gönderimde ETTN yenilenir; resmî fatura numarası aynı kalır.</Text> : null}
             </View>
           ) : null}
           {view.notes.map((n) => (
-            <View key={n.key} testID={`edoc-note-${n.key}`} style={[styles.note, { backgroundColor: n.tone === "warn" ? colors.warningBg : colors.infoBg }]}>
-              <Text style={[type.footnote, { color: colors.textPrimary }]}>{n.text}</Text>
-            </View>
+            <Notice key={n.key} testID={`edoc-note-${n.key}`} tone={n.tone === "warn" ? "warn" : "info"} text={n.text} last style={styles.note} />
           ))}
           <ButtonGroup style={styles.actions}>
             <Button testID="edoc-provider-refresh" size="sm" variant="secondary" label="Durumu yenile" busy={busy === "edoc"} disabled={Boolean(busy)} onPress={onRefresh} />
-            {view.canResend && onResend ? (
-              <Button testID="edoc-provider-resend" size="sm" label="Yeniden gönder" busy={busy === "resend"} disabled={Boolean(busy)} onPress={onResend} />
-            ) : null}
+            {view.canResend && onResend ? <Button testID="edoc-provider-resend" size="sm" label="Yeniden gönder" busy={busy === "resend"} disabled={Boolean(busy)} onPress={onResend} /> : null}
           </ButtonGroup>
         </View>
       </LineGroup>
@@ -83,10 +73,11 @@ export function EdocProviderCard({ view, busy, onRefresh, onResend }: { view: Ed
 
 const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
-  body: { padding: spacing.md, gap: spacing.sm },
-  pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  pill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill },
+  body: { paddingVertical: spacing.md, gap: spacing.sm },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 2 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
   fact: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, minHeight: 28 },
-  note: { padding: spacing.sm, borderRadius: radius.md },
+  note: { paddingVertical: spacing.xs },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: 2 },
 });

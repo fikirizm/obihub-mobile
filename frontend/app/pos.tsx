@@ -32,7 +32,7 @@ import { CheckoutDrafts } from "../src/components/CheckoutDrafts";
 import { NeoposManualPanel } from "../src/components/NeoposManualPanel";
 import { useNeopos } from "../src/useNeopos";
 import { useTheme } from "../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type, cameraBg, onSolidSoft, palette } from "../src/theme/tokens";
+import { radius, spacing, tabular, type, cameraBg, palette } from "../src/theme/tokens";
 import { formatTry } from "../src/utils";
 import { AlertIcon, CheckIcon, PackageIcon, PlusIcon, SearchIcon, TrashIcon, WalletIcon } from "../src/components/Icons";
 import { EmptyState } from "../src/components/EmptyState";
@@ -42,9 +42,9 @@ import { Button } from "../src/ui/Button";
 import { parseAmount, useFeedback } from "../src/ui/Feedback";
 import { FormField, OptionChips } from "../src/ui/FormField";
 import { StackHeader } from "../src/ui/Header";
-import { HeroCard, ON_HERO } from "../src/ui/HeroCard";
 import { LineGroup, SectionTitle } from "../src/ui/ListRow";
 import { SearchField } from "../src/ui/SearchField";
+import { BigText, Notice } from "../src/ui/Studio";
 
 const BARCODE_TYPES = ["ean13", "ean8", "upc_a", "upc_e", "code128", "code39", "qr"] as const;
 const PAYMENTS: { value: PaymentType; label: string }[] = [
@@ -63,7 +63,7 @@ function Scanner({ onCode }: { onCode: (code: string) => void }) {
   if (!permission) return null;
   if (!permission.granted) {
     return (
-      <View style={[styles.scanDenied, { backgroundColor: colors.surfaceMuted }]} testID="pos-camera-denied">
+      <View style={[styles.scanDenied, { borderColor: colors.border }]} testID="pos-camera-denied">
         <SearchIcon size={20} color={colors.textSecondary} />
         <View style={{ flex: 1 }}>
           <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Kamera kapalı</Text>
@@ -93,7 +93,7 @@ function Scanner({ onCode }: { onCode: (code: string) => void }) {
 
 export default function PosScreen() {
   const { token, user } = useAuth();
-  const { colors, shadows } = useTheme();
+  const { colors, shadows, studio } = useTheme();
   const { toast, confirm } = useFeedback();
   const insets = useSafeAreaInsets();
   const allowed = canSell(user);
@@ -371,13 +371,13 @@ export default function PosScreen() {
                           addProduct(p);
                           setSearch("");
                         }}
-                        style={[styles.result, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+                        style={[styles.result, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
                       >
-                        <View style={[styles.thumb, { backgroundColor: colors.primarySoft }]}>
-                          {p.imageUrl ? <ExpoImage source={{ uri: p.imageUrl }} style={styles.thumbImg} contentFit="cover" /> : <PackageIcon size={18} color={colors.primary} />}
+                        <View style={[styles.thumb, { backgroundColor: studio.merch }]}>
+                          {p.imageUrl ? <ExpoImage source={{ uri: p.imageUrl }} style={styles.thumbImg} contentFit="cover" /> : <PackageIcon size={18} color={colors.textTertiary} />}
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>
+                          <Text style={[styles.rowTitle, { color: colors.textPrimary }]} numberOfLines={1}>
                             {p.displayName}
                           </Text>
                           <Text style={[type.caption, tabular, { color: soldOut(p) ? colors.error : p.reserved > 0 ? colors.amber : colors.textTertiary }]} numberOfLines={2}>
@@ -625,32 +625,25 @@ export default function PosScreen() {
         <StackHeader title="Satış tamamlandı" />
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
           <SafeAnimatedView entering={FadeInDown.duration(380)}>
-            <HeroCard>
-              <View style={styles.doneIcon}>
-                <CheckIcon size={30} color={ON_HERO.text} />
-              </View>
-              <Text style={styles.doneLabel}>{`Satış ${sale.saleNumber}`}</Text>
-              <Text style={[styles.doneValue, tabular]} testID="pos-done-total">
-                {formatTry(sale.total)}
-              </Text>
+            <View style={styles.doneHead}>
+              <CheckIcon size={30} color={colors.success} />
+              <Text style={[styles.doneLabel, { color: colors.textSecondary }]}>{`Satış ${sale.saleNumber}`}</Text>
+              <BigText text={formatTry(sale.total)} size={44} testID="pos-done-total" />
               <View style={styles.doneFacts}>
-                <Text style={styles.doneFact}>{sale.paymentType === "kart" ? "Kart" : sale.paymentType === "karma" ? "Nakit + Kart" : sale.paymentType === "acik_hesap" ? "Açık hesap" : "Nakit"}</Text>
-                <Text style={styles.doneFact}>{`${sale.itemCount || totals.itemCount} kalem`}</Text>
-                {payment === "nakit" && paid !== null && change > 0 ? <Text style={styles.doneFact}>{`Para üstü ${formatTry(change)}`}</Text> : null}
+                <Text style={[styles.doneFact, { color: colors.textSecondary }]}>{sale.paymentType === "kart" ? "Kart" : sale.paymentType === "karma" ? "Nakit + Kart" : sale.paymentType === "acik_hesap" ? "Açık hesap" : "Nakit"}</Text>
+                <Text style={[styles.doneFact, { color: colors.textSecondary }]}>{`${sale.itemCount || totals.itemCount} kalem`}</Text>
+                {payment === "nakit" && paid !== null && change > 0 ? <Text style={[styles.doneFact, { color: colors.textSecondary }]}>{`Para üstü ${formatTry(change)}`}</Text> : null}
               </View>
-            </HeroCard>
+            </View>
           </SafeAnimatedView>
           {cashPostingText(sale) ? (
-            <View style={[styles.notice, { backgroundColor: sale.cashStatus === "pending" || sale.ledgerStatus === "pending" ? colors.infoBg : colors.successBg }]} testID="pos-cash-note">
-              <WalletIcon size={16} color={sale.cashStatus === "pending" || sale.ledgerStatus === "pending" ? colors.info : colors.success} />
-              <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{cashPostingText(sale)}</Text>
-            </View>
+            <Notice testID="pos-cash-note" tone={sale.cashStatus === "pending" || sale.ledgerStatus === "pending" ? "info" : "good"} icon={<WalletIcon />} text={cashPostingText(sale)} />
           ) : null}
           {sale.cashEntries.length > 1 ? (
             <View testID="pos-cash-legs">
             <LineGroup style={{ marginHorizontal: 0 }}>
               {sale.cashEntries.map((e, i) => (
-                <View key={`${e.method}-${i}`} style={[styles.leg, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                <View key={`${e.method}-${i}`} style={[styles.leg, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                   <Text style={[type.callout, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>{`${e.method === "kart" ? "Kart" : "Nakit"} · ${e.accountName || (e.method === "kart" ? "POS (Kart)" : "Kasa")}`}</Text>
                   <Text style={[type.callout, tabular, { color: colors.textPrimary, fontWeight: "700" }]}>{formatTry(e.amount)}</Text>
                 </View>
@@ -659,17 +652,11 @@ export default function PosScreen() {
             </View>
           ) : null}
           {sale.rounded ? (
-            <Text style={[type.caption, { color: colors.textTertiary, paddingHorizontal: spacing.xs }]}>Bölme 1 kuruş farkla yuvarlandı; fark kart tutarına yansıtıldı.</Text>
+            <Text style={[type.caption, { color: colors.textTertiary }]}>Bölme 1 kuruş farkla yuvarlandı; fark kart tutarına yansıtıldı.</Text>
           ) : null}
-          <View style={[styles.notice, { backgroundColor: colors.successBg }]}>
-            <PackageIcon size={16} color={colors.success} />
-            <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{cashPostingText(sale) ? "Ürünler ObiHub stoğundan düşüldü." : "Satış kaydedildi; ürünler ObiHub stoğundan düşüldü."}</Text>
-          </View>
+          <Notice tone="good" icon={<PackageIcon />} text={cashPostingText(sale) ? "Ürünler ObiHub stoğundan düşüldü." : "Satış kaydedildi; ürünler ObiHub stoğundan düşüldü."} />
           {ownerAccounting ? (
-            <View style={[styles.notice, { backgroundColor: colors.infoBg }]} testID="pos-owner-note">
-              <AlertIcon size={16} color={colors.info} />
-              <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>Stok muhasebe programınızdan da düşülmeli.</Text>
-            </View>
+            <Notice testID="pos-owner-note" tone="info" text="Stok muhasebe programınızdan da düşülmeli." />
           ) : null}
           <Button testID="pos-new-sale" label="Yeni satış" icon={<PlusIcon size={18} color={colors.onPrimary} />} onPress={newSale} />
           {sale.id ? (
@@ -688,7 +675,7 @@ export default function PosScreen() {
         subtitle={cart.length ? `${totals.itemCount} ürün sepette` : "Barkod okutun ya da ürün arayın"}
         right={
           neopos.test ? (
-            <View testID="pos-neopos-test-badge" accessibilityLabel="NeoPOS test modu" style={[styles.testBadge, { backgroundColor: colors.warningBg }]}>
+            <View testID="pos-neopos-test-badge" accessibilityLabel="NeoPOS test modu" style={[styles.testBadge, { borderColor: colors.amber }]}>
               <Text style={[type.caption, { color: colors.amber, fontWeight: "700" }]}>TEST</Text>
             </View>
           ) : undefined
@@ -697,12 +684,20 @@ export default function PosScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={{ paddingBottom: 160 + insets.bottom }} keyboardShouldPersistTaps="handled">
           {neopos.pending ? (
-            <View style={[styles.notice, styles.neopos, { backgroundColor: colors.infoBg }]} testID="pos-neopos-pending">
-              <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{`${formatTry(neopos.pending.total)} için ödeme bekleniyor`}</Text>
-              <Text style={[type.footnote, { color: colors.textSecondary }]}>Satış, ödeme doğrulanınca kaydedilir.</Text>
-              <Button size="sm" testID="pos-neopos-check" label="Durumu kontrol et" busy={neopos.checking} onPress={neopos.check} />
-              <Button size="sm" variant="ghost" testID="pos-neopos-cancel" label="Ödemeden vazgeç" disabled={neopos.checking} onPress={() => neopos.cancel().catch((e: any) => setError(e?.message || "İptal edilemedi."))} />
-            </View>
+            <Notice
+              testID="pos-neopos-pending"
+              tone="info"
+              icon={<WalletIcon />}
+              style={[styles.block, styles.neopos]}
+              title={`${formatTry(neopos.pending.total)} için ödeme bekleniyor`}
+              text="Satış, ödeme doğrulanınca kaydedilir."
+              action={
+                <View style={styles.neoposActions}>
+                  <Button size="sm" testID="pos-neopos-check" label="Durumu kontrol et" busy={neopos.checking} onPress={neopos.check} />
+                  <Button size="sm" variant="ghost" testID="pos-neopos-cancel" label="Ödemeden vazgeç" disabled={neopos.checking} onPress={() => neopos.cancel().catch((e: any) => setError(e?.message || "İptal edilemedi."))} />
+                </View>
+              }
+            />
           ) : null}
           {manualDraft ? (
             <View style={styles.block}>
@@ -720,10 +715,7 @@ export default function PosScreen() {
             </View>
           ) : null}
           {error && !(cart.length && stage === "pay") ? (
-            <View style={[styles.notice, { backgroundColor: colors.errorBg }]} testID="pos-top-error" accessibilityRole="alert">
-              <AlertIcon size={16} color={colors.error} />
-              <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>{error}</Text>
-            </View>
+            <Notice testID="pos-top-error" tone="bad" style={styles.block} text={<Text style={[type.footnote, { color: colors.error }]}>{error}</Text>} />
           ) : null}
           {stage === "cart" ? (
             <CheckoutDrafts
@@ -746,7 +738,7 @@ export default function PosScreen() {
                   ) : results.length ? (
                     results.map((p, i) => renderProduct(p, i))
                   ) : (
-                    <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Eşleşen ürün yok.</Text>
+                    <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Eşleşen ürün yok.</Text>
                   )}
                 </LineGroup>
               ) : quick.length ? (
@@ -761,8 +753,8 @@ export default function PosScreen() {
           <SectionTitle title="Sepet" action={cart.length && !locked && stage === "cart" ? <Button size="sm" variant="ghost" label="Temizle" onPress={() => setCart([])} /> : undefined} />
           {cart.length === 0 ? (
             <View style={[styles.empty, { borderColor: colors.border }]} testID="pos-empty">
-              <View style={[styles.emptyIcon, { backgroundColor: colors.primarySoft }]}>
-                <SearchIcon size={22} color={colors.primary} />
+              <View style={styles.emptyIcon}>
+                <SearchIcon size={22} color={colors.textSecondary} />
               </View>
               <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Sepet boş</Text>
               <Text style={[type.caption, { color: colors.textSecondary, textAlign: "center" }]}>Barkodu okutun ya da ürünü arayıp dokunun.</Text>
@@ -770,9 +762,9 @@ export default function PosScreen() {
           ) : (
             <LineGroup style={styles.block}>
               {cart.map((l, i) => (
-                <View key={l.product.id} testID={`pos-line-${l.product.id}`} style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, reservedIds.includes(l.product.id) && { backgroundColor: colors.warningBg }]}>
+                <View key={l.product.id} testID={`pos-line-${l.product.id}`} style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }, reservedIds.includes(l.product.id) && [styles.reserved, { borderLeftColor: colors.amber }]]}>
                   <View style={styles.lineTop}>
-                    <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>
+                    <Text style={[styles.rowTitle, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>
                       {l.product.displayName}
                     </Text>
                     <Text style={[type.callout, tabular, styles.lineTotal, { color: colors.textPrimary }]}>{formatTry(l.product.price * l.quantity)}</Text>
@@ -823,7 +815,7 @@ export default function PosScreen() {
                   ) : null}
                   {payment === "acik_hesap" ? (
                     customer ? (
-                      <View style={[styles.custPicked, { borderColor: colors.border, backgroundColor: colors.surface }]} testID="pos-customer-picked">
+                      <View style={[styles.custPicked, { borderColor: colors.border }]} testID="pos-customer-picked">
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={[type.caption, { color: colors.textTertiary }]}>Borç yazılacak cari</Text>
                           <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>{customer.name}</Text>
@@ -835,18 +827,16 @@ export default function PosScreen() {
                         <Text style={[type.callout, { color: colors.textSecondary, fontWeight: "600" }]}>Cari</Text>
                         <SearchField inset={false} testID="pos-customer-search" value={custSearch} onChangeText={(v) => (setCustSearch(v), setCreateCustError(""))} placeholder="Cari adı ara" />
                         {custOption.kind === "failed" ? (
-                          <View style={[styles.custNote, { backgroundColor: colors.errorBg }]} testID="pos-customer-search-error" accessibilityRole="alert">
-                            <Text style={[type.footnote, { color: colors.error }]}>{SEARCH_FAILED_TEXT}</Text>
-                          </View>
+                          <Notice testID="pos-customer-search-error" tone="bad" last style={styles.custNote} text={<Text style={[type.footnote, { color: colors.error }]}>{SEARCH_FAILED_TEXT}</Text>} />
                         ) : custOption.kind === "suggest" ? (
                           <PressableScale
                             testID="pos-customer-suggest"
                             disabled={locked}
                             onPress={() => setCustomer({ id: custOption.party.id, name: custOption.party.name || custOption.party.company_name || custOption.party.full_name || custSearch.trim() })}
-                            style={[styles.quickCust, { borderColor: colors.primary, backgroundColor: colors.surface }]}
+                            style={[styles.quickCust, { borderColor: colors.border }]}
                           >
-                            <View style={[styles.quickIcon, { backgroundColor: colors.primary }]}>
-                              <CheckIcon size={16} color={colors.onPrimary} />
+                            <View style={styles.quickIcon}>
+                              <CheckIcon size={18} color={colors.primary} />
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
                               <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>{suggestLabel(custOption.party)}</Text>
@@ -859,10 +849,10 @@ export default function PosScreen() {
                             disabled={locked || creatingCust}
                             accessibilityState={{ busy: creatingCust, disabled: locked || creatingCust }}
                             onPress={() => createCustomerFromSearch(custOption.name)}
-                            style={[styles.quickCust, { borderColor: colors.primary, backgroundColor: colors.surface, opacity: creatingCust ? 0.6 : 1 }]}
+                            style={[styles.quickCust, { borderColor: colors.border, opacity: creatingCust ? 0.6 : 1 }]}
                           >
-                            <View style={[styles.quickIcon, { backgroundColor: colors.primary }]}>
-                              {creatingCust ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <PlusIcon size={16} color={colors.onPrimary} />}
+                            <View style={styles.quickIcon}>
+                              {creatingCust ? <ActivityIndicator size="small" color={colors.primary} /> : <PlusIcon size={18} color={colors.primary} />}
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
                               <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>{creatingCust ? "Kart açılıyor…" : createLabel(custOption.name)}</Text>
@@ -871,9 +861,7 @@ export default function PosScreen() {
                           </PressableScale>
                         ) : null}
                         {createCustError ? (
-                          <View style={[styles.custNote, { backgroundColor: colors.errorBg }]} testID="pos-customer-create-error" accessibilityRole="alert">
-                            <Text style={[type.footnote, { color: colors.error }]}>{createCustError}</Text>
-                          </View>
+                          <Notice testID="pos-customer-create-error" tone="bad" last style={styles.custNote} text={<Text style={[type.footnote, { color: colors.error }]}>{createCustError}</Text>} />
                         ) : null}
                         {custFailed ? null : (
                         <LineGroup style={{ marginHorizontal: 0 }}>
@@ -887,7 +875,7 @@ export default function PosScreen() {
                                   key={p.id}
                                   testID={`pos-customer-${p.id}`}
                                   onPress={() => setCustomer({ id: p.id, name })}
-                                  style={[styles.result, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+                                  style={[styles.result, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
                                 >
                                   <Text style={[type.body, { color: colors.textPrimary, flex: 1 }]} numberOfLines={1}>{name}</Text>
                                   {Math.abs(p.balance) > 0.004 ? (
@@ -897,7 +885,7 @@ export default function PosScreen() {
                               );
                             })
                           ) : (
-                            <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Kayıtlı müşteri kartı bulunamadı.</Text>
+                            <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Kayıtlı müşteri kartı bulunamadı.</Text>
                           )}
                         </LineGroup>
                         )}
@@ -958,35 +946,24 @@ export default function PosScreen() {
                 </>
               ) : null}
               {uncertain ? (
-                <View style={[styles.notice, { backgroundColor: colors.warningBg, marginHorizontal: 0 }]} testID="pos-uncertain">
-                  <AlertIcon size={16} color={colors.amber} />
-                  <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>Sepet kilitlendi. Aynı ödemeyi yeniden gönderin; satış ikinci kez kaydedilmez, stok bir kez düşer.</Text>
-                </View>
+                <Notice testID="pos-uncertain" tone="warn" last text="Sepet kilitlendi. Aynı ödemeyi yeniden gönderin; satış ikinci kez kaydedilmez, stok bir kez düşer." />
               ) : null}
               {testOk ? (
-                <View style={[styles.notice, { backgroundColor: colors.successBg, marginHorizontal: 0 }]} testID="pos-neopos-test-ok">
-                  <CheckIcon size={16} color={colors.success} />
-                  <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{testOk}</Text>
-                </View>
+                <Notice testID="pos-neopos-test-ok" tone="good" last icon={<CheckIcon />} text={testOk} />
               ) : null}
               {error ? (
-                <View style={[styles.notice, { backgroundColor: colors.errorBg, marginHorizontal: 0 }]} testID="pos-error" accessibilityRole="alert">
-                  <AlertIcon size={16} color={colors.error} />
-                  <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>{error}</Text>
-                </View>
+                <Notice testID="pos-error" tone="bad" last text={<Text style={[type.footnote, { color: colors.error }]}>{error}</Text>} />
               ) : null}
             </View>
           ) : null}
         </ScrollView>
 
         {cart.length ? (
-          <View style={[styles.bar, shadows.md, { backgroundColor: colors.surface, borderTopColor: colors.borderSubtle, paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+          <View style={[styles.bar, shadows.md, { backgroundColor: colors.background, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
             <View style={styles.barTop}>
               <View>
                 <Text style={[type.caption, { color: colors.textSecondary }]}>{totals.discount > 0 ? `Toplam (indirim ${formatTry(totals.discount)})` : "Toplam"}</Text>
-                <Text style={[styles.barTotal, tabular, { color: colors.textPrimary }]} testID="pos-total">
-                  {formatTry(totals.total)}
-                </Text>
+                <BigText text={formatTry(totals.total)} size={30} testID="pos-total" />
               </View>
               <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`KDV ${formatTry(totals.vat)}`}</Text>
             </View>
@@ -1029,8 +1006,9 @@ export default function PosScreen() {
 }
 
 const styles = StyleSheet.create({
-  testBadge: { paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm },
-  neopos: { flexDirection: "column", alignItems: "stretch", marginBottom: spacing.sm },
+  testBadge: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.sm, borderWidth: 1 },
+  neopos: { marginBottom: spacing.sm },
+  neoposActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   rememberRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
@@ -1039,31 +1017,30 @@ const styles = StyleSheet.create({
   camera: { height: 180, marginHorizontal: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: cameraBg },
   frame: { width: "78%", height: 90, borderRadius: radius.lg, borderWidth: 2, borderColor: palette.light.onSolid },
   camHint: { position: "absolute", bottom: spacing.sm, color: palette.light.onSolid, fontSize: 12, fontWeight: "600" },
-  scanDenied: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.md, borderRadius: radius.lg, },
-  result: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, minHeight: 56 },
+  scanDenied: { flexDirection: "row", alignItems: "center", gap: 13, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  result: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 56 },
+  rowTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
   quickCust: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, minHeight: 56, borderWidth: 1, borderRadius: radius.md },
-  quickIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  custNote: { padding: spacing.sm, borderRadius: radius.md },
+  quickIcon: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  custNote: { paddingVertical: spacing.xs },
   thumb: { width: 40, height: 40, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   thumbImg: { width: "100%", height: "100%" },
   empty: { marginHorizontal: spacing.lg, alignItems: "center", gap: spacing.xs, padding: spacing.xl, borderWidth: 1.5, borderStyle: "dashed", borderRadius: radius.xl },
-  emptyIcon: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
-  line: { padding: spacing.md, gap: spacing.xs },
+  emptyIcon: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
+  line: { paddingVertical: spacing.md, gap: spacing.xs },
+  reserved: { borderLeftWidth: 3, paddingLeft: spacing.sm },
   lineTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   stepper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: radius.sm },
   stepBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   stepTxt: { fontSize: 20, fontWeight: "700" },
   lineTotal: { fontWeight: "700", minWidth: 76, textAlign: "right" },
-  custPicked: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
-  leg: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 44 },
-  notice: { flexDirection: "row", gap: spacing.xs, alignItems: "flex-start", marginHorizontal: spacing.lg, padding: spacing.sm, borderRadius: radius.md },
+  custPicked: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  leg: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   bar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   barTop: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  barTotal: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5 },
   closeWrap: { paddingHorizontal: spacing.lg },
-  doneIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: onSolidSoft, alignItems: "center", justifyContent: "center", alignSelf: "center" },
-  doneLabel: { color: ON_HERO.soft, fontSize: 14, fontWeight: "600", textAlign: "center", marginTop: spacing.sm },
-  doneValue: { color: ON_HERO.text, fontSize: 40, fontWeight: "800", textAlign: "center", letterSpacing: -0.8 },
+  doneHead: { alignItems: "center", paddingTop: spacing.sm },
+  doneLabel: { fontSize: 14, fontWeight: "600", textAlign: "center", marginTop: spacing.sm },
   doneFacts: { flexDirection: "row", justifyContent: "center", gap: spacing.md, marginTop: spacing.sm },
-  doneFact: { color: ON_HERO.soft, fontSize: 13, fontWeight: "600" },
+  doneFact: { fontSize: 13, fontWeight: "600" },
 });

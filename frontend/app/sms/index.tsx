@@ -227,14 +227,14 @@ function ConnectionSection({ token, view, onView, draft, patch, saveBar }: { tok
           <SectionTitle title="Bakiye" action={<Button variant="ghost" size="sm" label="Yenile" onPress={loadBalance} />} />
           <LineGroup style={styles.block}>
             {balance.status === "loading" ? <ActivityIndicator color={colors.primary} style={{ margin: spacing.md }} /> : null}
-            {balance.status === "error" ? <Text style={[type.footnote, { color: colors.error, padding: spacing.md }]}>{balance.msg}</Text> : null}
+            {balance.status === "error" ? <Text style={[type.footnote, { color: colors.error, paddingVertical: spacing.md }]}>{balance.msg}</Text> : null}
             {balance.status === "ready" ? (
               balance.items.length ? (
                 balance.items.map((it, i) => (
                   <ListRow key={`${it.name}-${i}`} divider={i > 0} title={String(it.name)} trailing={<Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]}>{String(it.amount)}</Text>} />
                 ))
               ) : (
-                <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Netgsm bakiye bilgisi döndürmedi.</Text>
+                <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Netgsm bakiye bilgisi döndürmedi.</Text>
               )
             ) : null}
           </LineGroup>
@@ -253,7 +253,7 @@ function ConnectionSection({ token, view, onView, draft, patch, saveBar }: { tok
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on, disabled: !s.usable }}
                     accessibilityLabel={s.name}
-                    style={[styles.sender, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, !s.usable && { opacity: 0.55 }]}
+                    style={[styles.sender, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }, !s.usable && { opacity: 0.55 }]}
                   >
                     <View style={[styles.radio, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>{on ? <CheckIcon size={12} color={colors.onPrimary} /> : null}</View>
                     <View style={{ flex: 1, minWidth: 0 }}>
@@ -265,7 +265,7 @@ function ConnectionSection({ token, view, onView, draft, patch, saveBar }: { tok
                 );
               })
             ) : (
-              <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Henüz gönderici adı bulunamadı. Netgsm panelinizde bir başlık tanımlayıp listeyi yenileyin.</Text>
+              <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Henüz gönderici adı bulunamadı. Netgsm panelinizde bir başlık tanımlayıp listeyi yenileyin.</Text>
             )}
           </LineGroup>
           {sendersErr ? (
@@ -440,10 +440,10 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   tabs: { paddingBottom: spacing.sm },
-  sender: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 56 },
+  sender: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 56 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   phoneRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs },
   phoneDel: { marginBottom: 4 },
-  ruleBody: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
-  ruleQuiet: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  ruleBody: { paddingBottom: spacing.md, gap: spacing.sm },
+  ruleQuiet: { paddingBottom: spacing.sm },
 });

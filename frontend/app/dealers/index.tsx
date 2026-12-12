@@ -19,7 +19,7 @@ import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { RowCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
 
 type Tab = "applications" | "cards" | "invites";
 const BASE = "/settings/website/dealers";
@@ -116,7 +116,13 @@ export default function DealersScreen() {
 
   const inviteAction = async (iv: any) => {
     if (!token || !mayManage || busy || iv.status !== "pending") return;
-    const act = await choose({ title: iv.email, options: [{ value: "resend", label: "Daveti yeniden gönder" }, { value: "cancel", label: "Daveti iptal et" }] });
+    const act = await choose({
+      title: iv.email,
+      options: [
+        { value: "resend", label: "Daveti yeniden gönder" },
+        { value: "cancel", label: "Daveti iptal et" },
+      ],
+    });
     if (!act) return;
     if (act === "cancel" && !(await confirm({ title: "Davet iptal edilsin mi?", message: iv.email, confirmLabel: "İptal et", destructive: true }))) return;
     setBusy(iv.id);
@@ -178,50 +184,68 @@ export default function DealersScreen() {
             <EmptyState
               icon={<UserIcon size={30} color={colors.textTertiary} />}
               title={tab === "applications" ? "Bekleyen başvuru yok" : tab === "cards" ? "Henüz bayi yok" : "Henüz davet yok"}
-              description={tab === "applications" ? "Mağazanızdan gelen bayi başvuruları burada onaylanır." : tab === "cards" ? "Başvuru onaylayarak ya da davet göndererek bayi ekleyin." : "Davet et ile bayi davet edebilirsiniz."}
+              description={
+                tab === "applications"
+                  ? "Mağazanızdan gelen bayi başvuruları burada onaylanır."
+                  : tab === "cards"
+                    ? "Başvuru onaylayarak ya da davet göndererek bayi ekleyin."
+                    : "Davet et ile bayi davet edebilirsiniz."
+              }
             />
           ) : tab === "applications" ? (
-            rows.map((a) => (
-              <RowCard
-                key={a.id}
-                testID={`dealer-app-${a.id}`}
-                title={a.company_title || a.member_name || "Başvuru"}
-                subtitle={[a.member_email, a.tax_number ? `${String(a.tax_kind || "").toUpperCase()} ${a.tax_number}` : ""].filter(Boolean).join(" · ")}
-                meta={fmtDate(a.created_at)}
-                badge={<StatusBadge label="İnceleme bekliyor" kind="warning" size="sm" />}
-                onPress={() => router.push({ pathname: "/dealers/[id]" as any, params: { id: a.id } })}
-              />
-            ))
+            <LineGroup>
+              {rows.map((a, i) => (
+                <View key={a.id} testID={`dealer-app-${a.id}`}>
+                  <ListRow
+                    divider={i > 0}
+                    chevron
+                    title={a.company_title || a.member_name || "Başvuru"}
+                    subtitle={[a.member_email, a.tax_number ? `${String(a.tax_kind || "").toUpperCase()} ${a.tax_number}` : ""].filter(Boolean).join(" · ")}
+                    meta={fmtDate(a.created_at)}
+                    trailing={<StatusBadge label="İnceleme bekliyor" kind="warning" size="sm" />}
+                    onPress={() => router.push({ pathname: "/dealers/[id]" as any, params: { id: a.id } })}
+                  />
+                </View>
+              ))}
+            </LineGroup>
           ) : tab === "cards" ? (
-            rows.map((c) => {
-              const st = cardStatus(c);
-              return (
-                <RowCard
-                  key={c.customer_id}
-                  testID={`dealer-card-${c.customer_id}`}
-                  title={c.name || "Bayi"}
-                  subtitle={[c.member_email, c.group_name ? `${c.group_name}${c.group_active === false ? " (pasif)" : ""}` : "Grup yok"].filter(Boolean).join(" · ")}
-                  meta={busy === c.customer_id ? "Güncelleniyor…" : c.price_list_name ? `Liste: ${c.price_list_name}` : undefined}
-                  badge={<StatusBadge label={st.label} kind={st.kind} size="sm" />}
-                  onPress={mayManage ? () => cardAction(c) : undefined}
-                />
-              );
-            })
+            <LineGroup>
+              {rows.map((c, i) => {
+                const st = cardStatus(c);
+                return (
+                  <View key={c.customer_id} testID={`dealer-card-${c.customer_id}`}>
+                    <ListRow
+                      divider={i > 0}
+                      chevron={mayManage}
+                      title={c.name || "Bayi"}
+                      subtitle={[c.member_email, c.group_name ? `${c.group_name}${c.group_active === false ? " (pasif)" : ""}` : "Grup yok"].filter(Boolean).join(" · ")}
+                      meta={busy === c.customer_id ? "Güncelleniyor…" : c.price_list_name ? `Liste: ${c.price_list_name}` : undefined}
+                      trailing={<StatusBadge label={st.label} kind={st.kind} size="sm" />}
+                      onPress={mayManage ? () => cardAction(c) : undefined}
+                    />
+                  </View>
+                );
+              })}
+            </LineGroup>
           ) : (
-            rows.map((iv) => {
-              const st = inviteStatus(iv.status);
-              return (
-                <RowCard
-                  key={iv.id}
-                  testID={`dealer-invite-${iv.id}`}
-                  title={iv.email}
-                  subtitle={[iv.customer_name, iv.group_name].filter(Boolean).join(" · ")}
-                  meta={busy === iv.id ? "İşleniyor…" : iv.status === "pending" && iv.expires_at ? `Son geçerlilik ${fmtDate(iv.expires_at)}` : fmtDate(iv.created_at)}
-                  badge={<StatusBadge label={st.label} kind={st.kind} size="sm" />}
-                  onPress={mayManage && iv.status === "pending" ? () => inviteAction(iv) : undefined}
-                />
-              );
-            })
+            <LineGroup>
+              {rows.map((iv, i) => {
+                const st = inviteStatus(iv.status);
+                return (
+                  <View key={iv.id} testID={`dealer-invite-${iv.id}`}>
+                    <ListRow
+                      divider={i > 0}
+                      chevron={mayManage && iv.status === "pending"}
+                      title={iv.email}
+                      subtitle={[iv.customer_name, iv.group_name].filter(Boolean).join(" · ")}
+                      meta={busy === iv.id ? "İşleniyor…" : iv.status === "pending" && iv.expires_at ? `Son geçerlilik ${fmtDate(iv.expires_at)}` : fmtDate(iv.created_at)}
+                      trailing={<StatusBadge label={st.label} kind={st.kind} size="sm" />}
+                      onPress={mayManage && iv.status === "pending" ? () => inviteAction(iv) : undefined}
+                    />
+                  </View>
+                );
+              })}
+            </LineGroup>
           )}
           {tab === "cards" && rows.length ? (
             <Text style={[type.caption, { color: colors.textTertiary, marginTop: spacing.sm }]}>Bayi gruplarının fiyat ve indirim ayarları web panelindedir.</Text>
@@ -234,5 +258,5 @@ export default function DealersScreen() {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
-  list: { padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.huge },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.sm, paddingBottom: spacing.huge },
 });

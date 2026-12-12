@@ -13,6 +13,7 @@ import { Chip, ChipRow, SegmentedControl } from "../src/ui/Chip";
 import { useFeedback } from "../src/ui/Feedback";
 import { FormField } from "../src/ui/FormField";
 import { StackHeader } from "../src/ui/Header";
+import { Notice } from "../src/ui/Studio";
 
 export default function NeoposSettingsScreen() {
   const { token, user } = useAuth();
@@ -40,7 +41,9 @@ export default function NeoposSettingsScreen() {
   useEffect(load, [load]);
   useEffect(() => {
     if (!token || !owner) return;
-    getNeoposAccounts(token).then(setAccounts).catch(() => setAccounts([]));
+    getNeoposAccounts(token)
+      .then(setAccounts)
+      .catch(() => setAccounts([]));
   }, [token, owner]);
 
   const save = async () => {
@@ -68,11 +71,17 @@ export default function NeoposSettingsScreen() {
       <StackHeader title="PayTR NeoPOS" subtitle="Telefonla temassız kart tahsilatı" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.huge }} keyboardShouldPersistTaps="handled">
-          <View style={{ backgroundColor: colors.infoBg, borderRadius: radius.md, padding: spacing.sm, gap: spacing.xs }}>
-            <Text style={[type.footnote, { color: colors.textPrimary }]}>{NEOPOS_NOTE}</Text>
-            <Text style={[type.footnote, { color: colors.textPrimary }]}>PayTR mağazanızda NeoPOS yetkisi açık olmalı (Mağaza Paneli, SDK API Kullanıcıları).</Text>
-            <Text style={[type.footnote, { color: colors.textPrimary }]}>{`Tahsilat yalnız Android'de yapılır. ${NEOPOS_APPS_TEXT}`}</Text>
-          </View>
+          <Notice
+            tone="info"
+            style={{ paddingTop: 0 }}
+            text={
+              <View style={{ gap: spacing.xs }}>
+                <Text style={[type.footnote, { color: colors.textSecondary }]}>{NEOPOS_NOTE}</Text>
+                <Text style={[type.footnote, { color: colors.textSecondary }]}>PayTR mağazanızda NeoPOS yetkisi açık olmalı (Mağaza Paneli, SDK API Kullanıcıları).</Text>
+                <Text style={[type.footnote, { color: colors.textSecondary }]}>{`Tahsilat yalnız Android'de yapılır. ${NEOPOS_APPS_TEXT}`}</Text>
+              </View>
+            }
+          />
           {saved ? (
             <Text style={[type.bodyStrong, { color: saved.ready ? colors.success : colors.textSecondary }]} testID="neopos-status">
               {neoposStatusText(saved)}
@@ -89,7 +98,14 @@ export default function NeoposSettingsScreen() {
             <>
               <Text style={[type.callout, { color: colors.textSecondary, fontWeight: "600" }]}>Ortam</Text>
               <View style={{ marginHorizontal: -spacing.lg }}>
-                <SegmentedControl value={testMode ? "test" : "live"} onChange={(v) => setTestMode(v === "test")} options={[{ value: "test", label: "Test" }, { value: "live", label: "Canlı" }]} />
+                <SegmentedControl
+                  value={testMode ? "test" : "live"}
+                  onChange={(v) => setTestMode(v === "test")}
+                  options={[
+                    { value: "test", label: "Test" },
+                    { value: "live", label: "Canlı" },
+                  ]}
+                />
               </View>
               {NEOPOS_FIELDS.map((f) => (
                 <FormField
@@ -120,7 +136,11 @@ export default function NeoposSettingsScreen() {
               )}
             </>
           )}
-          {error ? <Text style={[type.footnote, { color: colors.error }]} accessibilityRole="alert">{error}</Text> : null}
+          {error ? (
+            <Text style={[type.footnote, { color: colors.error }]} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
           {owner ? <Button testID="neopos-save" label="Kaydet" busy={busy} onPress={save} /> : null}
         </ScrollView>
       </KeyboardAvoidingView>

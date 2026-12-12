@@ -10,7 +10,6 @@ import { Button } from "../src/ui/Button";
 import { SegmentedControl } from "../src/ui/Chip";
 import { useFeedback } from "../src/ui/Feedback";
 import { StackHeader } from "../src/ui/Header";
-import { HeroCard, ON_HERO } from "../src/ui/HeroCard";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../src/ui/ListRow";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -148,25 +147,23 @@ export default function InviteScreen() {
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            <HeroCard style={{ marginTop: spacing.sm }}>
-              <View style={styles.heroBadge}>
-                <SparkleIcon size={22} color={ON_HERO.text} />
-              </View>
-              <Text style={[type.title, { color: ON_HERO.text, marginTop: spacing.md }]}>Arkadaşınızı davet edin</Text>
-              <Text style={[type.body, { color: ON_HERO.soft, marginTop: spacing.xxs }]}>
+            <View style={styles.head}>
+              <SparkleIcon size={24} color={colors.primary} />
+              <Text accessibilityRole="header" style={[styles.headTitle, { color: colors.textPrimary }]}>Arkadaşınızı davet edin</Text>
+              <Text style={[type.body, { color: colors.textSecondary, marginTop: spacing.xxs }]}>
                 Tanıdığınız bir işletmeyi ObiHub'a davet edin.
               </Text>
-              <View style={styles.heroSteps}>
+              <View style={[styles.heroSteps, { borderTopColor: colors.border }]}>
                 {["Bağlantıyı oluşturun", "Paylaşın"].map((s, i) => (
                   <View key={s} style={styles.heroStep}>
-                    <View style={styles.heroStepNo}>
-                      <Text style={[type.caption, { color: ON_HERO.text, fontWeight: "700" }]}>{i + 1}</Text>
+                    <View style={[styles.heroStepNo, { borderColor: colors.border }]}>
+                      <Text style={[type.caption, { color: colors.textPrimary, fontWeight: "700" }]}>{i + 1}</Text>
                     </View>
-                    <Text style={[type.caption, { color: ON_HERO.soft, flexShrink: 1 }]}>{s}</Text>
+                    <Text style={[type.caption, { color: colors.textSecondary, flexShrink: 1 }]}>{s}</Text>
                   </View>
                 ))}
               </View>
-            </HeroCard>
+            </View>
 
             <SectionTitle title="Davet yöntemi" />
             <SegmentedControl<Mode>
@@ -181,7 +178,7 @@ export default function InviteScreen() {
             {mode === "link" ? (
               <View style={styles.section}>
                 {link ? (
-                  <View style={[styles.linkCard, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]} testID="invite-link-card">
+                  <View style={styles.linkCard} testID="invite-link-card">
                     <View style={styles.linkHead}>
                       <CheckIcon size={16} color={colors.primary} />
                       <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Bağlantı hazır</Text>
@@ -196,7 +193,7 @@ export default function InviteScreen() {
                     <Button
                       testID="invite-share"
                       label="Bağlantıyı paylaş"
-                      icon={<LinkIcon size={18} color={ON_HERO.text} />}
+                      icon={<LinkIcon size={18} color={colors.onPrimary} />}
                       onPress={() => share(link)}
                       style={{ marginTop: spacing.sm }}
                     />
@@ -210,7 +207,7 @@ export default function InviteScreen() {
                     <Button
                       testID="invite-generate"
                       label="Davet bağlantısı oluştur"
-                      icon={<LinkIcon size={18} color={ON_HERO.text} />}
+                      icon={<LinkIcon size={18} color={colors.onPrimary} />}
                       busy={busy}
                       onPress={generate}
                       style={{ marginTop: spacing.md }}
@@ -266,7 +263,7 @@ export default function InviteScreen() {
                 <Button
                   testID="invite-send"
                   label="Daveti gönder"
-                  icon={<MailIcon size={18} color={ON_HERO.text} />}
+                  icon={<MailIcon size={18} color={colors.onPrimary} />}
                   busy={busy}
                   disabled={!canSend}
                   onPress={sendEmail}
@@ -314,11 +311,12 @@ const styles = StyleSheet.create({
   hint: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
   label: { marginTop: spacing.md },
   input: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 48, fontSize: 15, marginTop: spacing.xs },
-  heroBadge: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: ON_HERO.faint },
-  heroSteps: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
+  head: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
+  headTitle: { fontSize: 22, lineHeight: 28, fontWeight: "700", letterSpacing: -0.7, marginTop: spacing.sm },
+  heroSteps: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth * 2 },
   heroStep: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 },
-  heroStepNo: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: ON_HERO.faint },
-  linkCard: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.md },
+  heroStepNo: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  linkCard: {},
   linkHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  linkText: { borderWidth: 1, borderRadius: radius.md, padding: spacing.sm, marginTop: spacing.sm },
+  linkText: { borderWidth: 1, borderRadius: 12, padding: spacing.sm, marginTop: spacing.sm },
 });

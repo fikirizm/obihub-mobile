@@ -118,4 +118,4 @@ export default function SessionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { flex: 1 }, body: { padding: spacing.lg, gap: spacing.md }, rowAct: { alignItems: "flex-end", paddingRight: spacing.sm, paddingBottom: spacing.xs } });
+const styles = StyleSheet.create({ wrap: { flex: 1 }, body: { padding: spacing.lg, gap: spacing.md }, rowAct: { alignItems: "flex-end", paddingBottom: spacing.xs } });

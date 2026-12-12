@@ -43,13 +43,12 @@ function TicketCard({ ticket, onPress }: { ticket: SupportTicket; onPress: () =>
       accessibilityRole="button"
       accessibilityLabel={[title, st.label, unread ? "Yeni yanıt" : null, ticket.last_message_preview].filter(Boolean).join(", ")}
     >
-      <View style={[styles.card, { backgroundColor: colors.surface }]}>
-        {needsAttention ? <View style={[styles.accent, { backgroundColor: colors.warning }]} /> : null}
-        <IconTile>
-          <MailIcon size={18} color={colors.primary} />
+      <View style={[styles.card, { borderBottomColor: colors.border }]}>
+        <IconTile tone={needsAttention ? "warning" : undefined}>
+          <MailIcon size={18} />
         </IconTile>
         <View style={styles.body}>
-          <Text style={[type.bodyStrong, { color: colors.textPrimary }, unread && styles.unreadTitle]} numberOfLines={1}>
+          <Text style={[styles.title, { color: colors.textPrimary }, unread && styles.unreadTitle]} numberOfLines={1}>
             {title}
           </Text>
           {ticket.last_message_preview ? (
@@ -65,8 +64,9 @@ function TicketCard({ ticket, onPress }: { ticket: SupportTicket; onPress: () =>
           <View style={styles.badges}>
             <StatusBadge label={st.label} kind={st.kind} size="sm" />
             {unread ? (
-              <View style={[styles.newPill, { backgroundColor: colors.primary }]}>
-                <Text style={[type.caption, styles.newPillText, { color: colors.onPrimary }]} numberOfLines={1}>
+              <View style={styles.newPill}>
+                <View style={[styles.newDot, { backgroundColor: colors.primary }]} />
+                <Text style={[type.caption, styles.newPillText, { color: colors.primary }]} numberOfLines={1}>
                   Yeni yanıt
                 </Text>
               </View>
@@ -119,11 +119,12 @@ export default function SupportScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, minHeight: 64 },
-  accent: { position: "absolute", left: 0, top: 12, bottom: 12, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+  card: { flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: spacing.md, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  title: { fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
   body: { flex: 1, minWidth: 0 },
   unreadTitle: { fontWeight: "700" },
   badges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: spacing.xs },
-  newPill: { borderRadius: radius.pill, paddingHorizontal: spacing.xs, paddingVertical: 3 },
+  newPill: { flexDirection: "row", alignItems: "center", gap: 5 },
+  newDot: { width: 7, height: 7, borderRadius: 4 },
   newPillText: { fontWeight: "700" },
 });

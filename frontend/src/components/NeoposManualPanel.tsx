@@ -4,14 +4,14 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Button, ButtonGroup } from "../ui/Button";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../theme/tokens";
+import { spacing, tabular, type } from "../theme/tokens";
 import { formatTry } from "../utils";
 import { NEOPOS_MANUAL_HINT } from "../pos-neopos";
 
 export function NeoposManualPanel({ total, busy, cancelDisabled, onOpen, onReceived, onCancel }: { total: number; busy: boolean; cancelDisabled?: boolean; onOpen: () => void; onReceived: () => void; onCancel: () => void }) {
   const { colors } = useTheme();
   return (
-    <View testID="pos-neopos-manual" style={[styles.box, { backgroundColor: colors.infoBg }]}>
+    <View testID="pos-neopos-manual" style={[styles.box, { borderColor: colors.border }]}>
       <Text style={[type.footnote, { color: colors.textSecondary }]}>{NEOPOS_MANUAL_HINT}</Text>
       <Text testID="pos-neopos-manual-amount" style={[type.largeTitle, tabular, { color: colors.textPrimary }]} accessibilityLabel={`${NEOPOS_MANUAL_HINT}: ${formatTry(total)}`}>
         {formatTry(total)}
@@ -27,5 +27,5 @@ export function NeoposManualPanel({ total, busy, cancelDisabled, onOpen, onRecei
 }
 
 const styles = StyleSheet.create({
-  box: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, alignItems: "stretch" },
+  box: { gap: spacing.sm, paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2, alignItems: "stretch" },
 });

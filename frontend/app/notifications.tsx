@@ -8,7 +8,7 @@ import { markAllNotificationsRead, markNotificationRead, useNotifications } from
 import { groupNotifications, notificationChips, relativeTime } from "../src/notifications/view";
 import { Chip, ChipRow } from "../src/ui/Chip";
 import { useTheme } from "../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../src/theme/tokens";
+import { spacing, tabular, type } from "../src/theme/tokens";
 import { FadeInDown } from "react-native-reanimated";
 import { ArrowRightIcon, BellIcon, MailIcon } from "../src/components/Icons";
 import { PressableScale } from "../src/components/KPICard";
@@ -44,7 +44,7 @@ export default function NotificationsScreen() {
       <StackHeader title="Bildirimler" subtitle={unread > 0 ? `${unread} okunmamış` : undefined} />
       {unread > 0 ? (
         <SafeAnimatedView entering={FadeInDown.duration(380)} style={styles.toolbar}>
-          <View style={[styles.unreadPill, { backgroundColor: colors.primarySoft }]}>
+          <View style={styles.unreadPill}>
             <BellIcon size={14} color={colors.primary} />
             <Text style={[type.caption, tabular, { color: colors.primary, fontWeight: "700" }]} numberOfLines={1}>
               {unread} okunmamış
@@ -68,34 +68,19 @@ export default function NotificationsScreen() {
         contentContainerStyle={styles.list}
         stickySectionHeadersEnabled={false}
         ListFooterComponent={
-          list.length > 0 ? (
-            <Text style={[type.caption, { color: colors.textTertiary, textAlign: "center", marginTop: spacing.lg }]}>Bildirim geçmişi bu cihazda saklanır.</Text>
-          ) : null
+          list.length > 0 ? <Text style={[type.caption, { color: colors.textTertiary, textAlign: "center", marginTop: spacing.lg }]}>Bildirim geçmişi bu cihazda saklanır.</Text> : null
         }
         renderSectionHeader={({ section }) => (
           <Text style={[type.caption, styles.sectionTitle, { color: colors.textSecondary }]} accessibilityRole="header">
             {section.title}
           </Text>
         )}
-        ListEmptyComponent={
-          <EmptyState
-            icon={<BellIcon size={30} color={colors.primary} />}
-            title="Bildirim yok"
-            description="Yeni siparişler ve destek yanıtları burada görünür."
-          />
-        }
+        ListEmptyComponent={<EmptyState icon={<BellIcon size={30} color={colors.primary} />} title="Bildirim yok" description="Yeni siparişler ve destek yanıtları burada görünür." />}
         renderItem={({ item, index, section }) => {
           const unreadRow = !item.read;
           const canOpen = Boolean(item.orderId || item.ticketId);
           return (
-            <View
-              style={[
-                styles.item,
-                { backgroundColor: unreadRow ? colors.primarySoft : colors.surface },
-                index === 0 && styles.first,
-                index === section.data.length - 1 && styles.last,
-              ]}
-            >
+            <View style={[styles.item, index === section.data.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}>
               <PressableScale
                 testID={`notification-${item.id}`}
                 accessibilityRole="button"
@@ -106,20 +91,17 @@ export default function NotificationsScreen() {
                   else if (item.orderId) router.push({ pathname: "/orders/[id]", params: { id: item.orderId, provider: item.provider || "" } });
                 }}
               >
-                <View style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                <View style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                   {item.kind === "support" ? (
                     <IconTile>
-                      <MailIcon size={18} color={colors.primary} />
+                      <MailIcon size={18} />
                     </IconTile>
                   ) : (
                     <PlatformLogo provider={item.provider || ""} size="sm" />
                   )}
                   <View style={styles.rowBody}>
                     <View style={styles.titleRow}>
-                      <Text
-                        style={[type.body, { color: colors.textPrimary, flex: 1, minWidth: 0, fontWeight: unreadRow ? "700" : "500" }]}
-                        numberOfLines={1}
-                      >
+                      <Text style={[type.body, { color: colors.textPrimary, flex: 1, minWidth: 0, fontWeight: unreadRow ? "700" : "500" }]} numberOfLines={1}>
                         {item.title}
                       </Text>
                       <Text style={[type.caption, { color: unreadRow ? colors.primary : colors.textTertiary }]} numberOfLines={1}>
@@ -148,13 +130,11 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.huge },
   item: {},
-  first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: "hidden" },
-  last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, overflow: "hidden" },
   chips: { marginBottom: spacing.xs },
-  sectionTitle: { fontWeight: "700", letterSpacing: 0.3, marginTop: spacing.md, marginBottom: spacing.xs, marginLeft: 4 },
+  sectionTitle: { fontWeight: "700", letterSpacing: 0.3, marginTop: spacing.lg, marginBottom: spacing.xxs },
   toolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingHorizontal: spacing.lg, marginBottom: spacing.xxs },
-  unreadPill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 6 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 64, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  unreadPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 6 },
+  row: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 64, paddingVertical: spacing.sm },
   rowBody: { flex: 1, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   dot: { width: 10, height: 10, borderRadius: 5 },

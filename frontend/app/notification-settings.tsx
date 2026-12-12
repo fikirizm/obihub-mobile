@@ -15,6 +15,7 @@ import { Chip, ChipRow } from "../src/ui/Chip";
 import { useFeedback } from "../src/ui/Feedback";
 import { StackHeader } from "../src/ui/Header";
 import { LineGroup, ListRow, SectionTitle } from "../src/ui/ListRow";
+import { Notice } from "../src/ui/Studio";
 
 const TIME_SENSITIVE_AVAILABLE = false;
 
@@ -86,15 +87,19 @@ export default function NotificationSettingsScreen() {
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: spacing.huge }}>
           {Platform.OS !== "web" && pushStatus !== "granted" ? (
-            <LineGroup style={[styles.block, styles.warn, { backgroundColor: colors.warningBg }]}>
-              <Text style={[type.callout, { color: colors.textPrimary }]}>Bu cihazda bildirim izni kapalı; yeni siparişler kilit ekranına düşmez.</Text>
-              <Button
-                testID="notif-permission"
-                size="sm"
-                label={pushStatus === "denied" ? "Ayarları aç" : "Bildirimlere izin ver"}
-                onPress={() => (pushStatus === "denied" ? Linking.openSettings() : enableNotifications())}
-              />
-            </LineGroup>
+            <Notice
+              style={styles.block}
+              tone="warn"
+              text="Bu cihazda bildirim izni kapalı; yeni siparişler kilit ekranına düşmez."
+              action={
+                <Button
+                  testID="notif-permission"
+                  size="sm"
+                  label={pushStatus === "denied" ? "Ayarları aç" : "Bildirimlere izin ver"}
+                  onPress={() => (pushStatus === "denied" ? Linking.openSettings() : enableNotifications())}
+                />
+              }
+            />
           ) : null}
           {prefs.orders_view_allowed === false ? (
             <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Sipariş görme yetkiniz olmadığı için yeni sipariş bildirimi almazsınız.</Text>
@@ -104,10 +109,20 @@ export default function NotificationSettingsScreen() {
           <LineGroup style={styles.block}>
             <ListRow title="Yeni sipariş bildirimi" subtitle="Uygulama kapalıyken de kilit ekranına düşer" trailing={sw("notif-new-order", prefs.new_order, (v) => save({ new_order: v }))} />
             <ListRow divider title="Ses" subtitle="Sipariş sesiyle çalar; kapalıyken sessiz gelir" trailing={sw("notif-sound", prefs.sound, (v) => save({ sound: v }), !prefs.new_order)} />
-            <ListRow divider title="Kilit ekranında tutarı göster" subtitle="Kapalıyken yalnız ürün sayısı görünür" trailing={sw("notif-amount", prefs.show_amount, (v) => save({ show_amount: v }), !prefs.new_order)} />
+            <ListRow
+              divider
+              title="Kilit ekranında tutarı göster"
+              subtitle="Kapalıyken yalnız ürün sayısı görünür"
+              trailing={sw("notif-amount", prefs.show_amount, (v) => save({ show_amount: v }), !prefs.new_order)}
+            />
             {/* "Zamana duyarlı" iOS yetkisi (time-sensitive entitlement) Apple profilinde açılınca gösterilecek; yetkisiz anahtar etkisiz kalır. */}
             {TIME_SENSITIVE_AVAILABLE && Platform.OS === "ios" ? (
-              <ListRow divider title="Zamana duyarlı" subtitle="Odak modunda da gösterilir" trailing={sw("notif-time-sensitive", prefs.time_sensitive, (v) => save({ time_sensitive: v }), !prefs.new_order)} />
+              <ListRow
+                divider
+                title="Zamana duyarlı"
+                subtitle="Odak modunda da gösterilir"
+                trailing={sw("notif-time-sensitive", prefs.time_sensitive, (v) => save({ time_sensitive: v }), !prefs.new_order)}
+              />
             ) : null}
           </LineGroup>
           <Text style={[type.caption, styles.note, { color: colors.textTertiary }]}>Kilit ekranında müşteri adı hiçbir zaman gösterilmez.</Text>
@@ -169,5 +184,4 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   note: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
-  warn: { padding: spacing.md, gap: spacing.sm, marginBottom: spacing.sm },
 });

@@ -105,7 +105,7 @@ export default function TicketScreen() {
             Bu talep kapatıldı. Yeni bir sorun için yeni talep oluşturun.
           </Text>
         ) : (
-          <View style={[styles.composer, { borderTopColor: colors.border, backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+          <View style={[styles.composer, { borderTopColor: colors.border, backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
             <TextInput
               testID="ticket-reply"
               value={text}
@@ -114,7 +114,7 @@ export default function TicketScreen() {
               placeholderTextColor={colors.textTertiary}
               accessibilityLabel="Yanıt"
               multiline
-              style={[styles.input, { color: colors.textPrimary, backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}
+              style={[styles.input, { color: colors.textPrimary, backgroundColor: colors.surface, borderColor: colors.border }]}
             />
             <Button testID="ticket-send" label="Gönder" size="sm" busy={busy} disabled={!valid} onPress={send} />
           </View>
@@ -129,6 +129,6 @@ const styles = StyleSheet.create({
   body: { padding: spacing.lg, gap: spacing.xs },
   bubbleRow: { flexDirection: "row" },
   bubble: { maxWidth: "84%", borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  composer: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
-  input: { flex: 1, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, minHeight: 44, maxHeight: 120, fontSize: 15 },
+  composer: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth * 2 },
+  input: { flex: 1, borderWidth: 1, borderRadius: 12, paddingHorizontal: spacing.md, paddingVertical: 10, minHeight: 44, maxHeight: 120, fontSize: 15 },
 });

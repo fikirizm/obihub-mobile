@@ -33,10 +33,10 @@ export function CheckoutDrafts({
         {drafts.map((d, i) => {
           const failed = d.lastPayment?.status === "failed";
           return (
-            <View key={d.id} testID={`pos-draft-${d.id}`} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+            <View key={d.id} testID={`pos-draft-${d.id}`} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
               <View style={styles.top}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>{d.customerName}</Text>
+                  <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>{d.customerName}</Text>
                   <Text style={[type.caption, { color: failed ? colors.error : colors.textTertiary }]} numberOfLines={2}>
                     {`${d.itemCount} kalem · ${draftStatusText(d)}`}
                   </Text>
@@ -57,6 +57,7 @@ export function CheckoutDrafts({
 
 const styles = StyleSheet.create({
   card: { marginHorizontal: spacing.lg },
-  row: { padding: spacing.md, gap: spacing.sm },
+  row: { paddingVertical: spacing.md, gap: spacing.sm },
   top: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  title: { fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
 });

@@ -19,7 +19,7 @@ import { useTheme } from "../src/theme/ThemeProvider";
 import { hitTarget, radius, spacing, type } from "../src/theme/tokens";
 import { Button } from "../src/ui/Button";
 import { PressableScale } from "../src/components/KPICard";
-import { MoonIcon, SunIcon } from "../src/components/Icons";
+import { AlertIcon, MoonIcon, SunIcon } from "../src/components/Icons";
 import { BrandLogo } from "../src/brand/BrandLogo";
 import { TopTint } from "../src/ui/Gradient";
 
@@ -156,12 +156,15 @@ export default function Index() {
               <View
                 accessibilityRole="alert"
                 accessibilityLiveRegion="polite"
-                style={[styles.errorBox, { backgroundColor: colors.errorBg }]}
+                style={styles.errorBox}
               >
-                <Text style={[type.footnote, styles.errorText, { color: colors.error }]}>{error}</Text>
-                {errorReset ? (
-                  <Button testID="login-reset-password" size="sm" variant="secondary" label="Şifremi unuttum" onPress={openReset} style={styles.resetBtn} />
-                ) : null}
+                <AlertIcon size={17} color={colors.error} />
+                <View style={styles.errorBody}>
+                  <Text style={[type.footnote, styles.errorText, { color: colors.error }]}>{error}</Text>
+                  {errorReset ? (
+                    <Button testID="login-reset-password" size="sm" variant="secondary" label="Şifremi unuttum" onPress={openReset} style={styles.resetBtn} />
+                  ) : null}
+                </View>
               </View>
             ) : null}
 
@@ -221,7 +224,8 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     borderWidth: 1,
   },
-  errorBox: { marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.sm },
+  errorBox: { marginTop: spacing.sm, flexDirection: "row", alignItems: "flex-start", gap: spacing.xs, paddingVertical: spacing.xs },
+  errorBody: { flex: 1, minWidth: 0 },
   errorText: { fontWeight: "600" },
   submitBtn: { marginTop: spacing.lg },
   forgotBtn: { alignItems: "center", justifyContent: "center", minHeight: hitTarget, marginTop: spacing.xs },

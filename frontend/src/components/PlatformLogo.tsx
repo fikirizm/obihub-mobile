@@ -60,7 +60,9 @@ export function PlatformLogo({
             width: dim.wrap,
             height: dim.wrap,
             borderRadius: dim.radius,
-            backgroundColor: colors.surfaceMuted,
+            // Bilinmeyen kanal: diğer logolarla aynı nötr çerçeve (dolu gri kutu değil).
+            backgroundColor: studio.logoFrame,
+            borderWidth: 1,
             borderColor: colors.border,
           },
           style,

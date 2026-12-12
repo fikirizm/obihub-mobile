@@ -3,17 +3,17 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../src/auth/AuthProvider";
 import { getSyncJobs, retrySyncJobs } from "../src/api";
 import { useTheme } from "../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../src/theme/tokens";
+import { spacing, type } from "../src/theme/tokens";
 import { FadeInDown } from "react-native-reanimated";
 import { AlertIcon, CheckIcon, RefreshIcon } from "../src/components/Icons";
 import { SafeAnimatedView } from "../src/components/SafeAnimatedView";
 import { EmptyState } from "../src/components/EmptyState";
-import { OrderCardSkeleton } from "../src/components/Skeleton";
 import { StatusBadge } from "../src/components/StatusBadge";
 import { Button } from "../src/ui/Button";
 import { Chip, ChipRow } from "../src/ui/Chip";
 import { useFeedback } from "../src/ui/Feedback";
-import { SummaryHero } from "../src/ui/SummaryHero";
+import { RowsSkeleton } from "../src/components/Skeleton";
+import { SummaryHead } from "../src/ui/Studio";
 import { StackHeader } from "../src/ui/Header";
 import { IconTile } from "../src/ui/ListRow";
 import type { SyncJob } from "../src/types";
@@ -85,22 +85,17 @@ export default function JobsScreen() {
         <Chip label="Tümü" selected={filter === "all"} onPress={() => setFilter("all")} />
       </ChipRow>
       {loading ? (
-        <View style={{ padding: spacing.lg, gap: spacing.sm }}>
-          {[0, 1, 2, 3].map((i) => (
-            <OrderCardSkeleton key={i} />
-          ))}
-        </View>
+        <RowsSkeleton rows={4} label="İşler yükleniyor" />
       ) : (
         <FlatList
           data={jobs}
           keyExtractor={(j) => j.id}
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor={colors.primary} />}
-          ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
           ListHeaderComponent={
             filter === "all" && jobs.length > 0 ? (
               <SafeAnimatedView entering={FadeInDown.duration(380)} style={{ marginBottom: spacing.sm }}>
-                <SummaryHero
+                <SummaryHead
                   style={{ marginHorizontal: 0 }}
                   testID="jobs-summary"
                   label="Son senkron işleri"
@@ -121,14 +116,13 @@ export default function JobsScreen() {
             const title = real(item.product_name) || (item.sku ? `SKU ${item.sku}` : "Silinmiş ürün");
             const message = real(item.message);
             const card = (
-              <View style={[styles.card, { backgroundColor: colors.surface }]}>
-                <View style={[styles.accent, { backgroundColor: tone }]} />
+              <View style={[styles.card, { borderTopColor: colors.border }, index === 0 && { borderTopWidth: 0 }]}>
                 <View style={styles.cardHead}>
                   <IconTile tone={ok ? undefined : "error"}>
                     {ok ? <CheckIcon size={18} color={tone} /> : <AlertIcon size={18} color={tone} />}
                   </IconTile>
                   <View style={styles.cardBody}>
-                    <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>
+                    <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>
                       {title}
                     </Text>
                     <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]} numberOfLines={2}>
@@ -138,7 +132,7 @@ export default function JobsScreen() {
                   <StatusBadge label={ok ? "Başarılı" : "Başarısız"} kind={ok ? "success" : "error"} size="sm" />
                 </View>
                 {message ? (
-                  <View style={[styles.message, { backgroundColor: ok ? colors.surfaceMuted : colors.errorBg }]}>
+                  <View style={[styles.message, { borderLeftColor: ok ? colors.border : colors.error }]}>
                     <Text style={[type.footnote, { color: colors.textSecondary }]}>{message}</Text>
                   </View>
                 ) : null}
@@ -189,9 +183,9 @@ export default function JobsScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.huge },
-  card: { borderRadius: radius.lg, padding: spacing.md },
-  accent: { position: "absolute", left: 0, top: 12, bottom: 12, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
-  cardHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+  card: { paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth * 2 },
+  cardHead: { flexDirection: "row", alignItems: "flex-start", gap: 13 },
   cardBody: { flex: 1, minWidth: 0 },
-  message: { marginTop: spacing.sm, borderRadius: radius.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  title: { fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
+  message: { marginTop: spacing.sm, marginLeft: 39, borderLeftWidth: 2, paddingLeft: spacing.sm, paddingVertical: 2 },
 });

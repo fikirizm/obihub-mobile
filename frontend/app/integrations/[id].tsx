@@ -28,17 +28,16 @@ import { PressableScale } from "../../src/components/KPICard";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { PlatformLogo } from "../../src/components/PlatformLogo";
 import { EmptyState } from "../../src/components/EmptyState";
-import { CheckIcon, ClockIcon, CloseIcon, InboxIcon, PackageIcon, RefreshIcon, SearchIcon, SettingsIcon, TruckIcon } from "../../src/components/Icons";
+import { AlertIcon, CheckIcon, ClockIcon, CloseIcon, InboxIcon, PackageIcon, RefreshIcon, SearchIcon, SettingsIcon, TruckIcon } from "../../src/components/Icons";
 import { NetworkErrorBanner } from "../../src/components/NetworkErrorBanner";
 import { FadeInDown, SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Skeleton } from "../../src/components/Skeleton";
 import { Button, ButtonGroup } from "../../src/ui/Button";
-import { DetailHero } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { ON_HERO } from "../../src/ui/HeroCard";
 import { IconTile, SectionTitle } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
+import { DetailHead } from "../../src/ui/Studio";
 import { saveCache, loadCache } from "../../src/offlineCache";
 import type { Integration, Order } from "../../src/types";
 import { integrationStatus, jobIdOf, jobIdOfError, jobView } from "../../src/integration-sync";
@@ -60,15 +59,15 @@ function StatusGlyph({ kind, color }: { kind: StatusKind; color: string }) {
 }
 
 // Yüklenirken sipariş satırlarıyla aynı biçimde yer tutucu.
-function RowsSkeleton({ surface, border, divider }: { surface: string; border: string; divider: string }) {
+function RowsSkeleton({ divider }: { divider: string }) {
   return (
     <View
-      style={[styles.skeletonCard, { backgroundColor: surface, borderColor: border }]}
+      style={styles.skeletonCard}
       accessible
       accessibilityLabel="Siparişler yükleniyor"
     >
       {[0, 1, 2, 3, 4].map((i) => (
-        <View key={i} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: divider }]}>
+        <View key={i} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: divider }]}>
           <Skeleton width={36} height={36} borderRadius={10} />
           <View style={styles.skeletonMain}>
             <Skeleton width="60%" height={14} />
@@ -354,12 +353,8 @@ export default function IntegrationOrders() {
 
   const listHeader = (
     <View>
-      <DetailHero
-        leading={
-          <View style={styles.logoTile}>
-            <PlatformLogo provider={provider} size="md" />
-          </View>
-        }
+      <DetailHead
+        leading={<PlatformLogo provider={provider} framed />}
         eyebrow="Mağaza"
         title={storeName}
         subtitle={channelLabel !== storeName ? channelLabel : undefined}
@@ -380,16 +375,19 @@ export default function IntegrationOrders() {
             disabled={remainingMs > 0}
             icon={<RefreshIcon size={18} color={colors.onPrimary} />}
           />
-          <Button testID="lookup-open" variant="secondary" label="Sipariş no ile" accessibilityLabel="Sipariş numarasıyla getir" icon={<SearchIcon size={16} color={colors.primary} />} onPress={() => setLookupOpen((o) => !o)} />
+          <Button testID="lookup-open" variant="secondary" label="Sipariş no ile" accessibilityLabel="Sipariş numarasıyla getir" icon={<SearchIcon size={16} color={colors.textPrimary} />} onPress={() => setLookupOpen((o) => !o)} />
         </ButtonGroup>
         {job ? (
-          <View testID="sync-job" style={[styles.jobBox, { backgroundColor: job.view.tone === "error" ? colors.errorBg : job.view.tone === "success" ? colors.successBg : colors.infoBg }]}>
-            <Text style={[type.footnote, { color: colors.textPrimary }]}>{job.view.text}</Text>
-            {job.view.phase === "running" ? (
-              <View style={[styles.jobTrack, { backgroundColor: colors.border }]}>
-                <View style={{ width: `${job.view.percent ?? 10}%`, height: "100%", backgroundColor: colors.primary, borderRadius: 3 }} />
-              </View>
-            ) : null}
+          <View testID="sync-job" style={styles.jobBox}>
+            {job.view.tone === "error" ? <AlertIcon size={17} color={colors.error} /> : job.view.tone === "success" ? <CheckIcon size={17} color={colors.success} /> : <RefreshIcon size={17} color={colors.primary} />}
+            <View style={styles.jobBody}>
+              <Text style={[type.footnote, { color: colors.textPrimary }]}>{job.view.text}</Text>
+              {job.view.phase === "running" ? (
+                <View style={[styles.jobTrack, { backgroundColor: colors.border }]}>
+                  <View style={{ width: `${job.view.percent ?? 10}%`, height: "100%", backgroundColor: colors.primary, borderRadius: 3 }} />
+                </View>
+              ) : null}
+            </View>
           </View>
         ) : null}
         {integration && integrationStatus(integration).reconnect ? (
@@ -477,7 +475,7 @@ export default function IntegrationOrders() {
         }
         ListEmptyComponent={
           loading || (grouped && groupLoading) ? (
-            <RowsSkeleton surface={colors.surface} border={colors.borderSubtle} divider={colors.border} />
+            <RowsSkeleton divider={colors.border} />
           ) : (
             <EmptyState
               icon={<InboxIcon size={30} color={colors.textTertiary} />}
@@ -493,14 +491,7 @@ export default function IntegrationOrders() {
           const amount = formatTry(item.total_amount || 0);
           const trackingNo = getOrderTrackingNo(item);
           return (
-            <View
-              style={[
-                styles.rowShell,
-                { backgroundColor: colors.surface },
-                index === 0 && styles.first,
-                index === lastIndex && styles.last,
-              ]}
-            >
+            <View style={[styles.rowShell, index === lastIndex && { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}>
               <PressableScale
                 testID={`order-${item.id}`}
                 onPress={() => {
@@ -510,12 +501,12 @@ export default function IntegrationOrders() {
                 accessibilityRole="button"
                 accessibilityLabel={`Sipariş ${displayOrderNo(item)}, ${item.customer_name || "müşteri"}, ${amount}, ${status}`}
               >
-                <View style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                <View style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                   <IconTile tone={tone.tile}>
                     <StatusGlyph kind={kind} color={tone.fg} />
                   </IconTile>
                   <View style={styles.rowMain}>
-                    <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>
+                    <Text style={[styles.rowTitle, { color: colors.textPrimary }]} numberOfLines={1}>
                       {item.customer_name || "Müşteri"}
                     </Text>
                     <Text style={[type.footnote, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -540,8 +531,6 @@ export default function IntegrationOrders() {
                   </View>
                 </View>
               </PressableScale>
-              {/* Durum şeridi: satırın sol kenarında durum rengi. */}
-              <View pointerEvents="none" style={[styles.accent, { backgroundColor: kind === "neutral" ? colors.border : tone.fg }]} />
             </View>
           );
         }}
@@ -551,18 +540,10 @@ export default function IntegrationOrders() {
 }
 
 const styles = StyleSheet.create({
-  jobBox: { padding: 10, borderRadius: 10, gap: 6, marginTop: 8 },
+  jobBox: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingVertical: spacing.xs, marginTop: 8 },
+  jobBody: { flex: 1, minWidth: 0, gap: 6 },
   jobTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
   wrap: { flex: 1 },
-  // Logolar açık zemin için çizildiğinden koyu kartta beyaz kutu içinde gösterilir.
-  logoTile: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.md,
-    backgroundColor: ON_HERO.text,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   syncBlock: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   // Tam genişlikte: süre metni kesilmesin.
   syncNote: { paddingTop: spacing.xs, textAlign: "center" },
@@ -574,21 +555,18 @@ const styles = StyleSheet.create({
   searchGap: { height: spacing.sm },
   olderNote: { textAlign: "center", paddingHorizontal: spacing.xl, paddingTop: spacing.md },
   list: { paddingTop: spacing.xs, paddingBottom: spacing.huge },
-  rowShell: { marginHorizontal: spacing.lg, overflow: "hidden" },
-  first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
-  accent: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3 },
+  rowShell: { marginHorizontal: spacing.lg },
+  rowTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: 13,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
     minHeight: 68,
   },
   rowMain: { flex: 1, minWidth: 0, gap: 1 },
   trailing: { alignItems: "flex-end", gap: 4, flexShrink: 0, maxWidth: "46%" },
   amount: { textAlign: "right" },
-  skeletonCard: { marginHorizontal: spacing.lg, borderWidth: 1, borderRadius: radius.lg, overflow: "hidden" },
+  skeletonCard: { marginHorizontal: spacing.lg },
   skeletonMain: { flex: 1, minWidth: 0, gap: 8 },
 });

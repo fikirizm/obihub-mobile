@@ -45,7 +45,7 @@ import { Button } from "../../ui/Button";
 import { FormField, OptionChips } from "../../ui/FormField";
 import { LineGroup, SectionTitle } from "../../ui/ListRow";
 import { SearchField } from "../../ui/SearchField";
-import { CheckIcon } from "../Icons";
+import { AlertIcon, CheckIcon } from "../Icons";
 import { PressableScale } from "../KPICard";
 import { Note, SmsEditor } from "./SmsParts";
 
@@ -56,22 +56,26 @@ type ListState = { status: "loading" } | { status: "error"; msg: string; forbidd
 function ResultCard({ result, onNew }: { result: any; onNew?: () => void }) {
   const { colors } = useTheme();
   const v = resultView(result);
-  const bg = { success: colors.successBg, warning: colors.warningBg, error: colors.errorBg, info: colors.infoBg }[v.tone];
+  // Zeminsiz sonuç satırı: anlam rengi yalnız simgede.
+  const ic = { success: colors.success, warning: colors.amber, error: colors.error, info: colors.primary }[v.tone as "success" | "warning" | "error" | "info"] || colors.primary;
   return (
-    <View style={[styles.result, { backgroundColor: bg }]} testID="sms-result" accessibilityRole={v.tone === "error" || v.tone === "warning" ? "alert" : undefined}>
-      <Text style={[type.headline, { color: v.tone === "error" ? colors.error : colors.textPrimary }]}>{v.title}</Text>
-      {v.lines.map((l) => (
-        <Text key={l} style={[type.footnote, { color: colors.textSecondary }]}>{l}</Text>
-      ))}
-      {v.rejectedTitle ? (
-        <View style={{ gap: 2, marginTop: spacing.xs }}>
-          <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{v.rejectedTitle}</Text>
-          {v.rejectedItems.map((r: { phone: string; reason: string }, i: number) => (
-            <Text key={`${r.phone}-${i}`} style={[type.caption, tabular, { color: colors.textSecondary }]}>{`${r.phone} · ${r.reason}`}</Text>
-          ))}
-        </View>
-      ) : null}
-      {onNew ? <Button testID="sms-bulk-new" variant="secondary" size="sm" label="Yeni toplu SMS" onPress={onNew} style={{ marginTop: spacing.sm, alignSelf: "flex-start" }} /> : null}
+    <View style={[styles.result, { borderColor: colors.border }]} testID="sms-result" accessibilityRole={v.tone === "error" || v.tone === "warning" ? "alert" : undefined}>
+      <View style={styles.resultIcon}>{v.tone === "success" ? <CheckIcon size={19} color={ic} /> : <AlertIcon size={19} color={ic} />}</View>
+      <View style={styles.resultBody}>
+        <Text style={[type.headline, { color: v.tone === "error" ? colors.error : colors.textPrimary }]}>{v.title}</Text>
+        {v.lines.map((l) => (
+          <Text key={l} style={[type.footnote, { color: colors.textSecondary }]}>{l}</Text>
+        ))}
+        {v.rejectedTitle ? (
+          <View style={{ gap: 2, marginTop: spacing.xs }}>
+            <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{v.rejectedTitle}</Text>
+            {v.rejectedItems.map((r: { phone: string; reason: string }, i: number) => (
+              <Text key={`${r.phone}-${i}`} style={[type.caption, tabular, { color: colors.textSecondary }]}>{`${r.phone} · ${r.reason}`}</Text>
+            ))}
+          </View>
+        ) : null}
+        {onNew ? <Button testID="sms-bulk-new" variant="secondary" size="sm" label="Yeni toplu SMS" onPress={onNew} style={{ marginTop: spacing.sm, alignSelf: "flex-start" }} /> : null}
+      </View>
     </View>
   );
 }
@@ -401,7 +405,7 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
                   ))}
                 </>
               ) : (
-                <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>
+                <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>
                   {data.items.length ? "Aramanıza ya da filtrenize uyan kişi yok." : "Cep numarası olan cari, sipariş müşterisi ya da web üyesi bulunamadı."}
                 </Text>
               )}
@@ -466,7 +470,7 @@ export function BulkSection({ token, view, goConnection }: { token: string | nul
             <Note tone="warning">{COMMERCIAL_NOTE}</Note>
             <Text style={[type.callout, { color: colors.textSecondary, fontWeight: "600" }]}>İYS filtresi (zorunlu)</Text>
             <OptionChips options={IYS_OPTIONS.map(([value, label]) => ({ value, label }))} value={iys} onChange={(v) => (setIys(v), touch())} testIDPrefix="sms-iys" />
-            <View style={[styles.consent, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+            <View style={[styles.consent, { borderColor: colors.border }]}>
               <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{CONSENT_TEXT}</Text>
               <Switch testID="sms-consent" accessibilityLabel={CONSENT_TEXT} value={consent} onValueChange={(v) => (setConsent(v), touch())} trackColor={{ true: colors.primary, false: colors.border }} />
             </View>
@@ -509,7 +513,7 @@ function CheckRow({ label, sub, on, onPress, divider, strong, stacked, testID }:
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
       accessibilityLabel={sub ? `${label} ${sub}` : label}
-      style={[styles.check, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+      style={[styles.check, divider && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
     >
       <View style={[styles.box, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>{on ? <CheckIcon size={14} color={colors.onPrimary} /> : null}</View>
       {stacked ? (
@@ -529,15 +533,17 @@ function CheckRow({ label, sub, on, onPress, divider, strong, stacked, testID }:
 
 const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
-  result: { borderRadius: radius.md, padding: spacing.md, gap: spacing.xxs },
+  result: { flexDirection: "row", alignItems: "flex-start", gap: 13, paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  resultIcon: { paddingTop: 2 },
+  resultBody: { flex: 1, minWidth: 0, gap: spacing.xxs },
   selbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  consent: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
-  check: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 48 },
+  consent: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  check: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48 },
   filterBar: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   scrollRow: { flexDirection: "row", gap: 6, paddingRight: spacing.md },
   listRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingRight: spacing.sm },
-  listPick: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 56 },
+  listPick: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 56 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   radioDot: { width: 10, height: 10, borderRadius: 5 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },

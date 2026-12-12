@@ -19,6 +19,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { SearchField } from "../../src/ui/SearchField";
+import { Notice } from "../../src/ui/Studio";
 
 const MODES = [
   { value: "existing", label: "Mevcut cari" },
@@ -121,7 +122,9 @@ export default function DealerInviteScreen() {
           {groups === false ? "Bayi grupları yüklenemedi." : "Yeni cari ya da kendi fiyat listesi olmayan kart için fiyat kaynağı olan bir grup seçin."}
         </Text>
 
-        <Text accessibilityRole="header" style={[type.headline, { color: colors.textPrimary, marginTop: spacing.sm }]}>Cari kartı</Text>
+        <Text accessibilityRole="header" style={[type.headline, { color: colors.textPrimary, marginTop: spacing.sm }]}>
+          Cari kartı
+        </Text>
         <OptionChips testIDPrefix="dealer-invite-mode" options={MODES} value={f.mode} onChange={(mode) => set({ mode })} />
         {f.mode === "existing" ? (
           <>
@@ -139,7 +142,7 @@ export default function DealerInviteScreen() {
                     }}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on }}
-                    style={[styles.option, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.infoBg : colors.surface }]}
+                    style={[styles.option, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primarySoft : "transparent" }]}
                   >
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>
@@ -180,11 +183,7 @@ export default function DealerInviteScreen() {
             <FormField testID="dealer-invite-phone" label="Telefon (isteğe bağlı)" value={f.phone || ""} onChangeText={(phone) => set({ phone })} keyboardType="phone-pad" maxLength={20} />
           </>
         )}
-        {error ? (
-          <View testID="dealer-invite-error" accessibilityRole="alert" style={[styles.note, { backgroundColor: colors.errorBg }]}>
-            <Text style={[type.footnote, { color: colors.textPrimary }]}>{error}</Text>
-          </View>
-        ) : null}
+        {error ? <Notice testID="dealer-invite-error" tone="bad" text={error} last /> : null}
         <Button testID="dealer-invite-send" label="Daveti gönder" busy={busy} onPress={send} style={{ marginTop: spacing.sm }} />
       </ScrollView>
     </View>
@@ -194,6 +193,5 @@ export default function DealerInviteScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   body: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.huge },
-  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1.5 },
-  note: { padding: spacing.sm, borderRadius: radius.md },
+  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
 });

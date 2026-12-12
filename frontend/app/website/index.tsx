@@ -127,7 +127,7 @@ export default function WebStoreScreen() {
               <LineGroup style={styles.block}>
                 {monitor.length ? (
                   monitor.slice(0, 30).map((r, i) => (
-                    <View key={r.id} style={[styles.payRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                    <View key={r.id} style={[styles.payRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                       <View style={styles.payTop}>
                         <Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]}>{formatTry(r.total)}</Text>
                         <StatusBadge label={r.state} kind={r.tone === "neutral" ? "info" : r.tone} size="sm" />
@@ -156,6 +156,6 @@ export default function WebStoreScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  payRow: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: 2 },
+  payRow: { paddingVertical: spacing.sm, gap: 2 },
   payTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
 });

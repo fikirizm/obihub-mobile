@@ -8,6 +8,7 @@ import { DEALER_HINT, dealerWarning, GROUP_HINT, groupOptions, memberLabel, orde
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
 import { OptionPicker } from "./OptionPicker";
+import { Notice } from "../ui/Studio";
 
 export type DealerState = {
   on: boolean;
@@ -76,11 +77,7 @@ export function DealerSection({
           trackColor={{ true: colors.primary, false: colors.border }}
         />
       </View>
-      {warn ? (
-        <View testID="dealer-warning" accessibilityRole="alert" style={[styles.note, { backgroundColor: colors.warningBg }]}>
-          <Text style={[type.footnote, { color: colors.textPrimary }]}>{warn}</Text>
-        </View>
-      ) : null}
+      {warn ? <Notice testID="dealer-warning" tone="warn" text={warn} last /> : null}
       {value.on ? (
         <>
           <OptionPicker
@@ -105,9 +102,7 @@ export function DealerSection({
             placeholder="Grup yok"
             onSelect={(o) => onChange({ ...value, groupId: o.id, groupName: o.id ? o.label : "" })}
           />
-          <Text style={[type.caption, { color: colors.textTertiary, marginTop: -spacing.sm }]}>
-            {groups === false ? "Bayi grupları yüklenemedi; kayıtlı seçim korunur." : GROUP_HINT}
-          </Text>
+          <Text style={[type.caption, { color: colors.textTertiary, marginTop: -spacing.sm }]}>{groups === false ? "Bayi grupları yüklenemedi; kayıtlı seçim korunur." : GROUP_HINT}</Text>
         </>
       ) : null}
     </View>
@@ -117,5 +112,4 @@ export function DealerSection({
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   switchRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  note: { borderRadius: radius.md, padding: spacing.sm },
 });

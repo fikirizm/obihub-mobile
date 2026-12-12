@@ -15,7 +15,7 @@ import { FormSkeleton } from "../../src/components/Skeleton";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { RowCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
 
 export default function ObiHistoryScreen() {
   const { token } = useAuth();
@@ -77,20 +77,26 @@ export default function ObiHistoryScreen() {
               onAction={() => router.push("/obi/new" as any)}
             />
           ) : null}
-          {items.map((c) => {
-            const v = historyRow(c);
-            return (
-              <View key={c.id} style={styles.block} testID={`obi-conv-${c.id}`}>
-                <RowCard
-                  onPress={() => router.push({ pathname: "/obi/[id]", params: { id: c.id } } as any)}
-                  title={v.title}
-                  subtitle={v.preview || undefined}
-                  meta={[formatDate(c.updated_at), v.escalated ? "Destek talebine aktarıldı" : ""].filter(Boolean).join(" · ")}
-                  footer={<Button size="sm" variant="ghost" label="Sil" onPress={() => remove(c.id, v.title)} style={{ alignSelf: "flex-start" }} />}
-                />
-              </View>
-            );
-          })}
+          {items.length ? (
+            <LineGroup style={styles.block}>
+              {items.map((c, i) => {
+                const v = historyRow(c);
+                return (
+                  <View key={c.id} testID={`obi-conv-${c.id}`}>
+                    <ListRow
+                      divider={i > 0}
+                      chevron
+                      onPress={() => router.push({ pathname: "/obi/[id]", params: { id: c.id } } as any)}
+                      title={v.title}
+                      subtitle={v.preview || undefined}
+                      meta={[formatDate(c.updated_at), v.escalated ? "Destek talebine aktarıldı" : ""].filter(Boolean).join(" · ")}
+                      footer={<Button size="sm" variant="ghost" label="Sil" onPress={() => remove(c.id, v.title)} style={{ alignSelf: "flex-start" }} />}
+                    />
+                  </View>
+                );
+              })}
+            </LineGroup>
+          ) : null}
         </ScrollView>
       )}
     </View>

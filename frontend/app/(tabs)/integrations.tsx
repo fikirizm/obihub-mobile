@@ -8,9 +8,9 @@ import { useAuth } from "../../src/auth/AuthProvider";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { TabHeader } from "../../src/ui/Header";
 import { LineGroup } from "../../src/ui/ListRow";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
+import { Notice, SummaryHead } from "../../src/ui/Studio";
 import { Skeleton } from "../../src/components/Skeleton";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, tabular, type } from "../../src/theme/tokens";
 import { getIntegrations, getOrderStats } from "../../src/api";
 import { groupCount } from "../../src/order-filters";
 import { providerLabel, isStoreIntegration } from "../../src/utils";
@@ -128,11 +128,15 @@ export default function IntegrationsScreen() {
 
       {loading ? (
         <ScrollView contentContainerStyle={styles.list} refreshControl={refreshControl} accessibilityLabel="Mağazalar yükleniyor">
-          <Skeleton height={108} borderRadius={radius.xxl} style={{ marginBottom: spacing.xs }} />
+          <View style={{ gap: 10, marginBottom: spacing.md }}>
+            <Skeleton width="35%" height={12} />
+            <Skeleton width="25%" height={36} />
+            <Skeleton height={56} />
+          </View>
           {[0, 1, 2].map((i) => (
             <LineGroup key={i} style={styles.card}>
               <View style={styles.cardTop}>
-                <Skeleton width={56} height={56} borderRadius={14} />
+                <Skeleton width={40} height={40} borderRadius={10} />
                 <View style={{ flex: 1, gap: 8 }}>
                   <Skeleton width="60%" height={14} />
                   <Skeleton width="40%" height={11} />
@@ -140,8 +144,8 @@ export default function IntegrationsScreen() {
                 </View>
               </View>
               <View style={styles.statRow}>
-                <Skeleton height={44} borderRadius={radius.md} style={{ flex: 1 }} />
-                <Skeleton height={44} borderRadius={radius.md} style={{ flex: 1 }} />
+                <Skeleton height={14} style={{ flex: 1 }} />
+                <Skeleton height={14} style={{ flex: 1 }} />
               </View>
             </LineGroup>
           ))}
@@ -175,35 +179,16 @@ export default function IntegrationsScreen() {
           refreshControl={refreshControl}
           ListHeaderComponent={
             <SafeAnimatedView entering={FadeInDown.duration(380)}>
-              <HeroCard style={styles.hero}>
-                <Text style={[type.caption, { color: ON_HERO.soft }]} numberOfLines={1}>
-                  Mağazalarınızın özeti
-                </Text>
-                <View style={styles.heroStats}>
-                  {[
-                    { label: "Mağaza", value: totalConnected },
-                    { label: "Bekleyen", value: totals.missing > 0 ? "—" : totals.pending },
-                    { label: "Kargoda", value: totals.missing > 0 ? "—" : totals.shipped },
-                  ].map((st) => (
-                    <View key={st.label} style={[styles.heroStat, { backgroundColor: ON_HERO.faint }]}>
-                      <Text style={[type.title, tabular, { color: ON_HERO.text }]} numberOfLines={1} adjustsFontSizeToFit>
-                        {st.value}
-                      </Text>
-                      <Text style={[type.caption, { color: ON_HERO.soft }]} numberOfLines={1}>
-                        {st.label}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-                {totals.problem > 0 ? (
-                  <View style={styles.heroNote}>
-                    <AlertIcon size={14} color={ON_HERO.text} />
-                    <Text style={[type.caption, tabular, { color: ON_HERO.text, flex: 1 }]} numberOfLines={2}>
-                      {totals.problem} mağazada bağlantı sorunu var
-                    </Text>
-                  </View>
-                ) : null}
-              </HeroCard>
+              <SummaryHead
+                style={styles.hero}
+                label="Bağlı mağaza"
+                value={String(totalConnected)}
+                facts={[
+                  { label: "Bekleyen", value: totals.missing > 0 ? "—" : String(totals.pending) },
+                  { label: "Kargoda", value: totals.missing > 0 ? "—" : String(totals.shipped) },
+                ]}
+                footer={totals.problem > 0 ? <Notice tone="warn" text={`${totals.problem} mağazada bağlantı sorunu var`} last style={{ paddingVertical: spacing.xs }} /> : undefined}
+              />
             </SafeAnimatedView>
           }
           renderItem={({ item, index }) => {
@@ -223,9 +208,9 @@ export default function IntegrationsScreen() {
                 >
                   <LineGroup style={styles.card}>
                     <View style={styles.cardTop}>
-                      <PlatformLogo provider={provider} size="lg" />
+                      <PlatformLogo provider={provider} framed />
                       <View style={styles.cardBody}>
-                        <Text style={[type.headline, { color: colors.textPrimary }]} numberOfLines={1}>
+                        <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
                           {name}
                         </Text>
                         <Text style={[type.footnote, { color: colors.textSecondary, marginTop: 1 }]} numberOfLines={1}>
@@ -246,8 +231,8 @@ export default function IntegrationsScreen() {
                       <ArrowRightIcon size={16} color={colors.textTertiary} />
                     </View>
                     <View style={styles.statRow}>
-                      <View style={[styles.stat, { backgroundColor: colors.warningBg }]}>
-                        <InboxIcon size={16} color={colors.warning} />
+                      <View style={styles.stat}>
+                        <InboxIcon size={16} color={colors.textSecondary} />
                         <Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]} numberOfLines={1}>
                           {pendingText}
                         </Text>
@@ -255,8 +240,8 @@ export default function IntegrationsScreen() {
                           bekleyen
                         </Text>
                       </View>
-                      <View style={[styles.stat, { backgroundColor: colors.primarySoft }]}>
-                        <TruckIcon size={16} color={colors.primary} />
+                      <View style={styles.stat}>
+                        <TruckIcon size={16} color={colors.textSecondary} />
                         <Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]} numberOfLines={1}>
                           {shippedText}
                         </Text>
@@ -279,17 +264,15 @@ export default function IntegrationsScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   emptyWrap: { paddingTop: spacing.lg, paddingBottom: spacing.huge },
-  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs, paddingBottom: spacing.huge },
-  hero: { marginHorizontal: 0, marginBottom: spacing.xs },
-  heroStats: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.sm },
-  heroStat: { flex: 1, minWidth: 0, borderRadius: radius.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  heroNote: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.sm },
-  card: { padding: spacing.md, gap: spacing.sm },
-  cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.huge },
+  hero: { marginHorizontal: 0, marginBottom: spacing.sm },
+  card: { paddingVertical: spacing.md, gap: spacing.sm },
+  cardTop: { flexDirection: "row", alignItems: "center", gap: 13 },
   cardBody: { flex: 1, minWidth: 0 },
+  name: { fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.xxs },
   metaText: { flex: 1, minWidth: 0 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-  statRow: { flexDirection: "row", gap: spacing.xs },
-  stat: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radius.md, paddingHorizontal: spacing.sm, minHeight: 44 },
+  statRow: { flexDirection: "row", gap: spacing.md, paddingLeft: 53 },
+  stat: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 24 },
 });

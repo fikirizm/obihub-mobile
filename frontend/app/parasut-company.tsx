@@ -6,17 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../src/auth/AuthProvider";
 import { canAccess, canManage } from "../src/auth/permissions";
 import { request } from "../src/api";
-import {
-  CONFIRM_DETAIL,
-  NO_PERMISSION,
-  PENDING_TEXT,
-  canSubmit,
-  companyOptions,
-  parasutCompanyState,
-  selectError,
-  type CompaniesResponse,
-  type CompanyState,
-} from "../src/parasut-company";
+import { CONFIRM_DETAIL, NO_PERMISSION, PENDING_TEXT, canSubmit, companyOptions, parasutCompanyState, selectError, type CompaniesResponse, type CompanyState } from "../src/parasut-company";
 import { useTheme } from "../src/theme/ThemeProvider";
 import { radius, spacing, type } from "../src/theme/tokens";
 import { Button } from "../src/ui/Button";
@@ -87,7 +77,9 @@ export default function ParasutCompanyScreen() {
           <Text style={[type.body, { color: colors.textSecondary }]}>Muhasebe programı ayarlarını görme yetkiniz yok.</Text>
         ) : error ? (
           <View style={{ gap: spacing.sm }}>
-            <Text style={[type.footnote, { color: colors.error }]} accessibilityRole="alert">{error}</Text>
+            <Text style={[type.footnote, { color: colors.error }]} accessibilityRole="alert">
+              {error}
+            </Text>
             <Button testID="parasut-company-retry" label="Tekrar dene" variant="secondary" onPress={load} />
           </View>
         ) : conn === null ? (
@@ -96,10 +88,15 @@ export default function ParasutCompanyScreen() {
           <Text style={[type.body, { color: colors.textSecondary }]}>Paraşüt bağlı değil. Bağlantı web panelinde Ayarlar &gt; Muhasebe Programı'ndan kurulur.</Text>
         ) : (
           <>
-            <View style={[styles.note, { backgroundColor: pending ? colors.warningBg : colors.infoBg }]}>
+            {/* Zeminsiz not: anlam rengi yalnız sol çizgide. */}
+            <View style={[styles.note, { borderLeftColor: pending ? colors.amber : colors.primary }]}>
               <Text style={[type.footnote, { color: colors.textPrimary }]}>{pending ? PENDING_TEXT : conn.subtitle}</Text>
             </View>
-            {blocked ? <Text style={[type.footnote, { color: colors.warning }]} accessibilityRole="alert">{NO_PERMISSION}</Text> : null}
+            {blocked ? (
+              <Text style={[type.footnote, { color: colors.warning }]} accessibilityRole="alert">
+                {NO_PERMISSION}
+              </Text>
+            ) : null}
             <SectionTitle title="Paraşüt firmaları" />
             {data === null ? (
               <Text style={[type.callout, { color: colors.textSecondary }]}>Paraşüt firmaları yükleniyor…</Text>
@@ -125,13 +122,7 @@ export default function ParasutCompanyScreen() {
               </LineGroup>
             )}
             {canEdit ? (
-              <Button
-                testID="parasut-company-submit"
-                label="Bu firmayla devam et"
-                busy={busy}
-                disabled={busy || !canSubmit({ pending, value, currentId, data })}
-                onPress={() => send(value, false)}
-              />
+              <Button testID="parasut-company-submit" label="Bu firmayla devam et" busy={busy} disabled={busy || !canSubmit({ pending, value, currentId, data })} onPress={() => send(value, false)} />
             ) : null}
           </>
         )}
@@ -143,5 +134,5 @@ export default function ParasutCompanyScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   pad: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.huge },
-  note: { borderRadius: radius.md, padding: spacing.sm },
+  note: { borderLeftWidth: 2, paddingLeft: spacing.sm, paddingVertical: 2 },
 });

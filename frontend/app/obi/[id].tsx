@@ -212,7 +212,7 @@ export default function ObiChatScreen() {
                     key={s}
                     testID={`obi-starter-${s.slice(0, 12)}`}
                     onPress={() => send(s)}
-                    style={[styles.starter, { backgroundColor: colors.surface }]}
+                    style={[styles.starter, { borderColor: colors.border }]}
                   >
                     <Text style={[type.callout, { color: colors.textPrimary }]}>{s}</Text>
                   </PressableScale>
@@ -227,7 +227,7 @@ export default function ObiChatScreen() {
             const links = mine ? [] : recordLinks(m);
             return (
               <View key={m.id} style={[styles.row, mine ? styles.rowMine : null]} testID={mine ? "obi-msg-user" : "obi-msg-obi"}>
-                {!mine ? <View style={[styles.avatarTile, { backgroundColor: colors.primarySoft }]}><Image source={AVATAR} style={styles.avatar} accessibilityLabel="Obi" /></View> : null}
+                {!mine ? <View style={styles.avatarTile}><Image source={AVATAR} style={styles.avatar} accessibilityLabel="Obi" /></View> : null}
                 <View
                   style={[
                     styles.bubble,
@@ -247,7 +247,7 @@ export default function ObiChatScreen() {
           })}
           {sending ? (
             <View style={styles.row}>
-              <View style={[styles.avatarTile, { backgroundColor: colors.primarySoft }]}><Image source={AVATAR} style={styles.avatar} accessibilityLabel="Obi" /></View>
+              <View style={styles.avatarTile}><Image source={AVATAR} style={styles.avatar} accessibilityLabel="Obi" /></View>
               <View style={[styles.bubble, { backgroundColor: colors.surface }]}>
                 <Text style={[type.callout, { color: colors.textTertiary }]}>Obi yazıyor…</Text>
               </View>
@@ -257,7 +257,7 @@ export default function ObiChatScreen() {
           {note ? <Note tone="warning" testID="obi-note">{cooldown > 0 ? `${note} (${cooldown} sn)` : note}</Note> : null}
           {ticket ? (
             <LineGroup style={{ marginHorizontal: 0 }}>
-              <View style={{ padding: spacing.md, gap: spacing.xs }} testID="obi-ticket">
+              <View style={{ paddingVertical: spacing.md, gap: spacing.xs }} testID="obi-ticket">
                 <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{`Destek talebi açıldı${ticket.code ? ` · ${ticket.code}` : ""}`}</Text>
                 <Text style={[type.footnote, { color: colors.textSecondary }]}>Bu sohbet talebe eklendi; destek ekibi yazışmayı görebilir.</Text>
                 {ticket.id ? <Button size="sm" variant="secondary" label="Talebi aç" onPress={() => router.push({ pathname: "/support/[id]", params: { id: ticket.id } } as any)} /> : null}
@@ -265,7 +265,7 @@ export default function ObiChatScreen() {
             </LineGroup>
           ) : suggest && convId && !draft ? (
             <LineGroup style={{ marginHorizontal: 0 }}>
-              <View style={{ padding: spacing.md, gap: spacing.sm }} testID="obi-suggest">
+              <View style={{ paddingVertical: spacing.md, gap: spacing.sm }} testID="obi-suggest">
                 <Text style={[type.callout, { color: colors.textPrimary }]}>{suggest}</Text>
                 <Button testID="obi-ticket-open" size="sm" label="Destek talebi oluştur" busy={draftBusy} onPress={openDraft} />
               </View>
@@ -273,7 +273,7 @@ export default function ObiChatScreen() {
           ) : null}
           {draft ? (
             <LineGroup style={{ marginHorizontal: 0 }}>
-              <View style={{ padding: spacing.md, gap: spacing.sm }} testID="obi-draft">
+              <View style={{ paddingVertical: spacing.md, gap: spacing.sm }} testID="obi-draft">
                 <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>Destek talebi</Text>
                 <FormField testID="obi-draft-subject" label="Konu" value={draft.subject} maxLength={200} onChangeText={(v) => (setDraft({ ...draft, subject: v }), setDraftError(""))} />
                 <FormField
@@ -295,7 +295,7 @@ export default function ObiChatScreen() {
           ) : null}
         </ScrollView>
 
-        <View style={[styles.composer, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        <View style={[styles.composer, { backgroundColor: colors.background, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
           <TextInput
             testID="obi-input"
             value={input}
@@ -305,13 +305,13 @@ export default function ObiChatScreen() {
             maxLength={status.maxChars}
             placeholder={blocked ? (ticket ? "Talep açıldı; yeni sohbet başlatabilirsiniz." : "Bu sohbette mesaj hakkı doldu.") : "Sorunuzu yazın…"}
             placeholderTextColor={colors.textTertiary}
-            style={[styles.input, type.body, { color: colors.textPrimary, backgroundColor: colors.surfaceMuted }]}
+            style={[styles.input, type.body, { color: colors.textPrimary, backgroundColor: colors.surface, borderColor: colors.border }]}
             accessibilityLabel="Obi'ye mesaj"
           />
           <Button testID="obi-send" label={sending ? "…" : "Gönder"} disabled={!sendable} onPress={() => send()} />
         </View>
         {turnsLeft !== null && turnsLeft <= 5 && !blocked ? (
-          <Text style={[type.caption, { color: colors.textTertiary, textAlign: "center", backgroundColor: colors.surface, paddingBottom: 4 }]}>{`Bu sohbette ${turnsLeft} mesaj hakkı kaldı`}</Text>
+          <Text style={[type.caption, { color: colors.textTertiary, textAlign: "center", backgroundColor: colors.background, paddingBottom: 4 }]}>{`Bu sohbette ${turnsLeft} mesaj hakkı kaldı`}</Text>
         ) : null}
       </KeyboardAvoidingView>
     </View>
@@ -323,12 +323,12 @@ const styles = StyleSheet.create({
   hero: { alignItems: "center", gap: spacing.sm, paddingTop: spacing.md },
   heroImg: { width: 140, height: 210 },
   starters: { alignSelf: "stretch", gap: spacing.xs, marginTop: spacing.sm },
-  starter: { borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 44, justifyContent: "center" },
+  starter: { borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 44, justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, maxWidth: "100%" },
   rowMine: { justifyContent: "flex-end" },
-  avatarTile: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", marginBottom: 2 },
+  avatarTile: { width: 34, height: 34, alignItems: "center", justifyContent: "center", marginBottom: 2 },
   avatar: { width: 30, height: 21 },
   bubble: { maxWidth: "82%", borderRadius: 18, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  composer: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
-  input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingTop: 11, paddingBottom: 11 },
+  composer: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth * 2 },
+  input: { flex: 1, minHeight: 44, maxHeight: 120, borderWidth: 1, borderRadius: 12, paddingHorizontal: spacing.md, paddingTop: 11, paddingBottom: 11 },
 });
