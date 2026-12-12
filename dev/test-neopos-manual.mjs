@@ -109,7 +109,7 @@ await t("bileşen: manuel panel tutarı büyük gösterir; aç / Ödeme alındı
 // T-0130: manuel mod da önce müşteri formu → taslak; "Ödeme alındı" taslaktan tek satış yazar (kart hesabını sunucu seçer).
 await t("satış ekranı: manual modda düğme, taslağa bağlı onay paneli; satış taslaktan", () => {
   const pos = read("app/pos.tsx");
-  assert.match(pos, /testID="pos-neopos-manual-start"/);
+  assert.match(pos, /neoposAvailable\(neopos\.mode\)/, "T-0147: manuel modda da NeoPOS sekmesi");
   assert.match(pos, /neopos\.mode === "manual"/);
   assert.match(pos, /<NeoposManualPanel/);
   assert.match(pos, /completeCheckoutDraftManual\(token, manualDraft\.id\)/);

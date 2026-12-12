@@ -99,7 +99,8 @@ t("test ödemesi: onaylanınca başarı, satış yok", () => {
 t("test modu etiketi satış ekranında ve düğmede; başarı iletisi hata gibi gösterilmez", () => {
   const pos = read("app/pos.tsx");
   assert.match(pos, /testID="pos-neopos-test-badge"/);
-  assert.match(pos, /neopos\.test \? "TEST · " : ""/);
+  // T-0147: TEST öneki ana "Ödeme al" düğmesinde (src/pos-pay-choice chargeLabel).
+  assert.match(pos, /chargeLabel\(payment, \{ uncertain, test: neopos\.test \}\)/);
   assert.match(pos, /testID="pos-neopos-test-ok"/);
   assert.match(read("src/useNeopos.ts"), /handlers\.current\.closed\([^)]*true, draftId\)/);
 });

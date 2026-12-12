@@ -150,8 +150,9 @@ await t("NeoPOS bekleyen ödeme taslak kimliğini korur (uygulama kapansa da)", 
 
 await t("satış ekranı: temassız tahsilat önce müşteri formu, taslaklar listelenir; fiş ve ayar bağlı", () => {
   const pos = read("app/pos.tsx");
-  assert.match(pos, /testID="pos-neopos-start"[^\n]*onPress=\{openCheckout\}/);
-  assert.match(pos, /testID="pos-neopos-manual-start"[^\n]*onPress=\{openCheckout\}/);
+  // T-0147: köprü ve manuel modda tek ana düğme ("NeoPOS" sekmesi → "Ödeme al") müşteri formunu açar.
+  assert.match(pos, /payment === "neopos" \? "pos-neopos-start"/);
+  assert.match(pos, /payment === "neopos" \? openCheckout\(\) : charge\(\)/);
   assert.match(pos, /<CheckoutDrafts/);
   assert.match(pos, /<CheckoutCustomerSheet/);
   assert.doesNotMatch(pos, /charge\(true\)/, "taslaksız temassız ödeme kalmadı");

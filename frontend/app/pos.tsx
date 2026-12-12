@@ -1,8 +1,8 @@
 // D1 — Hızlı satış (POS). Web: pages/POSPage.js. Tam ekran, alttan açılır (sekme değil; PM kararı 12 Kas 2026).
 // Akış: barkod okut / ara → sepet (adet, genel indirim) → Tahsil et (Nakit / Kart) → POST /pos/sales (işlem anahtarlı) → özet.
 // Belirsiz sonuçta (ağ hatası / 5xx) sepet kilitlenir ve AYNI anahtarla AYNI sepet yeniden gönderilir; stok yalnız bir kez düşer.
-// Kart + Android + NeoPOS bağlı firma: "Temassız tahsil et" → müşteri formu → taslak → PayTR (T-0130); satışı ödeme doğrulanınca
-// sunucu taslaktan yazar (../src/useNeopos, ../src/pos-checkout).
+// Android + NeoPOS bağlı firma: "NeoPOS" sekmesi → "Ödeme al" → müşteri formu → taslak → PayTR (T-0130, T-0147); satışı ödeme
+// doğrulanınca sunucu taslaktan yazar (../src/useNeopos, ../src/pos-checkout). "Kart" sekmesi başka POS cihazıyla alınanı kaydeder.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
@@ -16,7 +16,7 @@ import { getParties, newIdempotencyKey, request } from "../src/api";
 import { CREATE_HINT, createBody, createdParty, createdText, createErrorText, createLabel, existingText, PROBE_FAILED_TEXT, probePath, quickOption, resolveProbe, SEARCH_FAILED_TEXT, SUGGEST_HINT, suggestLabel } from "../src/pos-quick-customer";
 import { getUiCapabilities } from "../src/api-gider";
 import { isZeroPrice, zeroPriceConfirmText, zeroPriceNames, ZERO_PRICE_LABEL } from "../src/pos-catalog";
-import { cartTotals, cashPostingText, createPosSale, findByBarcode, getPosPaymentSettings, posPayload, rememberPosCardAccount, searchPosProducts, splitCents, toCents, type CartLine, type PaymentType, type PosProduct, type PosSale } from "../src/api-pos";
+import { cartTotals, cashPostingText, createPosSale, findByBarcode, getPosPaymentSettings, posPayload, rememberPosCardAccount, searchPosProducts, splitCents, toCents, type CartLine, type PosProduct, type PosSale } from "../src/api-pos";
 import { accountLabel, FIRST_USE_TEXT, keepSelection, NONE_TEXT, pickerMode, REMEMBER_FAILED, rememberBody, rememberDefault, reloadsSettings, WEB_PAYMENT_WARNING, type CardAccount } from "../src/pos-card";
 import { nextPosKey, openAccountBlock, posErrorAction } from "../src/pos-money";
 import { posSaleErrorText, reservedProductIds, soldOut, stockText } from "../src/pos-catalog";
@@ -24,7 +24,7 @@ import type { Party } from "../src/types";
 import { markCatalogDirty } from "../src/catalogCache";
 import { useDebounce } from "../src/hooks/useDebounce";
 import { haptic } from "../src/haptics";
-import { NEOPOS_APPS_TEXT, NEOPOS_NOTE, openNeoposApp } from "../src/pos-neopos";
+import { NEOPOS_NOTE, openNeoposApp } from "../src/pos-neopos";
 import { completeCheckoutDraftManual, createCheckoutDraft, deleteCheckoutDraft, listCheckoutDrafts, searchCheckoutCustomers } from "../src/api-pos-checkout";
 import { type CheckoutDraft, DRAFT_KEPT_TEXT, type FieldKey, serverFieldErrors } from "../src/pos-checkout";
 import { type CheckoutCustomerChoice, CheckoutCustomerSheet, rememberCustomer } from "../src/components/CheckoutCustomerSheet";
@@ -44,15 +44,10 @@ import { FormField, OptionChips } from "../src/ui/FormField";
 import { StackHeader } from "../src/ui/Header";
 import { LineGroup, SectionTitle } from "../src/ui/ListRow";
 import { SearchField } from "../src/ui/SearchField";
-import { BigText, Notice } from "../src/ui/Studio";
+import { BigText, Notice, UnderlineTabs } from "../src/ui/Studio";
+import { CARD_OTHER_POS_NOTE, chargeLabel, keepChoice, neoposAvailable, neoposNote, payChoices, type PayChoice } from "../src/pos-pay-choice";
 
 const BARCODE_TYPES = ["ean13", "ean8", "upc_a", "upc_e", "code128", "code39", "qr"] as const;
-const PAYMENTS: { value: PaymentType; label: string }[] = [
-  { value: "nakit", label: "Nakit" },
-  { value: "kart", label: "Kart" },
-  { value: "karma", label: "Nakit + Kart" },
-  { value: "acik_hesap", label: "Açık hesap" },
-];
 
 function Scanner({ onCode }: { onCode: (code: string) => void }) {
   const { colors } = useTheme();
@@ -107,7 +102,7 @@ export default function PosScreen() {
   const [quick, setQuick] = useState<PosProduct[]>([]);
   const [discountText, setDiscountText] = useState("");
   const [stage, setStage] = useState<"cart" | "pay" | "done">("cart");
-  const [payment, setPayment] = useState<PaymentType>("nakit");
+  const [payment, setPayment] = useState<PayChoice>("nakit");
   const [paidText, setPaidText] = useState("");
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
@@ -302,6 +297,9 @@ export default function PosScreen() {
     },
   });
   const locked = uncertain || busy || !!neopos.pending || manualOpen;
+  const neoposOn = neoposAvailable(neopos.mode);
+  const payTabs = useMemo(() => payChoices(neoposOn).map((o) => ({ key: o.value, label: o.label, testID: `pos-pay-${o.value}` })), [neoposOn]);
+  useEffect(() => setPayment((p) => keepChoice(p, neoposOn)), [neoposOn]);
 
   const addProduct = useCallback(
     (p: PosProduct) => {
@@ -519,7 +517,7 @@ export default function PosScreen() {
   };
 
   const charge = async () => {
-    if (!token || sending.current || !cart.length) return;
+    if (!token || sending.current || !cart.length || payment === "neopos") return;
     if (discount === null) return setError("İndirim tutarı geçersiz: en çok 2 ondalık, ör. 12,50.");
     if (paidText.trim() && paid === null) return setError("Alınan tutar geçersiz: en çok 2 ondalık, ör. 1.234,56.");
     if (paid !== null && paid < totals.total) return setError("Alınan tutar toplamdan az olamaz.");
@@ -796,7 +794,13 @@ export default function PosScreen() {
               {stage === "pay" ? (
                 <>
                   <Text style={[type.callout, { color: colors.textSecondary, fontWeight: "600" }]}>Ödeme</Text>
-                  <OptionChips testIDPrefix="pos-pay" options={PAYMENTS} value={payment} onChange={(v) => !locked && setPayment(v)} />
+                  <UnderlineTabs testID="pos-pay" items={payTabs} value={payment} onChange={(v) => !locked && setPayment(v as PayChoice)} style={styles.payTabs} />
+                  {payment === "neopos" ? (
+                    <Text testID="pos-neopos-note" style={[type.caption, { color: colors.textTertiary }]}>{`${neoposNote(neopos.mode)} ${NEOPOS_NOTE}`}</Text>
+                  ) : null}
+                  {payment === "kart" && neoposOn ? (
+                    <Text testID="pos-card-other-note" style={[type.caption, { color: colors.textTertiary }]}>{CARD_OTHER_POS_NOTE}</Text>
+                  ) : null}
                   {payment === "nakit" ? (
                     <FormField testID="pos-paid" label="Alınan nakit (isteğe bağlı)" value={paidText} onChangeText={setPaidText} editable={!locked} keyboardType="decimal-pad" placeholder={formatTry(totals.total)} hint={change > 0 ? `Para üstü ${formatTry(change)}` : undefined} />
                   ) : null}
@@ -931,20 +935,6 @@ export default function PosScreen() {
                   ) : null}
                 </>
               ) : null}
-              {neopos.visible && stage === "pay" && payment === "kart" && !neopos.pending && !uncertain ? (
-                <>
-                  <Button testID="pos-neopos-start" label={`${neopos.test ? "TEST · " : ""}Temassız tahsil et · ${formatTry(totals.total)}`} busy={busy} onPress={openCheckout} />
-                  <Text style={[type.caption, { color: colors.textTertiary }]}>Önce müşteri bilgisi alınır; fatura bu bilgilerle kesilir.</Text>
-                  <Text style={[type.caption, { color: colors.textTertiary }]}>{`PayTR NeoPOS açılır. ${NEOPOS_APPS_TEXT} ${NEOPOS_NOTE}`}</Text>
-                  <Text style={[type.caption, { color: colors.textTertiary }]}>Para PayTR bakiyenize geçer; hesap olarak PayTR hesabınızı seçin. Başka bir POS cihazıyla aldıysanız aşağıdaki düğmeyle kaydedin.</Text>
-                </>
-              ) : null}
-              {neopos.mode === "manual" && stage === "pay" && payment === "kart" && !manualOpen && !uncertain ? (
-                <>
-                  <Button testID="pos-neopos-manual-start" label={`Temassız tahsil et · ${formatTry(totals.total)}`} disabled={busy} onPress={openCheckout} />
-                  <Text style={[type.caption, { color: colors.textTertiary }]}>{`PayTR Mağaza açılır; tutarı NeoPOS'ta girip kartı okutun. ${NEOPOS_NOTE}`}</Text>
-                </>
-              ) : null}
               {uncertain ? (
                 <Notice testID="pos-uncertain" tone="warn" last text="Sepet kilitlendi. Aynı ödemeyi yeniden gönderin; satış ikinci kez kaydedilmez, stok bir kez düşer." />
               ) : null}
@@ -973,11 +963,11 @@ export default function PosScreen() {
               <View style={styles.row2}>
                 {!locked ? <Button variant="secondary" label="Geri" onPress={() => setStage("cart")} style={{ flexGrow: 1 }} /> : null}
                 <Button
-                  testID="pos-charge"
-                  label={uncertain ? "Aynı ödemeyi yeniden gönder" : payment === "acik_hesap" ? `Açık hesaba ${formatTry(totals.total)} yaz` : `${payment === "kart" ? "Kartla" : payment === "karma" ? "Nakit + kart" : "Nakit"} ${formatTry(totals.total)} al`}
+                  testID={payment === "neopos" ? "pos-neopos-start" : "pos-charge"}
+                  label={chargeLabel(payment, { uncertain, test: neopos.test })}
                   busy={busy}
                   disabled={!!neopos.pending || manualOpen}
-                  onPress={() => charge()}
+                  onPress={() => (payment === "neopos" ? openCheckout() : charge())}
                   style={{ flex: 2 }}
                 />
               </View>
@@ -1008,6 +998,7 @@ export default function PosScreen() {
 const styles = StyleSheet.create({
   testBadge: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.sm, borderWidth: 1 },
   neopos: { marginBottom: spacing.sm },
+  payTabs: { marginHorizontal: -spacing.lg },
   neoposActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   rememberRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   wrap: { flex: 1 },
