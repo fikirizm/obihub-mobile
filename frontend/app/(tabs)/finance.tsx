@@ -1,14 +1,14 @@
 import { upcomingSubtitle, upcomingTarget } from "../../src/finance-upcoming";
 import { CashWarnings } from "../../src/components/CashWarnings";
-import React, { useCallback, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
-import { canAccess } from "../../src/auth/permissions";
+import { canAccess, canManage } from "../../src/auth/permissions";
 import { getFinanceOverview, request } from "../../src/api";
 import { getAccountsList, getFxRates } from "../../src/api-finans";
 import { currencyTotals } from "../../src/kasa-ui";
-import { cashHeadline } from "../../src/finance-cash";
+import { cashHeadline, tlDistribution } from "../../src/finance-cash";
 import type { Rates } from "../../src/fx";
 import { capsPath as mfCapsPath, financeMenuVisible } from "../../src/marketplace-finance";
 import { getExpenseModuleEnabled, hasNonBizimhesapIncomingSource } from "../../src/api-gider";
@@ -16,15 +16,16 @@ import { todayIso } from "../../src/finance";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../../src/theme/tokens";
 import { formatDate, formatMoney, formatTry } from "../../src/utils";
-import { AlertIcon, ChartIcon, DownloadIcon, FileTextIcon, InboxIcon, ReceiptIcon, TagIcon, UserIcon, WalletIcon } from "../../src/components/Icons";
+import { AlertIcon, ArrowDownLeftIcon, ArrowRightIcon, ArrowUpRightIcon, ArrowsLeftRightIcon, ChartIcon, ChevronRightIcon, ClockIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, HandCoinsIcon, InboxIcon, ReceiptIcon, TagIcon, UserIcon, WalletIcon } from "../../src/components/Icons";
+import { PressableScale } from "../../src/components/KPICard";
+import { BigAmount, GUTTER } from "../../src/ui/Studio";
+import * as Storage from "../../src/storage";
 import { EmptyState } from "../../src/components/EmptyState";
 import { useFocusLoad } from "../../src/hooks/useFocusLoad";
 import { TabHeader } from "../../src/ui/Header";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
-import { StatCard } from "../../src/ui/RowCard";
 import { Skeleton } from "../../src/components/Skeleton";
 import { InlineEmpty } from "../../src/components/InlineEmpty";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
 import { AgingCard } from "../../src/components/AgingCard";
 import { CountersCard } from "../../src/components/finance/CountersCard";
 import type { FinanceOverview, CashAccount } from "../../src/types";
@@ -32,6 +33,17 @@ import type { FinanceOverview, CashAccount } from "../../src/types";
 export default function FinanceScreen() {
   const { token, user, parasutConnected, accountingProvider } = useAuth();
   const { colors } = useTheme();
+  const pageW = Math.min(useWindowDimensions().width, 560);
+  // Tutar gizleme Panel'le ortak (cihazda).
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    Storage.getItemAsync("dash_hide_amounts_v1").then((v) => setHidden(v === "1")).catch(() => {});
+  }, []);
+  const toggleHidden = () => {
+    const next = !hidden;
+    setHidden(next);
+    Storage.setItemAsync("dash_hide_amounts_v1", next ? "1" : "0").catch(() => {});
+  };
   const [data, setData] = useState<FinanceOverview | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -103,6 +115,14 @@ export default function FinanceScreen() {
   }
 
   const incomingVisible = !bizimhesap || altIncomingSource;
+  const dist = tlDistribution(cashAccounts);
+  // Hızlı işlemler (Design Lab): Tahsilat · Gider · Virman · Raporlar — rolün yapabildikleri.
+  const quick = [
+    customers && { key: "collect", label: "Tahsilat", Icon: HandCoinsIcon, go: () => router.push("/customers") },
+    billing && canManage(user, "billing") && expenseModuleOn && { key: "expense", label: "Gider", Icon: ArrowUpRightIcon, go: () => router.push("/expenses/new") },
+    canManage(user, "billing") && { key: "transfer", label: "Virman", Icon: ArrowsLeftRightIcon, go: () => router.push("/cash/transfer") },
+    financeRead && { key: "reports", label: "Raporlar", Icon: ChartIcon, go: () => router.push("/income-expense") },
+  ].filter(Boolean) as { key: string; label: string; Icon: typeof ChartIcon; go: () => void }[];
   const cash = cashHeadline(cashTotals, data?.cash_balance || 0, fx.rates, fx.date);
   const invoiceSource = parasutConnected ? "Paraşüt" : accountingProvider === "bizimhesap" ? "BizimHesap" : null;
   const upcoming = (data?.upcoming || []).slice(0, 5);
@@ -112,7 +132,7 @@ export default function FinanceScreen() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="finance-screen">
-      <TabHeader title="Finans" eyebrow="Nakit, alacak ve borç" />
+      <TabHeader title="Finans" />
       <ScrollView
         contentContainerStyle={{ paddingBottom: spacing.xxl }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
@@ -142,52 +162,86 @@ export default function FinanceScreen() {
         ) : null}
         {financeRead && data ? (
           <>
-            <HeroCard style={{ marginTop: spacing.xs }}>
-              <Text testID="finance-cash-label" style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>{cash.label}</Text>
-              <Text
-                testID="finance-cash-balance"
-                style={[tabular, { color: ON_HERO.text, fontSize: 36, lineHeight: 42, fontWeight: "800", letterSpacing: -1, marginTop: 2 }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {formatTry(cash.tryAmount)}
-              </Text>
+            {/* T-0144 Design Lab: nakit başlığı (TL büyük, kuruş küçük), döviz satırı, bu ay giren/çıkan, hızlı işlemler. */}
+            <View style={styles.cashBlock}>
+              <Text testID="finance-cash-label" style={[styles.label, { color: colors.textSecondary }]}>{cash.label}</Text>
+              <View style={styles.cashRow}>
+                <View testID="finance-cash-balance" style={{ flexShrink: 1 }}>
+                  <BigAmount value={cash.tryAmount} hidden={hidden} size={46} maxWidth={pageW - 2 * GUTTER - 44} />
+                </View>
+                <PressableScale testID="finance-hide" onPress={toggleHidden} accessibilityRole="button" accessibilityLabel={hidden ? "Tutarları göster" : "Tutarları gizle"} style={styles.eye}>
+                  {hidden ? <EyeOffIcon size={18} color={colors.textSecondary} /> : <EyeIcon size={18} color={colors.textSecondary} />}
+                </PressableScale>
+              </View>
               {cash.foreign.length > 0 ? (
-                <View testID="finance-cash-foreign" style={styles.fxBlock}>
-                  <Text style={styles.fxLabel}>Döviz hesapları (toplama katılmaz)</Text>
-                  <Text style={[tabular, styles.fxValue]} numberOfLines={2}>
-                    {cash.foreign.map((x) => formatMoney(x.amount, x.currency)).join(" · ")}
+                <PressableScale testID="finance-cash-foreign" onPress={() => router.push("/cash")} accessibilityRole="button" accessibilityLabel={`Döviz hesapları, toplama katılmaz: ${cash.foreign.map((x) => formatMoney(x.amount, x.currency)).join(", ")}`} style={styles.fxRow}>
+                  <Text style={[tabular, styles.fxValue, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {hidden ? "••••" : cash.foreign.map((x) => formatMoney(x.amount, x.currency)).join("  /  ")}
                   </Text>
-                  {cash.approx ? (
-                    <Text testID="finance-cash-approx" style={[tabular, styles.fxNote]} numberOfLines={2}>
-                      {`≈ ${formatTry(cash.approx.amount)} toplam TL (yaklaşık) · ${cash.approx.note}`}
-                    </Text>
-                  ) : cash.missingRateNote ? (
-                    <Text style={styles.fxNote}>{cash.missingRateNote}</Text>
-                  ) : null}
-                </View>
+                  <ChevronRightIcon size={14} color={colors.textTertiary} />
+                </PressableScale>
               ) : null}
-              <View style={styles.heroFoot}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: ON_HERO.soft, fontSize: 12, fontWeight: "500" }}>Bu ay giren</Text>
-                  <Text style={[tabular, { color: ON_HERO.live, fontSize: 16, fontWeight: "700", marginTop: 2 }]}>+{formatTry(data.month_cash_in)}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: ON_HERO.soft, fontSize: 12, fontWeight: "500" }}>Bu ay çıkan</Text>
-                  <Text style={[tabular, { color: ON_HERO.text, fontSize: 16, fontWeight: "700", marginTop: 2 }]}>-{formatTry(data.month_cash_out)}</Text>
-                </View>
-              </View>
-            </HeroCard>
-            <CashWarnings accounts={cashAccounts} />
-            <View style={styles.stats}>
-              <StatCard label={data.multiCurrency ? "Alacak (TL)" : "Alacak"} value={formatTry(data.receivable)} tone="success" />
-              <StatCard label={data.multiCurrency ? "Borç (TL)" : "Borç"} value={formatTry(data.payable)} />
+              {cash.foreign.length > 0 ? (
+                <Text testID={cash.approx ? "finance-cash-approx" : undefined} style={[tabular, styles.fxNote, { color: colors.textSecondary }]} numberOfLines={2}>
+                  {cash.approx ? `Döviz toplama katılmaz · ≈ ${hidden ? "••••" : formatTry(cash.approx.amount)} toplam TL (yaklaşık) · ${cash.approx.note}` : cash.missingRateNote || "Döviz hesapları toplama katılmaz."}
+                </Text>
+              ) : null}
             </View>
-            {data.overdue_receivable > 0 || data.overdue_payable > 0 ? (
-              <View style={styles.stats}>
-                <StatCard label="Vadesi geçen alacak" value={formatTry(data.overdue_receivable)} tone={data.overdue_receivable > 0 ? "error" : undefined} />
-                <StatCard label="Vadesi geçen borç" value={formatTry(data.overdue_payable)} tone={data.overdue_payable > 0 ? "error" : undefined} />
+            <View style={[styles.flow, { borderColor: colors.border }]}>
+              <View style={{ flex: 1 }}>
+                <View style={styles.flowHead}>
+                  <ArrowDownLeftIcon size={14} color={colors.primary} />
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>Bu ay giren</Text>
+                </View>
+                <Text style={[tabular, styles.flowValue, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>{hidden ? "••••" : formatTry(data.month_cash_in)}</Text>
               </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.flowHead}>
+                  <ArrowUpRightIcon size={14} color={colors.textSecondary} />
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>Bu ay çıkan</Text>
+                </View>
+                <Text style={[tabular, styles.flowValue, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>{hidden ? "••••" : formatTry(data.month_cash_out)}</Text>
+              </View>
+            </View>
+            {quick.length ? (
+              <View style={[styles.quick, { borderColor: colors.border }]} testID="finance-quick">
+                {quick.map((q, i) => (
+                  <PressableScale key={q.key} testID={`finance-quick-${q.key}`} onPress={q.go} accessibilityRole="button" accessibilityLabel={q.label} style={[styles.quickBtn, i > 0 && { borderLeftWidth: StyleSheet.hairlineWidth * 2, borderLeftColor: colors.border }]}>
+                    <q.Icon size={21} color={colors.textPrimary} />
+                    <Text style={[styles.quickText, { color: colors.textPrimary }]} numberOfLines={1}>{q.label}</Text>
+                  </PressableScale>
+                ))}
+              </View>
+            ) : null}
+            <CashWarnings accounts={cashAccounts} />
+            <Card style={[styles.block, { marginTop: spacing.xs }]}>
+              {data.overdue_receivable > 0 ? (
+                <ListRow testID="finance-overdue-receivable" leading={<IconTile tone="error"><ClockIcon size={20} /></IconTile>} title="Vadesi geçen alacak" subtitle="Tahsil edilmeyi bekliyor" trailing={<Text style={[styles.rowValue, tabular, { color: colors.copper }]}>{hidden ? "••••" : formatTry(data.overdue_receivable)}</Text>} chevron={customers} onPress={customers ? () => router.push("/customers") : undefined} />
+              ) : null}
+              {data.overdue_payable > 0 ? (
+                <ListRow divider={data.overdue_receivable > 0} testID="finance-overdue-payable" leading={<IconTile tone="error"><ClockIcon size={20} /></IconTile>} title="Vadesi geçen borç" subtitle="Ödenmeyi bekliyor" trailing={<Text style={[styles.rowValue, tabular, { color: colors.copper }]}>{hidden ? "••••" : formatTry(data.overdue_payable)}</Text>} chevron={customers} onPress={customers ? () => router.push("/customers") : undefined} />
+              ) : null}
+              <ListRow divider={data.overdue_receivable > 0 || data.overdue_payable > 0} testID="finance-receivable" leading={<IconTile><FileTextIcon size={20} /></IconTile>} title={data.multiCurrency ? "Açık alacak (TL)" : "Açık alacak"} subtitle="Carilerden alacaklar" trailing={<Text style={[styles.rowValue, tabular, { color: colors.textPrimary }]}>{hidden ? "••••" : formatTry(data.receivable)}</Text>} chevron={customers} onPress={customers ? () => router.push("/customers") : undefined} />
+              <ListRow divider testID="finance-payable" leading={<IconTile><FileTextIcon size={20} /></IconTile>} title={data.multiCurrency ? "Açık borç (TL)" : "Açık borç"} subtitle="Tedarikçilere borçlar" trailing={<Text style={[styles.rowValue, tabular, { color: colors.textPrimary }]}>{hidden ? "••••" : formatTry(data.payable)}</Text>} chevron={customers} onPress={customers ? () => router.push("/customers") : undefined} />
+            </Card>
+            {dist.rows.length > 0 ? (
+              <>
+                <SectionTitle title="TL dağılımı" action={<PressableScale testID="finance-dist-accounts" onPress={() => router.push("/cash")} accessibilityRole="button" style={styles.link}><Text style={[styles.linkText, { color: colors.primary }]}>Hesaplar</Text><ArrowRightIcon size={14} color={colors.primary} /></PressableScale>} />
+                <View style={styles.block} testID="finance-dist">
+                  <View style={styles.bar} accessible accessibilityLabel={`TL dağılımı: ${dist.rows.map((r) => `${r.name} yüzde ${Math.round(r.share * 100)}`).join(", ")}`}>
+                    {dist.rows.map((r) => (
+                      <View key={r.id} style={{ flex: Math.max(r.share, 0.015), backgroundColor: colors.primary, opacity: r.tone, borderRadius: 3 }} />
+                    ))}
+                  </View>
+                  {dist.rows.slice(0, 6).map((r, i, all) => (
+                    <View key={r.id} style={[styles.distRow, i < all.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}>
+                      <View style={[styles.swatch, { backgroundColor: colors.primary, opacity: r.tone }]} />
+                      <Text style={[styles.distName, { color: colors.textPrimary }]} numberOfLines={1}>{r.name}</Text>
+                      <Text style={[tabular, styles.rowValue, { color: colors.textPrimary }]}>{hidden ? "••••" : formatTry(r.amount)}</Text>
+                    </View>
+                  ))}
+                </View>
+              </>
             ) : null}
             {data.multiCurrency ? (
               <Text style={[type.caption, { color: colors.textTertiary, marginHorizontal: spacing.lg, marginTop: spacing.xs }]}>
@@ -376,10 +430,24 @@ export default function FinanceScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  stats: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
-  heroFoot: { flexDirection: "row", marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
-  fxBlock: { marginTop: spacing.sm, gap: 2 },
-  fxLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  fxValue: { color: ON_HERO.text, fontSize: 16, fontWeight: "700" },
-  fxNote: { color: ON_HERO.soft, fontSize: 12, marginTop: 2 },
+  cashBlock: { paddingHorizontal: GUTTER, marginTop: 2 },
+  label: { fontSize: 12.5, fontWeight: "500" },
+  cashRow: { flexDirection: "row", alignItems: "center", marginTop: 4 },
+  eye: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  fxRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, alignSelf: "flex-start" },
+  fxValue: { fontSize: 15, fontWeight: "600" },
+  fxNote: { fontSize: 12, marginTop: 2 },
+  flow: { flexDirection: "row", gap: spacing.md, marginHorizontal: GUTTER, marginTop: spacing.md, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  flowHead: { flexDirection: "row", alignItems: "center", gap: 4 },
+  flowValue: { fontSize: 17, fontWeight: "700", marginTop: 4, letterSpacing: -0.4 },
+  quick: { flexDirection: "row", marginHorizontal: GUTTER, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  quickBtn: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, minHeight: 60 },
+  quickText: { fontSize: 12.5, fontWeight: "600" },
+  rowValue: { fontSize: 14, fontWeight: "700" },
+  link: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 },
+  linkText: { fontSize: 13, fontWeight: "700" },
+  bar: { flexDirection: "row", gap: 2, height: 8, marginTop: 8, marginBottom: 6 },
+  distRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50 },
+  swatch: { width: 10, height: 10, borderRadius: 3 },
+  distName: { flex: 1, fontSize: 14, fontWeight: "600" },
 });

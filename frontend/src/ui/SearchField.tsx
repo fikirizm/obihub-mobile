@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing } from "../theme/tokens";
+// T-0144 Design Lab: çerçeveli arama alanı (ince çizgi, odakta marka rengi).
 import { CloseIcon, SearchIcon } from "../components/Icons";
 import { PressableScale } from "../components/KPICard";
 
@@ -27,8 +28,8 @@ export function SearchField({
   const { colors } = useTheme();
   const [focus, setFocus] = useState(false);
   return (
-    <View style={[styles.wrap, !inset && { marginHorizontal: 0 }, large && styles.large, { backgroundColor: colors.fill, borderColor: focus ? colors.primary : "transparent" }]}>
-      <SearchIcon size={18} color={colors.textTertiary} />
+    <View style={[styles.wrap, !inset && { marginHorizontal: 0 }, large && styles.large, { backgroundColor: colors.surface, borderColor: focus ? colors.primary : colors.border }]}>
+      <SearchIcon size={18} color={colors.textSecondary} />
       <TextInput
         testID={testID}
         value={value}
@@ -59,10 +60,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    minHeight: 44,
-    borderRadius: radius.md,
+    minHeight: 47,
+    borderRadius: 13,
     borderWidth: 1,
-    paddingLeft: spacing.sm,
+    paddingLeft: spacing.md - 2,
     marginHorizontal: spacing.lg,
   },
   large: { minHeight: 56, borderRadius: radius.lg, paddingLeft: spacing.md },

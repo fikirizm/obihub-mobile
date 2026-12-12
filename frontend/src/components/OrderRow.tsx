@@ -56,7 +56,7 @@ export function OrderRow({ order, flagInvoice, last }: { order: Order; divider?:
             <Text style={[type.caption, tabular, styles.grow, { color: invoiceFailed ? colors.error : colors.textSecondary }]} numberOfLines={1} ellipsizeMode="middle">
               {invoiceFailed ? "Fatura kesilemedi" : `#${displayOrderNo(order)} · ${relativeDateLabel(order)}`}
             </Text>
-            <View style={[styles.fixed, { flexDirection: "row", gap: 6, maxWidth: "55%" }]}>
+            <View style={[styles.fixed, { flexDirection: "row", gap: 6, maxWidth: "68%" }]}>
               {ret ? <StatusBadge label={ret.label} kind={ret.kind} size="sm" plain /> : null}
               {/* Faz A: parası gelmemiş web havalesi, durum yerine "Havale bekleniyor". */}
               <StatusBadge label={status} kind={transfer ? "warning" : kind} size="sm" plain />

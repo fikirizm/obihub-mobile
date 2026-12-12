@@ -27,6 +27,7 @@ import { orderFlow } from "../../src/order-flow";
 import { Skeleton } from "../../src/components/Skeleton";
 import { useDebounce } from "../../src/hooks/useDebounce";
 import { TabHeader } from "../../src/ui/Header";
+import { UnderlineTabs } from "../../src/ui/Studio";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { SearchField } from "../../src/ui/SearchField";
 import type { Integration, Order } from "../../src/types";
@@ -44,15 +45,15 @@ function OrdersSkeleton() {
   const { colors } = useTheme();
   return (
     <View
-      style={[styles.skeletonCard, { backgroundColor: colors.surface }]}
+      style={styles.skeletonCard}
       accessibilityLabel="Siparişler yükleniyor"
     >
       {[0, 1, 2, 3, 4, 5, 6].map((i) => (
         <View
           key={i}
-          style={[styles.skeletonRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+          style={[styles.skeletonRow, { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}
         >
-          <Skeleton width={36} height={36} borderRadius={10} />
+          <Skeleton width={40} height={40} borderRadius={10} />
           <View style={{ flex: 1, gap: 9 }}>
             <View style={styles.skeletonLine}>
               <Skeleton width={i % 2 ? "48%" : "58%"} height={14} />
@@ -97,7 +98,7 @@ function SwipeableOrder({ order, divider, onPrint, busy, flagInvoice }: { order:
         </PressableScale>
       )}
     >
-      <View style={{ backgroundColor: colors.surface }}>
+      <View style={{ backgroundColor: colors.background }}>
         <OrderRow order={order} divider={divider} flagInvoice={flagInvoice} />
       </View>
     </ReanimatedSwipeable>
@@ -341,10 +342,10 @@ export default function OrdersScreen() {
               accessibilityRole="button"
               accessibilityLabel={reportLink.a11y}
               hitSlop={6}
-              style={[styles.reportBtn, { backgroundColor: colors.primarySoft }]}
+              style={[styles.reportBtn, { borderColor: colors.border }]}
             >
-              <ChartIcon size={16} color={colors.primary} />
-              <Text style={[type.caption, styles.reportText, { color: colors.primary }]} numberOfLines={1}>
+              <ChartIcon size={16} color={colors.textPrimary} />
+              <Text style={[type.caption, styles.reportText, { color: colors.textPrimary }]} numberOfLines={1}>
                 {reportLink.label}
               </Text>
             </PressableScale>
@@ -370,25 +371,22 @@ export default function OrdersScreen() {
           />
         </View>
       ) : null}
-      <ChipRow>
-        {special ? (
-          <Chip testID={staleOnly ? "orders-filter-stale" : "orders-filter-open"} label={openListTitle(openOnly, staleOnly)} selected onPress={() => (setStaleOnly(false), setOpenOnly(false))} />
-        ) : null}
-        {FILTERS.map((f) => (
-          <Chip
-            key={f.key}
-            testID={`orders-filter-${f.key}`}
-            label={f.label}
-            count={groupCount(stats, f.key)}
-            selected={!special && filter === f.key}
-            onPress={() => {
-              setStaleOnly(false);
-              setOpenOnly(false);
-              setFilter(f.key);
-            }}
-          />
-        ))}
-      </ChipRow>
+      {/* T-0144: durum grupları eşit aralıklı alt çizgili sekmeler + sayaç (4+ sekmede yatay kaydırılır). */}
+      <UnderlineTabs
+        testID="orders-filters"
+        style={{ marginTop: spacing.sm }}
+        value={special ? "__special" : filter}
+        onChange={(k) => {
+          if (k === "__special") return;
+          setStaleOnly(false);
+          setOpenOnly(false);
+          setFilter(k as FilterKey);
+        }}
+        items={[
+          ...(special ? [{ key: "__special", label: openListTitle(openOnly, staleOnly), testID: staleOnly ? "orders-filter-stale" : "orders-filter-open" }] : []),
+          ...FILTERS.map((f) => ({ key: f.key, label: f.label, count: groupCount(stats, f.key), testID: `orders-filter-${f.key}` })),
+        ]}
+      />
       {integrations.length > 1 ? (
         <ChipRow>
           <Chip label="Tüm mağazalar" selected={!integrationId} onPress={() => setIntegrationId("")} />
@@ -446,11 +444,11 @@ export default function OrdersScreen() {
             <>
               {head ? (
                 <View testID={`order-group-${head.key}`} style={styles.groupHead} accessibilityRole="header">
-                  <Text style={[type.footnote, styles.groupTitle, { color: colors.textSecondary }]}>{head.title.toLocaleUpperCase("tr-TR")}</Text>
+                  <Text style={[type.footnote, styles.groupTitle, { color: colors.textSecondary }]}>{head.title}</Text>
                   {!hasMore ? <Text style={[type.footnote, tabular, { color: colors.textSecondary }]}>{head.items.length}</Text> : null}
                 </View>
               ) : null}
-            <View style={[{ backgroundColor: colors.surface }, first && styles.first, last && styles.last]}>
+            <View>
               {selectMode ? (
                 (() => {
                   const ok = canCreateHepsiJetShipment(item as any, orderProvider(item));
@@ -539,24 +537,24 @@ export default function OrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  reportBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radius.md },
+  reportBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: spacing.md, borderRadius: 11, borderWidth: 1 },
   reportText: { fontWeight: "700" },
   bulkToggle: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.xs },
   bulkBar: { padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
-  selectRow: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.md },
+  selectRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   checkMark: { fontSize: 13, fontWeight: "800" },
   wrap: { flex: 1 },
   purgeCard: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.group, marginBottom: spacing.sm },
-  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xxl },
+  list: { paddingHorizontal: spacing.lg, paddingTop: 2, paddingBottom: spacing.xxl },
   // Kaydırma eylemi satırın tam yüksekliğini kaplar (satır iki satıra çıksa da).
   swipeAction: { width: 88, alignSelf: "stretch", minHeight: 68, alignItems: "center", justifyContent: "center", gap: 4 },
-  skeletonCard: { borderRadius: radius.group },
-  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 68 },
+  skeletonCard: {},
+  skeletonRow: { flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 12, minHeight: 66 },
   skeletonLine: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs },
   swipeText: { fontSize: 13, fontWeight: "600" },
   first: { borderTopLeftRadius: radius.group, borderTopRightRadius: radius.group, overflow: "hidden" },
   last: { borderBottomLeftRadius: radius.group, borderBottomRightRadius: radius.group, overflow: "hidden" },
-  groupHead: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: spacing.md, marginTop: spacing.lg, marginBottom: spacing.xs },
-  groupTitle: { letterSpacing: 0.3 },
+  groupHead: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.lg, marginBottom: 2 },
+  groupTitle: { fontWeight: "600" },
 });

@@ -763,9 +763,8 @@ export default function OrderDetail() {
     <View style={[styles.wrap, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <StackHeader
-        title={`#${displayOrderNo(order)}`}
-        subtitle={isOffline ? "Çevrimdışı · önbellekten gösteriliyor" : "Sipariş"}
-        right={<PlatformLogo provider={provider} size="sm" />}
+        title="Sipariş detayı"
+        subtitle={isOffline ? "Çevrimdışı · önbellekten gösteriliyor" : undefined}
       />
 
       <ScrollView
@@ -786,16 +785,19 @@ export default function OrderDetail() {
         }
       >
         <OrderHead
+          provider={provider}
+          date={relativeDateLabel(order)}
           eyebrow={`${providerLabel(provider)} · #${displayOrderNo(order)}`}
           name={order.customer_name || "-"}
           total={totalText}
-          meta={`${relativeDateLabel(order)} · ${totalQty} ürün`}
+          amount={Number(order.total_amount || subtotal)}
+          meta={`${totalQty} ürün`}
           onNamePress={goCustomerCard}
           badges={
             <>
-              <StatusBadge label={displayOrderStatus(order, provider)} kind={kind} size="sm" />
+              <StatusBadge label={displayOrderStatus(order, provider)} kind={kind} size="sm" plain />
               {/* B2B: bayinin web siparişi (dealer_customer_id). */}
-              {dealerOrderBadge(order) ? <StatusBadge label={dealerOrderBadge(order)!} kind="info" size="sm" /> : null}
+              {dealerOrderBadge(order) ? <StatusBadge label={dealerOrderBadge(order)!} kind="info" size="sm" plain /> : null}
             </>
           }
         />
@@ -1502,7 +1504,6 @@ export default function OrderDetail() {
               style={[
                 styles.totalRow,
                 {
-                  backgroundColor: colors.surfaceMuted,
                   borderTopColor: colors.border,
                 },
               ]}
@@ -1523,7 +1524,7 @@ export default function OrderDetail() {
 }
 
 const styles = StyleSheet.create({
-  parcelRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  parcelRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
   takeCard: {
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,
@@ -1577,7 +1578,7 @@ const styles = StyleSheet.create({
   },
   rowActions: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   addressRow: {
-    padding: spacing.md,
+    paddingVertical: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: spacing.sm,
   },
@@ -1591,14 +1592,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: spacing.sm,
-    padding: spacing.md,
+    paddingVertical: spacing.md,
   },
   fullBtn: { flexBasis: "100%" },
   cardNotice: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    marginHorizontal: spacing.md,
     marginBottom: spacing.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -1607,7 +1607,6 @@ const styles = StyleSheet.create({
   statusWrap: { paddingHorizontal: spacing.lg },
   statusHint: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   breakdown: {
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -1627,18 +1626,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    padding: spacing.md,
+    paddingVertical: spacing.md,
   },
   itemRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
   },
   itemImg: {
-    width: 56,
-    height: 56,
+    width: 48,
+    height: 52,
     borderRadius: radius.md,
     overflow: "hidden",
     alignItems: "center",
@@ -1654,11 +1652,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomLeftRadius: radius.lg - 1,
-    borderBottomRightRadius: radius.lg - 1,
   },
   totalValue: { flexShrink: 1, textAlign: "right", maxWidth: "62%" },
   skHero: {

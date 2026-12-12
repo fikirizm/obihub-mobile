@@ -9,13 +9,14 @@ import { badgeText, capsPath as mqCapsPath, countsPath as mqCountsPath, question
 import { useNotifications } from "../../src/notifications/store";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, type } from "../../src/theme/tokens";
-import { BellIcon, ChartIcon, DownloadIcon, FileTextIcon, UserIcon, LogoutIcon, MailIcon, PackageIcon, PhoneIcon, ReceiptIcon, RefreshIcon, SearchIcon, SettingsIcon, SparkleIcon, TruckIcon, WalletIcon } from "../../src/components/Icons";
+import { ObiMarkIcon, ScanLineIcon, BellIcon, ChartIcon, DownloadIcon, FileTextIcon, UserIcon, LogoutIcon, MailIcon, PackageIcon, PhoneIcon, ReceiptIcon, RefreshIcon, SearchIcon, SettingsIcon, SparkleIcon, TruckIcon, WalletIcon } from "../../src/components/Icons";
 import { EmptyState } from "../../src/components/EmptyState";
 import { SearchField } from "../../src/ui/SearchField";
 import { loadCache, saveCache } from "../../src/offlineCache";
 import { favorites, groupMenu, pushRecent, RECENT_KEY, searchMenu, type MenuEntry } from "../../src/menu-items";
 import { canAccess, canManage, canSeeReceipts, canSell } from "../../src/auth/permissions";
 import { TabHeader } from "../../src/ui/Header";
+import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { Card, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 
@@ -94,7 +95,7 @@ export default function MenuScreen() {
       };
     }, [token, canQuestions])
   );
-  const { colors } = useTheme();
+  const { colors, studio } = useTheme();
   const { unread } = useNotifications();
   const { confirm } = useFeedback();
 
@@ -184,8 +185,15 @@ export default function MenuScreen() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="menu-screen">
-      <TabHeader title="Menü" eyebrow={user?.company_name || undefined} />
+      <TabHeader title="Menü" />
       <SearchField testID="menu-search" value={query} onChangeText={setQuery} placeholder="Menüde ara" />
+      {/* T-0144 Design Lab: aramanın altında iki kısayol (Hızlı satış yetkisi yoksa yalnız Obi). */}
+      {!q ? (
+        <ButtonGroup style={styles.tools}>
+          {canSell(user) ? <Button testID="menu-quick-sale" size="sm" variant="secondary" label="Hızlı satış" icon={<ScanLineIcon size={18} color={colors.textPrimary} />} onPress={() => router.push("/pos")} /> : null}
+          <Button testID="menu-obi" size="sm" variant="secondary" label="Obi'ye sor" icon={<ObiMarkIcon size={18} colors={studio.obiText} />} onPress={() => router.push("/obi/new" as any)} />
+        </ButtonGroup>
+      ) : null}
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {q ? (
           results.length > 0 ? (
@@ -240,5 +248,6 @@ export default function MenuScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
+  tools: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
   countPill: { minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11, alignItems: "center", justifyContent: "center" },
 });

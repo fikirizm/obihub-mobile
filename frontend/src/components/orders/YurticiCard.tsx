@@ -130,7 +130,7 @@ export function YurticiCard({ order, onChanged }: { order: any; onChanged: () =>
 
 const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
-  body: { padding: spacing.md, gap: spacing.sm },
+  body: { paddingVertical: spacing.md, gap: spacing.sm },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   note: { borderRadius: radius.md, padding: spacing.sm },
 });

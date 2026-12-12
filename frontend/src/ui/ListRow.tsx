@@ -5,20 +5,25 @@ import { radius, spacing, type } from "../theme/tokens";
 import { ChevronRightIcon } from "../components/Icons";
 import { PressableScale } from "../components/KPICard";
 
-// Gruplu liste kabı: ilişkili satırları tek yüzeyde toplar; kenarlık ve gölge yok.
+// T-0144 Design Lab: liste grubu kartsızdır — zemin sayfayla aynı, satırlar ince çizgiyle ayrılır, grubun altında çizgi.
+// İçindeki ListRow yatay boşluk almaz (kenar boşluğu grubun marjından gelir; başlıklarla aynı hizada).
+const InCard = React.createContext(false);
+
 export function Card({ children, style, padded }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean }) {
   const { colors } = useTheme();
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: colors.surface },
-        padded && { padding: spacing.md },
-        style,
-      ]}
-    >
-      {children}
-    </View>
+    <InCard.Provider value={true}>
+      <View
+        style={[
+          styles.card,
+          { borderBottomColor: colors.border },
+          padded && { paddingVertical: spacing.md },
+          style,
+        ]}
+      >
+        {children}
+      </View>
+    </InCard.Provider>
   );
 }
 
@@ -26,7 +31,7 @@ export function SectionTitle({ title, action }: { title: string; action?: React.
   const { colors } = useTheme();
   return (
     <View style={styles.sectionHead}>
-      <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary, flex: 1 }]}>
+      <Text accessibilityRole="header" style={[styles.sectionText, { color: colors.textPrimary, flex: 1 }]}>
         {title}
       </Text>
       {action}
@@ -63,17 +68,18 @@ export function ListRow({
   accessibilityLabel?: string;
 }) {
   const { colors } = useTheme();
+  const flat = React.useContext(InCard);
   const content = (
-    <View style={styles.row}>
-      {/* Ayraç metin sütunundan başlar (prototip). */}
-      {divider ? <View pointerEvents="none" style={[styles.divider, { left: leading ? 60 : spacing.md, backgroundColor: colors.border }]} /> : null}
+    <View style={[styles.row, flat && styles.rowFlat]}>
+      {/* Grupta ayraç tam genişlik; grup dışında metin sütunundan başlar. */}
+      {divider ? <View pointerEvents="none" style={[styles.divider, { left: flat ? 0 : leading ? 60 : spacing.md, backgroundColor: colors.border }]} /> : null}
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[type.rowTitle, { color: destructive ? colors.error : colors.textPrimary }]} numberOfLines={1}>
+        <Text style={[styles.title, { color: destructive ? colors.error : colors.textPrimary }]} numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
-          <Text style={[type.footnote, { color: colors.textSecondary, marginTop: 1 }]} numberOfLines={2}>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={2}>
             {subtitle}
           </Text>
         ) : null}
@@ -101,37 +107,41 @@ export function ListRow({
   );
 }
 
-// Menü ve liste satırı simge kutusu: tek tonlu. Renk yalnız anlamı varsa (hata, uyarı, seçili) değişir;
+// Menü ve liste satırı simgesi (T-0144): zeminsiz nötr çizgi simge. Renk yalnız anlamı varsa (hata, uyarı, seçili) değişir;
 // simgenin rengini kutu verir, çağıran ekran vermez.
 export function IconTile({ children, tone }: { children: React.ReactNode; tone?: "error" | "warning" | "muted" | "selected" }) {
   const { colors } = useTheme();
   const [bg, fg] =
     tone === "error"
-      ? [colors.errorBg, colors.error]
+      ? ["transparent", colors.error]
       : tone === "warning"
-        ? [colors.warningBg, colors.amber]
+        ? ["transparent", colors.amber]
         : tone === "selected"
           ? [colors.primary, colors.onPrimary]
-          : [colors.fill, tone === "muted" ? colors.textSecondary : colors.primary];
+          : ["transparent", tone === "muted" ? colors.textSecondary : colors.textPrimary];
   return (
-    <View style={[styles.tile, { backgroundColor: bg }]}>
+    <View style={[styles.tile, tone === "selected" && { width: 32 }, { backgroundColor: bg }]}>
       {React.isValidElement<{ color?: string }>(children) ? React.cloneElement(children, { color: fg }) : children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.group, overflow: "hidden" },
+  card: { borderBottomWidth: StyleSheet.hairlineWidth * 2 },
   sectionHead: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.lg,
     marginTop: spacing.xl,
-    marginBottom: spacing.sm,
+    marginBottom: 2,
   },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
-  divider: { position: "absolute", top: 0, right: 0, height: StyleSheet.hairlineWidth },
+  sectionText: { fontSize: 18, lineHeight: 24, fontWeight: "700", letterSpacing: -0.5 },
+  title: { fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
+  subtitle: { fontSize: 12.5, lineHeight: 17, fontWeight: "500", marginTop: 2 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 62, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  rowFlat: { paddingHorizontal: 0, gap: 13 },
+  divider: { position: "absolute", top: 0, right: 0, height: StyleSheet.hairlineWidth * 2 },
   leading: { alignItems: "center", justifyContent: "center" },
   trailing: { alignItems: "flex-end", justifyContent: "center", gap: 4 },
-  tile: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  tile: { width: 26, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
 });

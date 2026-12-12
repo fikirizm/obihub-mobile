@@ -24,3 +24,18 @@ export function cashHeadline(totals: Line[] | null | undefined, fallbackTry: num
     missingRateNote: foreign.length && !ap ? "Döviz bakiyeleri TL toplamına katılmadı (kur alınamadı)." : null,
   };
 }
+
+// T-0144 Finans "TL dağılımı": yalnız TL (para birimi boşsa TL) ve artı bakiyeli hesaplar, büyükten küçüğe.
+// Tek renk ailesi; ton (0,35–1) tutara göre koyudan açığa: en büyük 1, diğerleri sırayla açılır.
+export function tlDistribution(accounts: { id: string; name?: string; currency?: string; balance: number }[]) {
+  const rows = (Array.isArray(accounts) ? accounts : [])
+    .filter((a) => String(a.currency || "TRY").toUpperCase() === "TRY" && Number(a.balance) > 0)
+    .map((a) => ({ id: a.id, name: a.name || "Hesap", amount: Math.round(Number(a.balance) * 100) / 100 }))
+    .sort((a, b) => b.amount - a.amount);
+  const total = Math.round(rows.reduce((s, r) => s + r.amount, 0) * 100) / 100;
+  const n = rows.length;
+  return {
+    total,
+    rows: rows.map((r, i) => ({ ...r, share: total > 0 ? Math.round((r.amount / total) * 1000) / 1000 : 0, tone: n > 1 ? Math.round((1 - (0.65 * i) / (n - 1)) * 100) / 100 : 1 })),
+  };
+}

@@ -125,7 +125,7 @@ export function HbParcelCard({ token, orderId, canWrite, onSaved }: { token: str
 }
 
 const styles = StyleSheet.create({
-  pad: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  pad: { paddingVertical: spacing.sm },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   warn: { flexDirection: "row", gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, alignItems: "flex-start" },
   stepper: { flexDirection: "row", alignItems: "center", gap: spacing.xs },

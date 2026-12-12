@@ -43,4 +43,21 @@ t("kur tarihi yoksa yalnız kaynak", () => {
   const h = m.cashHeadline([{ currency: "TRY", amount: 0 }, { currency: "USD", amount: 1 }], 0, rates, undefined);
   assert.equal(h.approx.note, "TCMB alış kuru");
 });
+t("TL dağılımı: yalnız TL ve artı bakiye, tutara göre sıralı, ton koyudan açığa (T-0144)", () => {
+  const d = m.tlDistribution([
+    { id: "a", name: "Kasa", currency: "TRY", balance: 100 },
+    { id: "b", name: "Banka", currency: "TRY", balance: 300 },
+    { id: "c", name: "USD", currency: "USD", balance: 900 },
+    { id: "d", name: "Eksi", currency: "TRY", balance: -50 },
+    { id: "e", name: "POS", balance: 100 },
+  ]);
+  assert.deepEqual(d.rows.map((r) => r.id), ["b", "a", "e"]);
+  assert.equal(d.total, 500);
+  assert.deepEqual(d.rows.map((r) => r.share), [0.6, 0.2, 0.2]);
+  assert.equal(d.rows[0].tone, 1);
+  assert.ok(d.rows[1].tone < 1 && d.rows[1].tone >= 0.35);
+  assert.ok(d.rows[2].tone <= d.rows[1].tone);
+  assert.deepEqual(m.tlDistribution([]).rows, []);
+  assert.equal(m.tlDistribution([{ id: "x", currency: "TRY", balance: 0 }]).total, 0);
+});
 console.log(`\n${n} test geçti`);
