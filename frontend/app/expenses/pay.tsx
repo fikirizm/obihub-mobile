@@ -41,6 +41,9 @@ import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { runVoidCollection } from "../../src/collection-flow";
 import { FormField } from "../../src/ui/FormField";
+import { ChevronRightIcon } from "../../src/components/Icons";
+import { ActionSheet } from "../../src/ui/Sheet";
+import { PressableScale } from "../../src/components/KPICard";
 import { StackHeader } from "../../src/ui/Header";
 import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import { BigText, Figures, Notice } from "../../src/ui/Studio";
@@ -88,6 +91,8 @@ export default function PayablePayScreen() {
   const mayWrite = canManage(user, "billing");
 
   const [info, setInfo] = useState<PayableInfo | null>(null);
+  // T-0145: ödeme satırına dokununca işlem penceresi; Sil en altta Riskli işlemler.
+  const [actPay, setActPay] = useState<any | null>(null);
   const [accounts, setAccounts] = useState<CashAccount[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState("");
@@ -251,7 +256,14 @@ export default function PayablePayScreen() {
         <SectionTitle title="Ödemeler" />
         <LineGroup style={styles.block}>
           {info.items.map((p, i) => (
-            <View key={p.id || i} testID={`payable-payment-${p.id}`} style={[styles.prev, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+            <PressableScale
+              key={p.id || i}
+              testID={`payable-payment-${p.id}`}
+              disabled={!p.canVoid}
+              onPress={p.canVoid ? () => setActPay(p) : undefined}
+              accessibilityRole={p.canVoid ? "button" : undefined}
+              style={[styles.prev, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
+            >
               <Text style={[type.callout, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
                 {[formatDate(p.date), p.method === "employee" ? `Çalışan cebinden${p.employee_name ? ` · ${p.employee_name}` : ""}` : p.account_name || null, p.completed ? null : "kayıt tamamlanıyor"].filter(Boolean).join(" · ")}
               </Text>
@@ -259,8 +271,8 @@ export default function PayablePayScreen() {
                 <Text style={[type.callout, tabular, { color: colors.textPrimary, fontWeight: "600" }]}>{formatMoney(p.amount, p.currency)}</Text>
                 {p.fx ? <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{paymentLine({ amount: p.fx.amount, currency: p.fx.currency })}</Text> : null}
               </View>
-              {p.canVoid ? <Button testID={`payable-payment-${p.id}-void`} size="sm" variant="ghost" label="Sil" onPress={() => voidPayment(p)} /> : null}
-            </View>
+              {p.canVoid ? <ChevronRightIcon size={14} color={colors.textTertiary} /> : null}
+            </PressableScale>
           ))}
           {info.voidedItems.map((p, i) => (
             <View
@@ -505,6 +517,16 @@ export default function PayablePayScreen() {
         subtitle={params.title ? String(params.title) : undefined}
       />
       {body()}
+      {actPay ? (
+        <ActionSheet
+          visible
+          testID="payable-payment-actions"
+          title="Ödeme"
+          sub={[formatDate(actPay.date), formatMoney(actPay.amount, actPay.currency)].join(" · ")}
+          onClose={() => setActPay(null)}
+          risky={[{ key: "void", label: "Sil", testID: `payable-payment-${actPay.id}-void`, onPress: () => voidPayment(actPay) }]}
+        />
+      ) : null}
     </View>
   );
 }

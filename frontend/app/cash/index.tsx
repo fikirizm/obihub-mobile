@@ -165,14 +165,15 @@ export default function CashScreen() {
                 <View testID="cash-total-balance">
                   <BigAmount value={tryTotal} size={40} />
                 </View>
-                <View style={[styles.headFoot, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
-                  <Text style={[styles.headFootText, tabular, { color: colors.textSecondary }]}>{`${accounts.length} hesap`}</Text>
-                  {foreign.length > 0 ? (
+                {/* PM T-0145: hesap sayısı başlıkta; burada yalnız döviz hesapları (Finans ekranındaki dille), yoksa satır yok. */}
+                {foreign.length > 0 ? (
+                  <View style={[styles.headFoot, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
+                    <Text style={[styles.headFootText, { color: colors.textSecondary }]}>Döviz hesapları</Text>
                     <Text testID="cash-foreign-totals" style={[styles.headFootValue, tabular, { color: colors.textPrimary }]} numberOfLines={2}>
-                      {foreign.map((x) => formatMoney(x.amount, x.currency)).join(" · ")}
+                      {foreign.map((x) => formatMoney(x.amount, x.currency)).join("  /  ")}
                     </Text>
-                  ) : null}
-                </View>
+                  </View>
+                ) : null}
               </View>
             </SafeAnimatedView>
           ) : null}

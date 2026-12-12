@@ -35,8 +35,6 @@ export const palette = {
     n11Soft: "#EEF2FF",
     woo: "#7F54B3",
     wooSoft: "#F4EEFB",
-    heroGradientStart: "#13213A",
-    heroGradientEnd: "#0B1424",
     heroAccent: "#21C6C7",
     amber: "#D97706",
     amberSoft: "#FFF7E6",
@@ -86,8 +84,6 @@ export const palette = {
     n11Soft: "#1E1B4B",
     woo: "#A78BFA",
     wooSoft: "#1F1635",
-    heroGradientStart: "#162238",
-    heroGradientEnd: "#0C1320",
     heroAccent: "#21C6C7",
     amber: "#F59E0B",
     amberSoft: "#3A2706",
@@ -130,17 +126,6 @@ export const radius = {
   // Prototip köşeleri: gruplu liste 14, imza yüzeyi 22.
   group: 14,
   hero: 22,
-};
-
-// İmza yüzeyi her iki temada koyudur; üstündeki renkler temadan bağımsızdır.
-export const onHero = {
-  text: "#FFFFFF",
-  soft: "rgba(255,255,255,0.72)",
-  faint: "rgba(255,255,255,0.14)",
-  live: "#21C6C7",
-  ink: "#0B1424",
-  warn: "#FCD34D",
-  bad: "#FCA5A5",
 };
 
 export const fontSize = {

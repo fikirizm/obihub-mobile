@@ -19,6 +19,9 @@ import { Note } from "../../src/components/sms/SmsParts";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
+import { ActionSheet } from "../../src/ui/Sheet";
+import { PressableScale } from "../../src/components/KPICard";
+import { ChevronRightIcon } from "../../src/components/Icons";
 import { StackHeader } from "../../src/ui/Header";
 import { GUTTER } from "../../src/ui/Studio";
 import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
@@ -35,6 +38,8 @@ export default function EmployeeDetailScreen() {
   const mayWrite = canManage(user, "billing");
   const today = istanbulToday();
   const [emp, setEmp] = useState<any>(null);
+  // T-0145: hareket satırına dokununca işlem penceresi; Sil en altta Riskli işlemler.
+  const [actEntry, setActEntry] = useState<{ txnId: any; title: string; sub: string; amount: string; id: string } | null>(null);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [accounts, setAccounts] = useState<CashAccount[]>([]);
@@ -199,15 +204,23 @@ export default function EmployeeDetailScreen() {
             {rows.length ? (
               rows.map((r, i) => {
                 const v = statementRow(r);
+                const canAct = mayWrite && v.canVoid;
                 return (
-                  <View key={v.id} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]} testID={`employee-entry-${v.id}`}>
+                  <PressableScale
+                    key={v.id}
+                    disabled={!canAct}
+                    onPress={canAct ? () => setActEntry({ txnId: v.txnId, title: v.title, sub: v.sub, amount: v.amount, id: v.id }) : undefined}
+                    accessibilityRole={canAct ? "button" : undefined}
+                    style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
+                    testID={`employee-entry-${v.id}`}
+                  >
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[type.body, { color: v.reversed ? colors.textTertiary : colors.textPrimary, textDecorationLine: v.reversed ? "line-through" : "none" }]} numberOfLines={1}>{v.title}</Text>
                       <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={2}>{v.sub}</Text>
                     </View>
                     <Text style={[type.callout, tabular, { color: v.reversed ? colors.textTertiary : colors.textPrimary }]}>{v.amount}</Text>
-                    {mayWrite && v.canVoid ? <Button testID={`employee-void-${v.id}`} size="sm" variant="ghost" label="Sil" onPress={() => voidTxn(v.txnId, v.title)} /> : null}
-                  </View>
+                    {canAct ? <ChevronRightIcon size={14} color={colors.textTertiary} /> : null}
+                  </PressableScale>
                 );
               })
             ) : (
@@ -229,6 +242,16 @@ export default function EmployeeDetailScreen() {
           ) : null}
         </ScrollView>
       )}
+      {actEntry ? (
+        <ActionSheet
+          visible
+          testID="employee-entry-actions"
+          title={actEntry.title}
+          sub={[actEntry.sub, actEntry.amount].filter(Boolean).join(" · ")}
+          onClose={() => setActEntry(null)}
+          risky={[{ key: "void", label: "Sil", testID: `employee-void-${actEntry.id}`, onPress: () => voidTxn(actEntry.txnId, actEntry.title) }]}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

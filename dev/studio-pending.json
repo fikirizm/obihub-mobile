@@ -1,8 +1,1 @@
-[
- "src/theme/tokens.ts",
- "src/ui/Chip.tsx",
- "src/ui/DetailHero.tsx",
- "src/ui/HeroCard.tsx",
- "src/ui/RowCard.tsx",
- "src/ui/SummaryHero.tsx"
-]
+[]

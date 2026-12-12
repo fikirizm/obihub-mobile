@@ -45,6 +45,7 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { POS_PREPAID_NOTE, posPrepaid } from "../../src/pos-invoice";
 import { archiveText } from "../../src/cancel-chain";
 import { StackHeader } from "../../src/ui/Header";
+import { ActionSheet, type SheetAction } from "../../src/ui/Sheet";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { LocalInvoice } from "../../src/types";
 
@@ -113,6 +114,8 @@ export default function LocalInvoiceDetailScreen() {
   // T-0142: tahsilat takibinden hatırlatma koşulu ve alıcı ("Hatırlat" bağlamsal işlem).
   const [followup, setFollowup] = useState<{ canRemind: boolean; recipient?: string } | null>(null);
   const [voidingId, setVoidingId] = useState<string | null>(null);
+  // T-0145: tahsilat satırına dokununca işlem penceresi (Sil en altta Riskli işlemler).
+  const [payAct, setPayAct] = useState<any | null>(null);
   // C4 eki: firmada tahsilatı Paraşüt'e yazma açık mı (okunamazsa kapalı).
   const [caps, setCaps] = useState<{ payment_sync: boolean }>({ payment_sync: false });
   const [psBusy, setPsBusy] = useState<string | null>(null);
@@ -570,6 +573,19 @@ export default function LocalInvoiceDetailScreen() {
   const paidRatio = total > 0 ? Math.min(1, Math.max(0, paid / total)) : 0;
   const showProgress = total > 0 && !isCancelled;
   const amount = (color: string, strong?: boolean) => [strong ? type.bodyStrong : type.callout, tabular, { color }];
+  // T-0145: tahsilat satırının işlemleri (pencerede); Sil en altta Riskli işlemler.
+  const payActions = (p: any) => {
+    const acts = mayWrite ? invoicePaymentActions(inv, p) : null;
+    const ps = parasutPayView(p, { linked: Boolean(inv.parasut_invoice_id), locked: !mayWrite || Boolean(inv.officialize_lock), canSend: caps.payment_sync });
+    const actions: SheetAction[] = [
+      ...(ps ? ps.actions.map((a) => ({ key: `ps-${a}`, label: PARASUT_ACTION_LABELS[a], testID: `invoice-pay-parasut-${a}-${p.id}`, busy: psBusy === p.id, disabled: Boolean(psBusy) || Boolean(busy), onPress: () => onParasutAction(p, a) })) : []),
+      ...(mayWrite && canUnmatch(p) ? [{ key: "unmatch", label: "Eşleşmeyi kaldır", testID: `invoice-pay-unmatch-${p.id}`, busy: voidingId === p.id, disabled: Boolean(busy), onPress: () => onUnmatch(p) }] : []),
+      ...(acts?.release ? [{ key: "release", label: "Mahsubu geri al", testID: `invoice-offset-release-${p.id}`, busy: voidingId === p.id, disabled: Boolean(busy), onPress: () => onReleaseOffset(p) }] : []),
+      ...(acts?.edit ? [{ key: "edit", label: "Düzenle", testID: `invoice-pay-edit-${p.id}`, disabled: Boolean(busy), onPress: () => onEditPayment(p) }] : []),
+    ];
+    const risky: SheetAction[] = acts && (acts.edit || acts.void) ? [{ key: "void", label: "Sil", testID: `invoice-pay-void-${p.id}`, busy: voidingId === p.id, disabled: Boolean(busy), onPress: () => onVoidPayment(p) }] : [];
+    return { actions, risky, any: actions.length + risky.length > 0 };
+  };
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="local-invoice-detail">
@@ -798,6 +814,9 @@ export default function LocalInvoiceDetailScreen() {
                 return (
                 <View key={p.id || i}>
                 <ListRow
+                  testID={`invoice-pay-row-${p.id}`}
+                  onPress={payActions(p).any ? () => setPayAct(p) : undefined}
+                  chevron={payActions(p).any}
                   divider={i > 0}
                   leading={
                     <IconTile>
@@ -814,28 +833,7 @@ export default function LocalInvoiceDetailScreen() {
                     <Text style={[type.caption, { color: psColor, flexShrink: 1 }]}>
                       {[ps.label, ps.note, ps.detail].filter(Boolean).join(" · ")}
                     </Text>
-                    {ps.actions.map((a) => (
-                      <Button key={a} testID={`invoice-pay-parasut-${a}-${p.id}`} size="sm" variant="secondary" label={PARASUT_ACTION_LABELS[a]} busy={psBusy === p.id} disabled={Boolean(psBusy) || Boolean(busy)} onPress={() => onParasutAction(p, a)} />
-                    ))}
                   </View>
-                ) : null}
-                {mayWrite && canUnmatch(p) ? (
-                  <View style={styles.rowActs}>
-                    <Button testID={`invoice-pay-unmatch-${p.id}`} size="sm" variant="secondary" label="Eşleşmeyi kaldır" busy={voidingId === p.id} disabled={Boolean(busy)} onPress={() => onUnmatch(p)} />
-                  </View>
-                ) : null}
-                {acts?.release ? (
-                  <View style={styles.rowActs}>
-                    <Button testID={`invoice-offset-release-${p.id}`} size="sm" variant="secondary" label="Mahsubu geri al" busy={voidingId === p.id} disabled={Boolean(busy)} onPress={() => onReleaseOffset(p)} />
-                  </View>
-                ) : null}
-                {acts && (acts.edit || acts.void) ? (
-                  <ButtonGroup compact style={styles.rowActs}>
-                    {acts.edit ? (
-                      <Button testID={`invoice-pay-edit-${p.id}`} size="sm" variant="secondary" label="Düzenle" disabled={Boolean(busy)} onPress={() => onEditPayment(p)} />
-                    ) : null}
-                    <Button testID={`invoice-pay-void-${p.id}`} size="sm" variant="destructive" label="Sil" busy={voidingId === p.id} disabled={Boolean(busy)} onPress={() => onVoidPayment(p)} />
-                  </ButtonGroup>
                 ) : null}
                 </View>
                 );
@@ -863,6 +861,17 @@ export default function LocalInvoiceDetailScreen() {
           </View>
         ) : null}
       </ScrollView>
+      {payAct ? (
+        <ActionSheet
+          visible
+          testID="invoice-pay-actions"
+          title={payAct.source === "cheque" ? "Çek" : payAct.source === "offset" ? "Mahsup" : PAYMENT_METHODS.find((m) => m.value === payAct.method)?.label || payAct.method || "Ödeme"}
+          sub={`${formatDate(payAct.date)} · ${formatMoney(payAct.amount, cur)}`}
+          onClose={() => setPayAct(null)}
+          actions={payActions(payAct).actions}
+          risky={payActions(payAct).risky}
+        />
+      ) : null}
     </View>
   );
 }
@@ -888,7 +897,6 @@ const styles = StyleSheet.create({
   progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
   progressFill: { height: 6, borderRadius: 3 },
   psRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, paddingBottom: spacing.sm, marginTop: -spacing.xs },
-  rowActs: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, paddingBottom: spacing.sm, marginTop: -spacing.xs },
   skeleton: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.md },
   skeletonHero: { gap: spacing.lg },
   skeletonHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },

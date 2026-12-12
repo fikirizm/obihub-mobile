@@ -19,6 +19,7 @@ import { formatDate, formatMoney } from "../../src/utils";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
+import { ActionSheet } from "../../src/ui/Sheet";
 import { BigText, DetailHead, GUTTER, Notice } from "../../src/ui/Studio";
 import { ClassChips } from "../../src/components/ClassChips";
 import { useClassNames } from "../../src/classification-store";
@@ -222,6 +223,8 @@ export default function CustomerDetailScreen() {
 
   // Aşama 4 / P11: tahsilat satırında Düzenle / Sil (yalnız sunucunun actions'ına göre).
   const [voiding, setVoiding] = useState<string | null>(null);
+  // T-0145: satıra dokununca işlem penceresi (Düzenle; Sil en altta Riskli işlemler).
+  const [actRow, setActRow] = useState<PartyLedgerRow | null>(null);
   const onEditCollection = (r: PartyLedgerRow, rowCur: string) => {
     if (!r.collection) return;
     const c = ledgerCollection(r, legacyIdOf(id));
@@ -507,6 +510,9 @@ export default function CustomerDetailScreen() {
                   <View key={r.id || i}>
                   <ListRow
                     divider={i > 0}
+                    testID={`ledger-row-${r.id}`}
+                    onPress={acts || tActs ? () => setActRow(r) : src ? () => router.push({ pathname: src.pathname as any, params: src.params }) : undefined}
+                    chevron={Boolean(acts || tActs || src)}
                     leading={
                       <IconTile>
                         {isCredit ? <DownloadIcon size={18} color={colors.success} /> : <ReceiptIcon size={18} color={colors.textSecondary} />}
@@ -514,38 +520,12 @@ export default function CustomerDetailScreen() {
                     }
                     title={r.description || r.reference || "Hareket"}
                     subtitle={isCancelledRow(r) ? `${formatDate(r.date)} · iptal edildi` : formatDate(r.date)}
-                    meta={r.balance != null ? `Bakiye ${formatMoney(r.balance, rowCur)}` : undefined}
                     trailing={
                       <Text style={[type.bodyStrong, tabular, { color: isCredit ? colors.success : colors.textPrimary }]}>
                         {isCredit ? `-${formatMoney(credit, rowCur)}` : `+${formatMoney(debit, rowCur)}`}
                       </Text>
                     }
                   />
-                  {src ? (
-                    <Pressable testID={`ledger-source-${r.id}`} onPress={() => router.push({ pathname: src.pathname as any, params: src.params })} hitSlop={6} accessibilityRole="link" style={styles.srcLink}>
-                      <Text style={[type.caption, { color: colors.primary, fontWeight: "600" }]}>{src.label}</Text>
-                    </Pressable>
-                  ) : null}
-                  {acts ? (
-                    <ButtonGroup compact style={styles.rowActs}>
-                      {acts.edit ? (
-                        <Button testID={`ledger-edit-${r.id}`} size="sm" variant="secondary" label="Düzenle" disabled={Boolean(voiding)} onPress={() => onEditCollection(r, rowCur)} />
-                      ) : null}
-                      {acts.void ? (
-                        <Button testID={`ledger-void-${r.id}`} size="sm" variant="destructive" label="Sil" busy={voiding === (r.id || r.collection?.id)} disabled={Boolean(voiding)} onPress={() => onVoidCollection(r, rowCur)} />
-                      ) : null}
-                    </ButtonGroup>
-                  ) : null}
-                  {tActs ? (
-                    <ButtonGroup compact style={styles.rowActs}>
-                      {tActs.edit ? (
-                        <Button testID={`ledger-transfer-edit-${r.id}`} size="sm" variant="secondary" label="Düzenle" disabled={Boolean(voiding)} onPress={() => openTransfer(r)} />
-                      ) : null}
-                      {tActs.void ? (
-                        <Button testID={`ledger-transfer-void-${r.id}`} size="sm" variant="destructive" label="Sil" busy={voiding === (r.id || r.transfer?.id)} disabled={Boolean(voiding)} onPress={() => onVoidTransfer(r, rowCur)} />
-                      ) : null}
-                    </ButtonGroup>
-                  ) : null}
                   </View>
                 );
               })}
@@ -568,14 +548,41 @@ export default function CustomerDetailScreen() {
         {/* Dalga 2 (C-15): notlar ve mesajlar; yalnız kayıtlı cari kartında. */}
         {token && registered ? <PartyTimeline token={token} customerId={legacyIdOf(id)} mayWrite={mayManage} /> : null}
       </ScrollView>
+      {actRow
+        ? (() => {
+            const r = actRow;
+            const rowCur = (r.currency || curLabel).toUpperCase().replace("TRL", "TRY");
+            const acts = mayCollect || mayVoidAny ? ledgerRowActions(r) : null;
+            const tActs = mayCollect && !acts ? transferRowActions(r) : null;
+            const src = sourceTarget(r);
+            const credit = Number(r.credit || 0);
+            const amountText = credit > 0 ? `-${formatMoney(credit, rowCur)}` : `+${formatMoney(Number(r.debit || 0), rowCur)}`;
+            return (
+              <ActionSheet
+                visible
+                testID="ledger-actions"
+                title={r.description || r.reference || "Hareket"}
+                sub={[formatDate(r.date), amountText, r.balance != null ? `Bakiye ${formatMoney(r.balance, rowCur)}` : ""].filter(Boolean).join(" · ")}
+                onClose={() => setActRow(null)}
+                actions={[
+                  ...(src ? [{ key: "src", label: src.label, testID: `ledger-source-${r.id}`, onPress: () => router.push({ pathname: src.pathname as any, params: src.params }) }] : []),
+                  ...(acts?.edit ? [{ key: "edit", label: "Düzenle", testID: `ledger-edit-${r.id}`, disabled: Boolean(voiding), onPress: () => onEditCollection(r, rowCur) }] : []),
+                  ...(tActs?.edit ? [{ key: "tedit", label: "Düzenle", testID: `ledger-transfer-edit-${r.id}`, disabled: Boolean(voiding), onPress: () => openTransfer(r) }] : []),
+                ]}
+                risky={[
+                  ...(acts?.void ? [{ key: "void", label: "Sil", testID: `ledger-void-${r.id}`, busy: voiding === (r.id || r.collection?.id), disabled: Boolean(voiding), onPress: () => onVoidCollection(r, rowCur) }] : []),
+                  ...(tActs?.void ? [{ key: "tvoid", label: "Sil", testID: `ledger-transfer-void-${r.id}`, busy: voiding === (r.id || r.transfer?.id), disabled: Boolean(voiding), onPress: () => onVoidTransfer(r, rowCur) }] : []),
+                ]}
+              />
+            );
+          })()
+        : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   classRow: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
-  srcLink: { alignSelf: "flex-start", paddingLeft: 39, paddingBottom: spacing.sm, marginTop: -spacing.xs },
-  rowActs: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, paddingBottom: spacing.sm, marginTop: -spacing.xs },
   manageRow: { flexDirection: "row", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.md },
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },

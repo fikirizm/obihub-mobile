@@ -8,7 +8,7 @@ import { useAuth } from "../../src/auth/AuthProvider";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { TabHeader } from "../../src/ui/Header";
 import { LineGroup } from "../../src/ui/ListRow";
-import { Notice, SummaryHead } from "../../src/ui/Studio";
+import { Figures, Notice } from "../../src/ui/Studio";
 import { Skeleton } from "../../src/components/Skeleton";
 import { spacing, tabular, type } from "../../src/theme/tokens";
 import { getIntegrations, getOrderStats } from "../../src/api";
@@ -179,16 +179,16 @@ export default function IntegrationsScreen() {
           refreshControl={refreshControl}
           ListHeaderComponent={
             <SafeAnimatedView entering={FadeInDown.duration(380)}>
-              <SummaryHead
-                style={styles.hero}
-                label="Bağlı mağaza"
-                value={String(totalConnected)}
-                facts={[
-                  { label: "Bekleyen", value: totals.missing > 0 ? "—" : String(totals.pending) },
-                  { label: "Kargoda", value: totals.missing > 0 ? "—" : String(totals.shipped) },
-                ]}
-                footer={totals.problem > 0 ? <Notice tone="warn" text={`${totals.problem} mağazada bağlantı sorunu var`} last style={{ paddingVertical: spacing.xs }} /> : undefined}
-              />
+              {/* T-0145: bağlı mağaza sayısı başlıkta; burada yalnız bekleyen/kargoda şeridi (tekrar yok). */}
+              <View style={styles.hero}>
+                <Figures
+                  items={[
+                    { label: "Bekleyen", value: totals.missing > 0 ? "—" : String(totals.pending) },
+                    { label: "Kargoda", value: totals.missing > 0 ? "—" : String(totals.shipped) },
+                  ]}
+                />
+                {totals.problem > 0 ? <Notice tone="warn" text={`${totals.problem} mağazada bağlantı sorunu var`} last style={{ paddingVertical: spacing.xs }} /> : null}
+              </View>
             </SafeAnimatedView>
           }
           renderItem={({ item, index }) => {
