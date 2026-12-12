@@ -15,3 +15,13 @@ export function amountScale(whole: string, base = 6.4): number {
   const len = Math.max(1, String(whole || "").length);
   return Math.max(0.5, Math.min(1, base / len));
 }
+
+// Verilen genişliğe (pt) sığan yazı boyu: rakam ≈ 0,56 em, nokta ≈ 0,28 em; "₺ " ve ",00" küçük yazıyla ≈ 1,45 em.
+// Taban boyu aşmaz, 20 pt'nin altına inmez (çok dar ekranda satır yine tek satırda kalır).
+export function fitSize(whole: string, base: number, maxWidth: number): number {
+  const w = String(whole || "");
+  const digits = w.replace(/\D/g, "").length;
+  const dots = w.length - digits;
+  const em = 0.56 * digits + 0.28 * dots + 1.45;
+  return Math.max(20, Math.min(base, Math.floor(maxWidth / em)));
+}

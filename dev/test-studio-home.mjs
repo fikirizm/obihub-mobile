@@ -105,4 +105,8 @@ t("seçili kanalın payı ve rakamı", () => {
   assert.equal(f.orders, 2);
   assert.equal(m.focusFigure(rows, "yok:"), null);
 });
+t("kanal adı yoksa sağlayıcının okunur adı", () => {
+  const rows = m.channelsFor(0, { today: [{ provider: "trendyol", revenue: 5 }, { provider: "hepsiburada", revenue: 4 }, { provider: "woocommerce", revenue: 3 }, { provider: "zzz", revenue: 1 }] });
+  assert.deepEqual(rows.map((r) => r.name), ["Trendyol", "Hepsiburada", "WooCommerce", "zzz"]);
+});
 console.log(`${n} test geçti`);

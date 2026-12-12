@@ -34,4 +34,12 @@ t("7+ haneli tutar küçülür, kısa tutar tam boy", () => {
   assert.ok(m.amountScale("12.345.678.901") >= 0.5);
   assert.ok(m.amountScale("12.345.678") < m.amountScale("1.773.095"));
 });
+t("sığdırma: verilen genişliğe sığan yazı boyu (taban boyu aşmaz)", () => {
+  assert.equal(m.fitSize("52.428", 48, 400), 48);
+  const fs = m.fitSize("1.773.095", 48, 216);
+  assert.ok(fs < 48 && fs >= 20);
+  assert.ok(m.fitSize("12.345.678.901", 48, 216) < fs);
+  assert.ok(m.fitSize("6.480", 48, 216) > m.fitSize("6.480.000", 48, 216));
+  assert.equal(m.fitSize("1", 48, 0), 20);
+});
 console.log(`${n} test geçti`);

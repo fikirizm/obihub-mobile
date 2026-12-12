@@ -8,10 +8,13 @@ export function StatusBadge({
   label,
   kind = "neutral",
   size = "md",
+  plain,
 }: {
   label: string;
   kind?: StatusKind;
   size?: "sm" | "md";
+  // T-0144: zeminsiz nokta + yazı (liste satırının sağında); hata/uyarı yazısı tonlu, diğerleri soluk.
+  plain?: boolean;
 }) {
   const { colors } = useTheme();
 
@@ -24,6 +27,17 @@ export function StatusBadge({
   };
 
   const c = colorMap[kind];
+  if (plain) {
+    const fg = kind === "error" ? colors.error : kind === "warning" ? colors.amber : colors.textSecondary;
+    return (
+      <View style={styles.plain}>
+        <View style={[styles.dot, { backgroundColor: kind === "neutral" ? colors.textTertiary : c.dot }]} />
+        <Text style={[type.caption, { color: fg, fontWeight: "500" }]} numberOfLines={1}>
+          {label}
+        </Text>
+      </View>
+    );
+  }
   const pad = size === "sm" ? { px: 8, py: 3 } : { px: 10, py: 5 };
 
   return (
@@ -46,6 +60,7 @@ export function StatusBadge({
 }
 
 const styles = StyleSheet.create({
+  plain: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1 },
   badge: {
     flexDirection: "row",
     alignItems: "center",

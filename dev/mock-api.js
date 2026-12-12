@@ -821,6 +821,18 @@ http
         total: 3200 + ((i * 977) % 5200), count: 4 + ((i * 3) % 9),
       })));
     }
+    // T-0144: Genel Bakış — 7 günlük kanal kırılımı ve dünün aynı saate kadarki satışı.
+    if (path === "/dashboard/overview")
+      return send(res, 200, {
+        today: { orders: 5, revenue: 6480.75 }, yesterday: { orders: 9, revenue: 7912.4 },
+        yesterday_same_time: { orders: 4, revenue: 4950.2 },
+        channel_breakdown: [
+          { channel: "Trendyol", provider: "trendyol", integration_id: "int-ty", orders: 21, revenue: 18420.5 },
+          { channel: "Kasa", provider: "pos", orders: 14, revenue: 9650 },
+          { channel: "Hepsiburada", provider: "hepsiburada", integration_id: "int-hb", orders: 6, revenue: 5210.9 },
+          { channel: "Fatura", provider: "invoice", orders: 2, revenue: 3100 },
+        ],
+      });
     if (path === "/dashboard/smart-alerts")
       return send(res, 200, [
         { type: "low_stock", severity: "warning", title: "3 ürün kritik seviyenin altında · 2 ürün tükendi", desc: "Kritik seviyesi tanımlı ürünlerde stok azaldı ya da tükendi.", action_path: "/urunler?filter=low" },

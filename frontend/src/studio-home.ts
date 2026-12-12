@@ -100,13 +100,18 @@ export function curvePath(values: number[], w: number, h: number): { d: string; 
 export type ChannelLike = { provider?: string; channel?: string; integration_id?: string; orders?: number; revenue?: number };
 export type ChannelRow = { key: string; name: string; provider: string; integrationId: string; orders: number; revenue: number };
 
-const PROVIDER_NAMES: Record<string, string> = { pos: "Kasa", invoice: "Fatura", web: "Web mağazası" };
+const PROVIDER_NAMES: Record<string, string> = { pos: "Kasa", invoice: "Fatura", web: "Web mağazası", website: "Web mağazası" };
+// Sunucu kanal adı vermezse sağlayıcının okunur adı.
+const MARKET_NAMES: Record<string, string> = {
+  trendyol: "Trendyol", hepsiburada: "Hepsiburada", amazon: "Amazon", n11: "n11", woocommerce: "WooCommerce", woo: "WooCommerce",
+  idefix: "İdefix", pazarama: "Pazarama", ciceksepeti: "Çiçeksepeti", shopify: "Shopify", ikas: "ikas", ticimax: "Ticimax",
+};
 
 function normalize(rows: ChannelLike[]): ChannelRow[] {
   return rows
     .map((r) => {
       const provider = String(r.provider || "").toLowerCase();
-      const name = PROVIDER_NAMES[provider] || String(r.channel || "").trim() || provider || "Diğer";
+      const name = PROVIDER_NAMES[provider] || String(r.channel || "").trim() || MARKET_NAMES[provider] || provider || "Diğer";
       return { key: `${provider}:${r.integration_id || ""}`, name, provider, integrationId: String(r.integration_id || ""), orders: num(r.orders), revenue: round2(num(r.revenue)) };
     })
     .sort((a, b) => b.revenue - a.revenue || b.orders - a.orders || a.name.localeCompare(b.name, "tr"));

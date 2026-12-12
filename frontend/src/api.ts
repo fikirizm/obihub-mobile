@@ -626,6 +626,22 @@ export async function getDashboardStats(token: string) {
   return request<DashboardStats>("/dashboard/stats", { method: "GET" }, token);
 }
 
+// T-0144: web Genel Bakış ucu — son 7 günün kanal kırılımı (POS/fatura dahil) ve varsa dünün aynı saate kadarki satışı.
+export type DashboardOverview = {
+  channel_breakdown: { channel?: string; provider?: string; integration_id?: string; orders?: number; revenue?: number }[];
+  yesterday_same_time?: { orders?: number; revenue?: number } | null;
+  channels_by_period?: Partial<Record<number, { channel?: string; provider?: string; integration_id?: string; orders?: number; revenue?: number }[]>>;
+};
+export async function getDashboardOverview(token: string): Promise<DashboardOverview> {
+  const d = await request<any>("/dashboard/overview", { method: "GET" }, token);
+  const same = d?.yesterday_same_time;
+  return {
+    channel_breakdown: Array.isArray(d?.channel_breakdown) ? d.channel_breakdown : [],
+    yesterday_same_time: same && typeof same === "object" && same.revenue != null ? { orders: Number(same.orders || 0), revenue: Number(same.revenue || 0) } : null,
+    channels_by_period: d?.channels_by_period && typeof d.channels_by_period === "object" ? d.channels_by_period : undefined,
+  };
+}
+
 export async function getSalesChart(token: string, days: number) {
   const data = await request<SalesChartPoint[]>(`/dashboard/sales-chart?days=${days}`, { method: "GET" }, token);
   return Array.isArray(data) ? data : [];

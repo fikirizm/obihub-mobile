@@ -17,7 +17,8 @@ export function orderProvider(o: Order) {
 }
 
 // Tüm sipariş listelerinde kullanılan satır.
-export function OrderRow({ order, divider, flagInvoice }: { order: Order; divider?: boolean; flagInvoice?: boolean }) {
+// divider eski çağrılar için kabul edilir; çizgi satırın altındadır (last: son satırda çizgi yok).
+export function OrderRow({ order, flagInvoice, last }: { order: Order; divider?: boolean; flagInvoice?: boolean; last?: boolean }) {
   const { colors } = useTheme();
   const provider = orderProvider(order);
   const transfer = awaitingTransfer(order as any);
@@ -39,27 +40,26 @@ export function OrderRow({ order, divider, flagInvoice }: { order: Order; divide
       accessibilityRole="button"
       accessibilityLabel={`${providerLabel(provider)} siparişi ${displayOrderNo(order)}, ${order.customer_name || "müşteri"}, ${amount}, ${status}`}
     >
-      <View style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-        <PlatformLogo provider={provider} size="sm" />
+      {/* T-0144 Design Lab: ince çizgili satır; çerçeveli kanal logosu, sağda tutar ve noktalı durum. */}
+      <View style={[styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}>
+        <PlatformLogo provider={provider} framed />
         <View style={styles.body}>
-          {/* 1. satır: müşteri adı esner, tutar hiç kısalmaz. */}
           <View style={styles.line}>
-            <Text style={[type.rowTitle, styles.grow, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.name, styles.grow, { color: colors.textPrimary }]} numberOfLines={1}>
               {order.customer_name || "Müşteri"}
             </Text>
-            <Text style={[type.rowTitle, tabular, styles.fixed, styles.amount, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.amount, tabular, styles.fixed, { color: colors.textPrimary }]} numberOfLines={1}>
               {amount}
             </Text>
           </View>
-          {/* 2. satır: sipariş no ve tarih esner, durum rozeti hiç kısalmaz. */}
           <View style={styles.line}>
-            <Text style={[type.footnote, tabular, styles.grow, { color: invoiceFailed ? colors.error : colors.textSecondary }]} numberOfLines={1} ellipsizeMode="middle">
+            <Text style={[type.caption, tabular, styles.grow, { color: invoiceFailed ? colors.error : colors.textSecondary }]} numberOfLines={1} ellipsizeMode="middle">
               {invoiceFailed ? "Fatura kesilemedi" : `#${displayOrderNo(order)} · ${relativeDateLabel(order)}`}
             </Text>
-            <View style={[styles.fixed, { flexDirection: "row", gap: 4 }]}>
-              {ret ? <StatusBadge label={ret.label} kind={ret.kind} size="sm" /> : null}
-              {/* Faz A: parası gelmemiş web havalesi, durum yerine "Havale bekleniyor" (satır dar; iki rozet sığmaz). */}
-              <StatusBadge label={status} kind={transfer ? "warning" : kind} size="sm" />
+            <View style={[styles.fixed, { flexDirection: "row", gap: 6, maxWidth: "55%" }]}>
+              {ret ? <StatusBadge label={ret.label} kind={ret.kind} size="sm" plain /> : null}
+              {/* Faz A: parası gelmemiş web havalesi, durum yerine "Havale bekleniyor". */}
+              <StatusBadge label={status} kind={transfer ? "warning" : kind} size="sm" plain />
             </View>
           </View>
         </View>
@@ -69,17 +69,10 @@ export function OrderRow({ order, divider, flagInvoice }: { order: Order; divide
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingLeft: spacing.md,
-    paddingRight: spacing.md,
-    minHeight: 68,
-  },
-  amount: { fontWeight: "600" },
-  body: { flex: 1, minWidth: 0, gap: 5 },
+  row: { flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 12, minHeight: 66 },
+  name: { fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
+  amount: { fontSize: 14, fontWeight: "700", letterSpacing: -0.2 },
+  body: { flex: 1, minWidth: 0, gap: 4 },
   line: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   grow: { flex: 1, minWidth: 0 },
   fixed: { flexShrink: 0 },

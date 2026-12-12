@@ -13,16 +13,26 @@ const sizes: Record<Size, { wrap: number; logo: number; radius: number; font: nu
   lg: { wrap: 56, logo: 44, radius: 14, font: 20 },
 };
 
+// framed (T-0144 PM notu): tüm kanal logoları aynı boyutta beyaz çerçevede (40 pt, ince kenar).
 export function PlatformLogo({
   provider,
   size = "md",
   style,
+  framed,
 }: {
   provider: string;
   size?: Size;
   style?: ViewStyle;
+  framed?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, studio } = useTheme();
+  if (framed) {
+    return (
+      <View style={[styles.wrap, styles.frame, { backgroundColor: studio.logoFrame, borderColor: colors.border }, style]}>
+        <PlatformLogo provider={provider} size="xs" style={{ width: 30, height: 30 }} />
+      </View>
+    );
+  }
   const key = providerKey(provider);
   const dim = sizes[size];
 
@@ -91,6 +101,7 @@ export function PlatformLogo({
 }
 
 const styles = StyleSheet.create({
+  frame: { width: 40, height: 40, borderRadius: 10, borderWidth: 1 },
   wrap: {
     alignItems: "center",
     justifyContent: "center",

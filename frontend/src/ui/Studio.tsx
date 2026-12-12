@@ -4,7 +4,7 @@ import React from "react";
 import { Image, ScrollView, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { spacing, tabular } from "../theme/tokens";
-import { amountParts, amountScale } from "../amount-parts";
+import { amountParts, amountScale, fitSize } from "../amount-parts";
 import { ArrowUpRightIcon, ChevronRightIcon, ObiMarkIcon, PackageIcon } from "../components/Icons";
 import { PressableScale } from "../components/KPICard";
 import { GradientFill } from "./Gradient";
@@ -19,9 +19,12 @@ export function BigAmount({
   testID,
   tone,
   currency = "₺",
+  maxWidth,
 }: {
   value: number | string | null | undefined;
   size?: number;
+  // Verilirse yazı bu genişliğe sığacak kadar küçülür (7+ haneli tutar, dar ekran).
+  maxWidth?: number;
   hidden?: boolean;
   testID?: string;
   tone?: "bad";
@@ -29,7 +32,7 @@ export function BigAmount({
 }) {
   const { colors } = useTheme();
   const p = amountParts(value);
-  const fs = Math.round(size * amountScale(p.whole));
+  const fs = maxWidth ? fitSize(p.whole, size, maxWidth) : Math.round(size * amountScale(p.whole));
   const color = tone === "bad" ? colors.copper : colors.textPrimary;
   const label = hidden ? "Tutar gizli" : `${p.neg ? "eksi " : ""}${p.whole},${p.cents} TL`;
   return (
