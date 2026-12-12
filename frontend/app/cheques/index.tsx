@@ -192,11 +192,11 @@ export default function ChequesScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load())} tintColor={colors.primary} />}
         >
           {data ? (
-            <View style={[styles.block, styles.figs]}>
+            <View style={[styles.block, styles.figs, { borderColor: colors.border }]}>
               {figs.map(([label, rows]) => {
                 const tt = totalsOf(rows);
                 return (
-                  <LineGroup key={String(label)} padded style={styles.fig}>
+                  <View key={String(label)} style={styles.fig}>
                     <Text style={[type.caption, { color: colors.textTertiary }]}>{String(label)}</Text>
                     {(tt.lines.length ? tt.lines : [{ currency: "TRY", amount: 0 }]).map((l) => (
                       <Text key={l.currency} style={[type.bodyStrong, tabular, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -204,12 +204,12 @@ export default function ChequesScreen() {
                       </Text>
                     ))}
                     <Text style={[type.caption, { color: colors.textTertiary }]}>{`${tt.count} çek`}</Text>
-                  </LineGroup>
+                  </View>
                 );
               })}
             </View>
           ) : null}
-          {overdue ? <Text style={[type.footnote, styles.block, { color: colors.error }]}>{`${overdue} çekin vadesi geçti.`}</Text> : null}
+          {overdue ? <Text style={[type.footnote, styles.block, { color: colors.copper }]}>{`${overdue} çekin vadesi geçti.`}</Text> : null}
           {data && !items.length ? (
             <EmptyState icon={<WalletIcon size={30} color={colors.textTertiary} />} title="Çek yok" description={direction === "received" ? "Çekle tahsilat faturadan ya da cari kartından alınır." : "Verilen çek yok."} />
           ) : null}
@@ -228,7 +228,7 @@ export default function ChequesScreen() {
                 </View>
                 <View style={styles.row}>
                   <StatusBadge label={c.status_label || c.status} kind={TONE[c.status] || "neutral"} size="sm" />
-                  <Text style={[type.caption, { color: late ? colors.error : colors.textTertiary, flex: 1 }]} numberOfLines={1}>
+                  <Text style={[type.caption, { color: late ? colors.copper : colors.textTertiary, flex: 1 }]} numberOfLines={1}>
                     {[`Vade ${formatDate(c.due_date)}`, due, c.cheque_no ? `No ${c.cheque_no}` : null, c.bank_name || null].filter(Boolean).join(" · ")}
                   </Text>
                 </View>
@@ -267,7 +267,7 @@ export default function ChequesScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  figs: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.sm },
+  figs: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
   fig: { flex: 1, gap: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   acts: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xs },

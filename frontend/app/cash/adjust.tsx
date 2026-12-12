@@ -10,12 +10,13 @@ import { sendKeyedMoney } from "../../src/api-finans";
 import { istanbulToday } from "../../src/api-gider";
 import { adjustBody, adjustDiffText, adjustErrorText } from "../../src/kasa-ui";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { formatMoney } from "../../src/utils";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
+import { Notice } from "../../src/ui/Studio";
 
 const trDay = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
@@ -79,11 +80,10 @@ export default function BalanceAdjustScreen() {
       <StackHeader title="Bakiyeyi sabitle" subtitle={p.name ? String(p.name) : undefined} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <View style={[styles.note, { backgroundColor: colors.infoBg }]}>
-            <Text style={[type.footnote, { color: colors.textPrimary }]}>
-              Seçtiğiniz günün sonunda hesap bakiyesi girdiğiniz tutara getirilir. Fark tek satır olarak yazılır; o güne sonradan hareket eklenirse fark yeniden hesaplanır.
-            </Text>
-          </View>
+          <Notice
+            tone="info"
+            text="Seçtiğiniz günün sonunda hesap bakiyesi girdiğiniz tutara getirilir. Fark tek satır olarak yazılır; o güne sonradan hareket eklenirse fark yeniden hesaplanır."
+          />
           <FormField testID="adjust-date" label="Tarih" value={date} onChangeText={setDate} placeholder="GG.AA.YYYY" />
           <Text testID="adjust-current" style={[type.callout, { color: colors.textSecondary }]}>
             {balance != null ? `O gün sonundaki bakiye: ${formatMoney(balance, cur)}` : "Bakiye okunuyor…"}
@@ -103,4 +103,4 @@ export default function BalanceAdjustScreen() {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { flex: 1 }, body: { padding: spacing.lg, gap: spacing.md }, note: { padding: spacing.sm, borderRadius: radius.md } });
+const styles = StyleSheet.create({ wrap: { flex: 1 }, body: { padding: spacing.lg, gap: spacing.md } });

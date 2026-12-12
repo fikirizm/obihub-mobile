@@ -2,7 +2,6 @@
 // Yeni: POST /customers/{id}/transfers {target_customer_id, amount (dize), date, note}. Düzenle: PATCH …/transfers/{tid} {amount, date, note}
 // (kaynak/hedef değişmez; eskisi ters kayıt, yenisi yeni kimlik). Idempotency-Key zorunlu; belirsizde AYNI anahtarla yeniden gönderilir.
 // Hedef cari aranarak seçilir: kendisi, siparişten türetilen ve farklı para birimli kartlar listelenmez (src/cari-ui.ts).
-import { ON_HERO } from "../../src/ui/HeroCard";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -14,17 +13,17 @@ import { istanbulToday } from "../../src/api-gider";
 import { transferBody, transferErrorText, transferFormError, transferPatchBody, transferTargets } from "../../src/cari-ui";
 import { moneySubmitLabel, useMoneyWrite } from "../../src/useMoneyWrite";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { formatMoney } from "../../src/utils";
 import { EmptyState } from "../../src/components/EmptyState";
-import { AlertIcon, CheckIcon, RefreshIcon, UserIcon } from "../../src/components/Icons";
+import { CheckIcon, RefreshIcon, UserIcon } from "../../src/components/Icons";
 import { PressableScale } from "../../src/components/KPICard";
 import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { SummaryHero } from "../../src/ui/SummaryHero";
+import { Notice, SummaryHead } from "../../src/ui/Studio";
 import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import type { Party } from "../../src/types";
 
@@ -131,7 +130,7 @@ export default function CustomerTransferScreen() {
     return (
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <SummaryHero
+          <SummaryHead
             testID="transfer-hero"
             label={editing ? "Virmanı düzenle" : "Virman tutarı"}
             value={formatMoney(amountMinor, currency)}
@@ -139,7 +138,7 @@ export default function CustomerTransferScreen() {
               { label: "Kaynak (alacak)", value: String(params.name || "Bu cari") },
               { label: "Hedef (borç)", value: target?.name || "Seçilmedi" },
             ]}
-            footer={<Text style={styles.heroHint}>Kasa ve banka değişmez; tutar bu carinin alacağına, hedef carinin borcuna yazılır.</Text>}
+            footer={<Text style={[styles.heroHint, { color: colors.textSecondary }]}>Kasa ve banka değişmez; tutar bu carinin alacağına, hedef carinin borcuna yazılır.</Text>}
           />
 
           <SectionTitle title="Hedef cari" />
@@ -195,18 +194,10 @@ export default function CustomerTransferScreen() {
               </Text>
             ) : null}
             {write.locked ? (
-              <View testID="transfer-uncertain" style={[styles.box, { backgroundColor: colors.warningBg }]}>
-                <AlertIcon size={16} color={colors.amber} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-                  Önceki gönderimin sonucu alınamadı; virman kaydedilmiş olabilir. Bilgiler kilitlendi: aynı işlemi yeniden gönderebilirsiniz, ikinci kez işlenmez.
-                </Text>
-              </View>
+              <Notice testID="transfer-uncertain" tone="warn" last style={styles.notice} text="Önceki gönderimin sonucu alınamadı; virman kaydedilmiş olabilir. Bilgiler kilitlendi: aynı işlemi yeniden gönderebilirsiniz, ikinci kez işlenmez." />
             ) : null}
             {write.error ? (
-              <View testID="transfer-error" accessibilityRole="alert" style={[styles.box, { backgroundColor: colors.errorBg }]}>
-                <AlertIcon size={16} color={colors.error} />
-                <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>{write.error}</Text>
-              </View>
+              <Notice testID="transfer-error" tone="bad" last style={styles.notice} text={write.error} />
             ) : null}
             {write.blocked ? (
               <Button testID="transfer-close" variant="secondary" label="Kapat" onPress={() => router.canGoBack() && router.back()} />
@@ -233,8 +224,8 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   form: { paddingHorizontal: spacing.lg, gap: spacing.md, marginTop: spacing.md },
   picked: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  pad: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 44, justifyContent: "center" },
+  pad: { paddingVertical: spacing.sm, minHeight: 44, justifyContent: "center" },
   resultRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  heroHint: { color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm },
-  box: { flexDirection: "row", gap: spacing.xs, alignItems: "flex-start", padding: spacing.sm, borderRadius: radius.md },
+  heroHint: { fontSize: 12 },
+  notice: { paddingVertical: spacing.xs },
 });

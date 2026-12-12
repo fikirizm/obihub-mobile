@@ -29,7 +29,7 @@ import { Button } from "../../src/ui/Button";
 import { parseAmount, useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
+import { GUTTER } from "../../src/ui/Studio";
 import { SectionTitle } from "../../src/ui/ListRow";
 import { DealerSection, type DealerState } from "../../src/components/DealerSection";
 import { dealerMessage, dealerPatch, dealerWarning } from "../../src/dealer";
@@ -303,31 +303,32 @@ export default function NewPartyScreen() {
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
         >
-          <HeroCard>
+          {/* T-0145 Design Lab: düz önizleme başlığı — nötr baş harf, ad, tür; açılış bakiyesi ince çizgili satırda. */}
+          <View style={styles.hero}>
             <View style={styles.heroRow}>
-              <View style={styles.heroAvatar}>
-                <Text style={styles.heroAvatarText}>{initials(name)}</Text>
+              <View style={[styles.heroAvatar, { borderColor: colors.border }]}>
+                <Text style={[styles.heroAvatarText, { color: colors.textSecondary }]}>{initials(name)}</Text>
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.heroName} numberOfLines={1}>
+                <Text style={[styles.heroName, { color: colors.textPrimary }]} numberOfLines={1}>
                   {name.trim() || "Yeni cari"}
                 </Text>
-                <Text style={styles.heroSub} numberOfLines={1}>
+                <Text style={[styles.heroSub, { color: colors.textSecondary }]} numberOfLines={1}>
                   {ROLE_LABELS[role]} ·{" "}
                   {kind === "company" ? "Kurumsal" : "Bireysel"}
                 </Text>
               </View>
             </View>
             {opening ? (
-              <View style={styles.heroFoot}>
-                <Text style={styles.heroFootText}>
+              <View style={[styles.heroFoot, { borderColor: colors.border }]}>
+                <Text style={[styles.heroFootText, { color: colors.textSecondary }]}>
                   {opening > 0 ? "Açılışta alacağınız" : "Açılışta borcunuz"}
                 </Text>
                 <Text
                   style={[
                     styles.heroFootValue,
                     tabular,
-                    opening > 0 && { color: ON_HERO.live },
+                    { color: opening > 0 ? colors.success : colors.textPrimary },
                   ]}
                   numberOfLines={1}
                 >
@@ -335,7 +336,7 @@ export default function NewPartyScreen() {
                 </Text>
               </View>
             ) : null}
-          </HeroCard>
+          </View>
 
           <SectionTitle title="Kimlik" />
           <View style={styles.fields}>
@@ -537,25 +538,25 @@ const styles = StyleSheet.create({
   body: { paddingTop: spacing.xs, paddingBottom: spacing.huge },
   fields: { marginHorizontal: spacing.lg, gap: spacing.md },
   pair: { flexDirection: "row", gap: spacing.sm },
-  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  hero: { marginHorizontal: GUTTER, marginTop: 4 },
+  heroRow: { flexDirection: "row", alignItems: "center", gap: 13 },
   heroAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: ON_HERO.faint,
+    borderWidth: StyleSheet.hairlineWidth * 2,
   },
-  heroAvatarText: { color: ON_HERO.text, fontSize: 17, fontWeight: "800" },
+  heroAvatarText: { fontSize: 16, fontWeight: "700" },
   heroName: {
-    color: ON_HERO.text,
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: "800",
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "700",
+    letterSpacing: -0.7,
   },
   heroSub: {
-    color: ON_HERO.soft,
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: "500",
     marginTop: 2,
   },
@@ -563,16 +564,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    marginTop: spacing.md,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: ON_HERO.faint,
+    marginTop: 14,
+    paddingVertical: 12,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
   },
   heroFootText: {
     flex: 1,
-    color: ON_HERO.soft,
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: "500",
   },
-  heroFootValue: { color: ON_HERO.text, fontSize: 15, fontWeight: "700" },
+  heroFootValue: { fontSize: 15, fontWeight: "700" },
 });

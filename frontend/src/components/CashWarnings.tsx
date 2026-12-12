@@ -1,24 +1,18 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
 import { cashWarnings, type WarnAccount } from "../cash-warnings";
-import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, type } from "../theme/tokens";
+import { GUTTER, Notice } from "../ui/Studio";
 import { formatMoney } from "../utils";
 
+// T-0145: kasa uyarıları zeminsiz Notice satırı (anlam rengi yalnız simgede), sayfa kenar boşluğunda.
 export function CashWarnings({ accounts }: { accounts: WarnAccount[] }) {
-  const { colors } = useTheme();
+  const items = cashWarnings(accounts, formatMoney);
+  if (!items.length) return null;
   return (
-    <>
-      {cashWarnings(accounts, formatMoney).map((w) => (
-        <View key={w.key} testID={`cash-warning-${w.key}`} style={[styles.box, { backgroundColor: colors.warningBg }]}>
-          <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{w.title}</Text>
-          <Text style={[type.footnote, { color: colors.textSecondary, marginTop: 2 }]}>{w.text}</Text>
-        </View>
+    <View style={{ marginHorizontal: GUTTER }}>
+      {items.map((w) => (
+        <Notice key={w.key} testID={`cash-warning-${w.key}`} tone="warn" title={w.title} text={w.text} />
       ))}
-    </>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  box: { marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.lg },
-});

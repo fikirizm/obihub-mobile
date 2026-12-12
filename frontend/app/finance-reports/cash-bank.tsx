@@ -102,7 +102,7 @@ export default function CashBankReportScreen() {
                     ].map(([label, val]) => (
                       <View key={label} style={styles.cell}>
                         <Text style={[type.caption, { color: colors.textTertiary }]}>{label}</Text>
-                        <Text style={[type.callout, tabular, { color: isNeg(val) ? colors.error : colors.textPrimary, fontWeight: label === "Kapanış" ? "700" : "500" }]}>{m(val)}</Text>
+                        <Text style={[type.callout, tabular, { color: isNeg(val) ? colors.copper : colors.textPrimary, fontWeight: label === "Kapanış" ? "700" : "500" }]}>{m(val)}</Text>
                       </View>
                     ))}
                   </View>
@@ -128,7 +128,7 @@ export default function CashBankReportScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  acc: { padding: spacing.md, gap: spacing.xs },
+  acc: { paddingVertical: spacing.md, gap: spacing.xs },
   top: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: spacing.xs },
   cell: { width: "50%" },

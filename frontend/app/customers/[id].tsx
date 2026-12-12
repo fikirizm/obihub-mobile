@@ -14,16 +14,15 @@ import { balanceHint, matchLinkView, partyDeleteOutcome, transferErrorText, tran
 import { ledgerCollection, ledgerRowActions } from "../../src/collection-actions";
 import { runVoidCollection } from "../../src/collection-flow";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, tabular, type } from "../../src/theme/tokens";
 import { formatDate, formatMoney } from "../../src/utils";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { DetailHero } from "../../src/ui/DetailHero";
+import { BigText, DetailHead, GUTTER, Notice } from "../../src/ui/Studio";
 import { ClassChips } from "../../src/components/ClassChips";
 import { useClassNames } from "../../src/classification-store";
 import { hasClass } from "../../src/classification";
-import { ON_HERO } from "../../src/ui/HeroCard";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { AlertIcon, ArrowRightIcon, DownloadIcon, InboxIcon, ReceiptIcon, RefreshIcon, WalletIcon } from "../../src/components/Icons";
@@ -327,24 +326,23 @@ export default function CustomerDetailScreen() {
         contentContainerStyle={{ paddingTop: spacing.sm, paddingBottom: spacing.huge }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
       >
-        <DetailHero
+        {/* T-0145 Design Lab: düz başlık — nötr baş harf, ad, bakiye etiketi ve büyük tutar; eşleştirme bağlantısı. */}
+        <DetailHead
           eyebrow="Ekstre"
           title={name}
           leading={
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText} numberOfLines={1} adjustsFontSizeToFit>
+            <View style={[styles.avatar, { borderColor: colors.border }]}>
+              <Text style={[styles.avatarText, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit>
                 {initialsOf(name)}
               </Text>
             </View>
           }
         >
           <View style={styles.valueBlock}>
-            <Text style={styles.valueLabel}>{balanceLabel}</Text>
-            <Text testID="customer-balance" style={[styles.value, tabular]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(Math.abs(balance), curLabel)}
-            </Text>
+            <Text style={[styles.valueLabel, { color: colors.textSecondary }]}>{balanceLabel}</Text>
+            <BigText testID="customer-balance" text={formatMoney(Math.abs(balance), curLabel)} size={44} />
             {otherBalances.map((b) => (
-              <Text key={b.currency} testID={`customer-balance-${b.currency}`} style={[styles.otherBalance, tabular]} numberOfLines={1}>
+              <Text key={b.currency} testID={`customer-balance-${b.currency}`} style={[styles.otherBalance, tabular, { color: colors.textSecondary }]} numberOfLines={1}>
                 {`${b.balance >= 0 ? "Alacak" : "Borç"} ${formatMoney(Math.abs(b.balance), b.currency)}`}
               </Text>
             ))}
@@ -356,19 +354,19 @@ export default function CustomerDetailScreen() {
                 onPress={() => router.push({ pathname: "/customers/allocate", params: { id: legacyIdOf(id), name, currency: cur || "TRY" } })}
                 style={styles.matchLink}
               >
-                <Text style={styles.matchText} numberOfLines={2}>
+                <Text style={[styles.matchText, { color: colors.primary }]} numberOfLines={2}>
                   {matchView.text}
                 </Text>
-                <ArrowRightIcon size={14} color={ON_HERO.text} />
+                <ArrowRightIcon size={14} color={colors.primary} />
               </Pressable>
             ) : null}
             {registered && mayCollect && !matchView.show && matchView.note ? (
-              <Text testID="customer-match-note" style={styles.matchNote}>
+              <Text testID="customer-match-note" style={[styles.matchNote, { color: colors.textSecondary }]}>
                 {matchView.note}
               </Text>
             ) : null}
           </View>
-        </DetailHero>
+        </DetailHead>
         {classOn ? <ClassChips row={classRow} names={cls.names} hidden={cls.hidden} max={6} style={styles.classRow} testID="customer-class-chips" /> : null}
 
         {registered && mayCollect && cur && !foreign ? (
@@ -393,32 +391,29 @@ export default function CustomerDetailScreen() {
         ) : null}
         {registered && mayCollect && cur && foreign ? (
           <SafeAnimatedView entering={FadeInDown.delay(70).duration(380)}>
-            <View testID="customer-collect-foreign-notice" style={[styles.notice, { backgroundColor: colors.infoBg }]}>
-              <AlertIcon size={18} color={colors.info} />
-              <Text style={[type.footnote, styles.noticeText, { color: colors.textSecondary }]}>
-                Bu cari {cur} para biriminde. Dövizli cari tahsilatı mobil uygulamadan alınamaz; lütfen web panelini kullanın.
-              </Text>
-            </View>
+            <Notice
+              testID="customer-collect-foreign-notice"
+              tone="info"
+              style={styles.notice}
+              last
+              text={`Bu cari ${cur} para biriminde. Dövizli cari tahsilatı mobil uygulamadan alınamaz; lütfen web panelini kullanın.`}
+            />
           </SafeAnimatedView>
         ) : null}
         {!registered && mayCollect && source === "orders" ? (
           <SafeAnimatedView entering={FadeInDown.delay(70).duration(380)}>
-            <View style={[styles.notice, { backgroundColor: colors.infoBg }]}>
-              <AlertIcon size={18} color={colors.info} />
-              <Text style={[type.footnote, styles.noticeText, { color: colors.textSecondary }]}>
-                Bu cari siparişlerden oluşmuş. Tahsilat almak için web panelinde cari olarak kaydedin.
-              </Text>
-            </View>
+            <Notice tone="info" style={styles.notice} last text="Bu cari siparişlerden oluşmuş. Tahsilat almak için web panelinde cari olarak kaydedin." />
           </SafeAnimatedView>
         ) : null}
 
         {readOnlyParty ? (
-          <View testID="customer-mirror-notice" style={[styles.notice, { backgroundColor: colors.infoBg }]}>
-            <AlertIcon size={18} color={colors.info} />
-            <Text style={[type.footnote, styles.noticeText, { color: colors.textSecondary }]}>
-              Bu cari Paraşüt'ten geliyor. Tahsilat, virman ve düzenleme Paraşüt'te yapılır; burada yalnız görüntülenir.
-            </Text>
-          </View>
+          <Notice
+            testID="customer-mirror-notice"
+            tone="info"
+            style={styles.notice}
+            last
+            text="Bu cari Paraşüt'ten geliyor. Tahsilat, virman ve düzenleme Paraşüt'te yapılır; burada yalnız görüntülenir."
+          />
         ) : null}
         {canEditParty || canDeleteParty ? (
           <SafeAnimatedView entering={FadeInDown.delay(90).duration(380)}>
@@ -579,25 +574,23 @@ export default function CustomerDetailScreen() {
 
 const styles = StyleSheet.create({
   classRow: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
-  srcLink: { alignSelf: "flex-start", paddingHorizontal: spacing.md, paddingBottom: spacing.sm, marginTop: -spacing.xs },
-  rowActs: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.sm, marginTop: -spacing.xs },
+  srcLink: { alignSelf: "flex-start", paddingLeft: 39, paddingBottom: spacing.sm, marginTop: -spacing.xs },
+  rowActs: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, paddingBottom: spacing.sm, marginTop: -spacing.xs },
   manageRow: { flexDirection: "row", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.md },
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   action: { marginHorizontal: spacing.lg, marginTop: spacing.md },
-  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: ON_HERO.faint, paddingHorizontal: 6 },
-  avatarText: { color: ON_HERO.text, fontSize: 17, fontWeight: "700" },
-  valueBlock: { marginTop: spacing.md },
-  valueLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  matchLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: spacing.sm, paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: ON_HERO.faint },
-  matchText: { color: ON_HERO.text, fontSize: 13, fontWeight: "600", flexShrink: 1 },
-  matchNote: { color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm },
-  otherBalance: { color: ON_HERO.soft, fontSize: 13, fontWeight: "600", marginTop: 2 },
-  value: { color: ON_HERO.text, fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -1 },
-  notice: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md },
-  noticeText: { flex: 1, minWidth: 0 },
+  avatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 6 },
+  avatarText: { fontSize: 16, fontWeight: "700" },
+  valueBlock: { marginTop: 14 },
+  valueLabel: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  matchLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: spacing.xs, minHeight: 44 },
+  matchText: { fontSize: 13, fontWeight: "700", flexShrink: 1 },
+  matchNote: { fontSize: 12, marginTop: spacing.sm },
+  otherBalance: { fontSize: 13, fontWeight: "600", marginTop: 2 },
+  notice: { marginHorizontal: GUTTER, marginTop: spacing.xs },
   state: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   stateText: { flex: 1, minWidth: 0 },
-  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm },
   skeletonText: { flex: 1, gap: 8 },
 });

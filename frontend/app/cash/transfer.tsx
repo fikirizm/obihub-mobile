@@ -8,7 +8,7 @@ import { createTransfer, getFxRates, moneyRetryable } from "../../src/api-finans
 import { defaultTransferRate, fxErrorText, parseTr, transferRateLabel, transferTargetAmount, type Rates } from "../../src/fx";
 import { todayIso } from "../../src/finance";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { formatDate, formatMoney } from "../../src/utils";
 import { EmptyState } from "../../src/components/EmptyState";
 import { ArrowRightIcon, WalletIcon } from "../../src/components/Icons";
@@ -16,7 +16,7 @@ import { Button } from "../../src/ui/Button";
 import { parseAmount, useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
+import { BigText, GUTTER } from "../../src/ui/Studio";
 import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount } from "../../src/types";
 import { AccountOption } from "../../src/components/AccountOption";
@@ -162,21 +162,20 @@ export default function TransferScreen() {
     return (
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <HeroCard>
-            <Text style={styles.heroLabel}>Aktarılacak tutar</Text>
-            <Text testID="transfer-amount-preview" style={[styles.heroValue, tabular]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(amount || 0, source?.currency)}
-            </Text>
-            <View style={styles.heroRoute}>
-              <Text style={styles.heroRouteText} numberOfLines={1}>
+          {/* T-0145 Design Lab: koyu kutu yerine düz başlık — büyük tutar, altında ince çizgili kaynak → hedef satırı. */}
+          <View style={styles.head}>
+            <Text style={[styles.headLabel, { color: colors.textSecondary }]}>Aktarılacak tutar</Text>
+            <BigText testID="transfer-amount-preview" text={formatMoney(amount || 0, source?.currency)} />
+            <View style={[styles.headRoute, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
+              <Text style={[styles.headRouteText, { color: colors.textPrimary }]} numberOfLines={1}>
                 {source?.name || "Kaynak"}
               </Text>
-              <ArrowRightIcon size={16} color={ON_HERO.live} />
-              <Text style={[styles.heroRouteText, { textAlign: "right" }]} numberOfLines={1}>
+              <ArrowRightIcon size={16} color={colors.primary} />
+              <Text style={[styles.headRouteText, { textAlign: "right", color: target ? colors.textPrimary : colors.textSecondary }]} numberOfLines={1}>
                 {target?.name || "Hedef seçin"}
               </Text>
             </View>
-          </HeroCard>
+          </View>
 
           <SectionTitle title="Kaynak hesap" />
           <LineGroup style={styles.block}>
@@ -276,8 +275,8 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
   fields: { marginHorizontal: spacing.lg, marginTop: spacing.xl, gap: spacing.md },
-  heroLabel: { color: ON_HERO.soft, fontSize: 13, fontWeight: "600" },
-  heroValue: { color: ON_HERO.text, fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -1, marginTop: 2 },
-  heroRoute: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
-  heroRouteText: { flex: 1, color: ON_HERO.text, fontSize: 13, fontWeight: "600" },
+  head: { marginHorizontal: GUTTER, marginTop: 4 },
+  headLabel: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  headRoute: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  headRouteText: { flex: 1, fontSize: 14, fontWeight: "600" },
 });

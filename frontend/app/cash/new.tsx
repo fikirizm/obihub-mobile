@@ -14,7 +14,7 @@ import { Button } from "../../src/ui/Button";
 import { parseAmount, useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
+import { GUTTER } from "../../src/ui/Studio";
 import { SectionTitle } from "../../src/ui/ListRow";
 
 const TYPE_ICONS: Record<AccountType, typeof WalletIcon> = {
@@ -130,18 +130,19 @@ export default function NewCashAccountScreen() {
       <StackHeader title="Yeni hesap" subtitle="Kasa, banka, kart" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <HeroCard>
-            <Text style={styles.heroLabel}>{typeLabel} · {currency}</Text>
-            <Text style={styles.heroName} numberOfLines={1}>
+          {/* T-0145 Design Lab: koyu önizleme kartı yerine düz başlık; altında ince çizgili açılış bakiyesi satırı. */}
+          <View style={styles.head}>
+            <Text style={[styles.headLabel, { color: colors.textSecondary }]}>{typeLabel} · {currency}</Text>
+            <Text style={[styles.headName, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {name.trim() || "Yeni hesap"}
             </Text>
-            <View style={styles.heroFoot}>
-              <Text style={styles.heroFootText}>Açılış bakiyesi</Text>
-              <Text testID="account-opening-preview" style={[styles.heroFootValue, tabular]} numberOfLines={1}>
+            <View style={[styles.headFoot, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
+              <Text style={[styles.headFootText, { color: colors.textSecondary }]}>Açılış bakiyesi</Text>
+              <Text testID="account-opening-preview" style={[styles.headFootValue, tabular, { color: colors.textPrimary }]} numberOfLines={1}>
                 {formatMoney(opening ?? 0, currency)}
               </Text>
             </View>
-          </HeroCard>
+          </View>
 
           <SectionTitle title="Hesap türü" />
           <View style={styles.typeGrid} accessibilityRole="radiogroup">
@@ -156,11 +157,11 @@ export default function NewCashAccountScreen() {
                   accessibilityRole="radio"
                   accessibilityLabel={`${t.label}, ${t.hint}`}
                   accessibilityState={{ selected: active }}
-                  style={[styles.typeCard, { backgroundColor: active ? colors.primarySoft : colors.surface, borderColor: active ? colors.primary : colors.border }]}
+                  style={[styles.typeCard, { backgroundColor: active ? colors.primarySoft : "transparent", borderColor: active ? colors.primary : colors.border }]}
                 >
                   <View style={styles.typeHead}>
-                    <View style={[styles.typeIcon, { backgroundColor: active ? colors.primary : colors.surfaceMuted }]}>
-                      <Icon size={18} color={active ? colors.surface : colors.textSecondary} />
+                    <View style={styles.typeIcon}>
+                      <Icon size={20} color={active ? colors.primary : colors.textPrimary} />
                     </View>
                     {active ? <CheckIcon size={16} color={colors.primary} /> : null}
                   </View>
@@ -246,10 +247,11 @@ const styles = StyleSheet.create({
   typeGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginHorizontal: spacing.lg },
   typeCard: { width: "48.5%", borderWidth: 1, borderRadius: radius.lg, padding: spacing.sm, minHeight: 104 },
   typeHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  typeIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  heroLabel: { color: ON_HERO.soft, fontSize: 13, fontWeight: "600" },
-  heroName: { color: ON_HERO.text, fontSize: 26, lineHeight: 32, fontWeight: "800", letterSpacing: -0.5, marginTop: 2 },
-  heroFoot: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
-  heroFootText: { flex: 1, color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  heroFootValue: { color: ON_HERO.text, fontSize: 15, fontWeight: "700" },
+  typeIcon: { width: 26, height: 32, alignItems: "flex-start", justifyContent: "center" },
+  head: { marginHorizontal: GUTTER, marginTop: 4 },
+  headLabel: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  headName: { fontSize: 26, lineHeight: 32, fontWeight: "700", letterSpacing: -0.7 },
+  headFoot: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  headFootText: { flex: 1, fontSize: 12.5, fontWeight: "500" },
+  headFootValue: { fontSize: 15, fontWeight: "700" },
 });

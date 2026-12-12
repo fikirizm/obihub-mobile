@@ -38,14 +38,14 @@ import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { AccountOption } from "../../src/components/AccountOption";
 import { AllocationRows } from "../../src/components/AllocationRows";
 import { EmptyState } from "../../src/components/EmptyState";
-import { AlertIcon, WalletIcon } from "../../src/components/Icons";
+import { WalletIcon } from "../../src/components/Icons";
 import { Skeleton } from "../../src/components/Skeleton";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { SummaryHero } from "../../src/ui/SummaryHero";
+import { Notice, SummaryHead } from "../../src/ui/Studio";
 import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount } from "../../src/types";
 
@@ -194,7 +194,7 @@ export default function CustomerCollectScreen() {
     return (
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <SummaryHero
+          <SummaryHead
             testID="collect-amount-preview"
             label="Tahsil edilecek"
             value={formatMinor(amt ?? 0n, currency)}
@@ -336,18 +336,10 @@ export default function CustomerCollectScreen() {
           <View style={styles.form}>
             <FormField testID="collect-note" label="Not (isteğe bağlı)" value={note} onChangeText={setNote} editable={!locked} maxLength={200} placeholder="ör. Kasım ödemesi" />
             {write.locked ? (
-              <View testID="collect-uncertain" style={[styles.box, { backgroundColor: colors.warningBg }]}>
-                <AlertIcon size={16} color={colors.amber} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-                  Önceki gönderimin sonucu alınamadı; tahsilat kaydedilmiş olabilir. Bilgiler kilitlendi: aynı tahsilatı yeniden gönderebilirsiniz, ikinci kez kaydedilmez.
-                </Text>
-              </View>
+              <Notice testID="collect-uncertain" tone="warn" last style={styles.notice} text="Önceki gönderimin sonucu alınamadı; tahsilat kaydedilmiş olabilir. Bilgiler kilitlendi: aynı tahsilatı yeniden gönderebilirsiniz, ikinci kez kaydedilmez." />
             ) : null}
             {write.error ? (
-              <View testID="collect-error" accessibilityRole="alert" style={[styles.box, { backgroundColor: colors.errorBg }]}>
-                <AlertIcon size={16} color={colors.error} />
-                <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>{write.error}</Text>
-              </View>
+              <Notice testID="collect-error" tone="bad" last style={styles.notice} text={write.error} />
             ) : null}
             {write.blocked ? (
               <Button testID="collect-close" variant="secondary" label="Kapat" onPress={() => router.canGoBack() && router.back()} />
@@ -376,5 +368,5 @@ const styles = StyleSheet.create({
   inline: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   summary: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.sm, marginTop: spacing.md },
   err: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
-  box: { flexDirection: "row", gap: spacing.xs, alignItems: "flex-start", padding: spacing.sm, borderRadius: radius.md },
+  notice: { paddingVertical: spacing.xs },
 });

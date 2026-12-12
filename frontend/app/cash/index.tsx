@@ -18,7 +18,7 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { StackHeader } from "../../src/ui/Header";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
+import { BigAmount, GUTTER } from "../../src/ui/Studio";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount } from "../../src/types";
 
@@ -53,15 +53,15 @@ function LoadingSkeleton() {
   );
   return (
     <View accessibilityLabel="Yükleniyor" style={{ paddingTop: spacing.xs }}>
-      <View style={[styles.skeletonHero, { backgroundColor: colors.backgroundElevated }]}>
+      <View style={styles.skeletonHero}>
         {bar(120, 12)}
-        <View style={{ marginTop: spacing.sm }}>{bar("70%", 32)}</View>
+        <View style={{ marginTop: spacing.sm }}>{bar("70%", 40)}</View>
         <View style={{ marginTop: spacing.lg }}>{bar("45%", 12)}</View>
       </View>
-      <View style={[styles.skeletonList, { backgroundColor: colors.surface }]}>
+      <View style={[styles.skeletonList, { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}>
         {[0, 1, 2].map((i) => (
-          <View key={i} style={[styles.skeletonRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-            <View style={[styles.skeletonIcon, { backgroundColor: colors.backgroundElevated }]} />
+          <View key={i} style={[styles.skeletonRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
+            <View style={[styles.skeletonIcon, { backgroundColor: colors.border }]} />
             <View style={{ flex: 1, gap: 6 }}>
               {bar("55%", 12)}
               {bar("35%", 10)}
@@ -155,25 +155,25 @@ export default function CashScreen() {
           {counts.archived > 0 || status === "archived" ? tabs : null}
           {status === "active" && totals.length > 0 ? (
             <SafeAnimatedView entering={FadeInDown.duration(380)}>
-              <HeroCard>
-                <View
-                  accessible
-                  accessibilityLabel={`Net bakiye: ${totals.map((x) => formatMoney(x.amount, x.currency)).join(", ")}`}
-                >
-                  <Text style={styles.heroLabel}>Net bakiye (TL)</Text>
-                  <Text testID="cash-total-balance" style={[styles.heroValue, tabular]} numberOfLines={1} adjustsFontSizeToFit>
-                    {formatMoney(tryTotal, "TRY")}
-                  </Text>
-                  <View style={styles.heroFoot}>
-                    <Text style={[styles.heroFootText, tabular]}>{`${accounts.length} hesap`}</Text>
-                    {foreign.length > 0 ? (
-                      <Text testID="cash-foreign-totals" style={[styles.heroFootText, tabular, { flex: 1, textAlign: "right" }]} numberOfLines={2}>
-                        {foreign.map((x) => formatMoney(x.amount, x.currency)).join(" · ")}
-                      </Text>
-                    ) : null}
-                  </View>
+              {/* T-0145 Design Lab: koyu kutu yerine düz başlık — etiket, büyük tutar (kuruş küçük), altta ince çizgili hesap/döviz satırı. */}
+              <View
+                style={styles.head}
+                accessible
+                accessibilityLabel={`Net bakiye: ${totals.map((x) => formatMoney(x.amount, x.currency)).join(", ")}`}
+              >
+                <Text style={[styles.headLabel, { color: colors.textSecondary }]}>Net bakiye (TL)</Text>
+                <View testID="cash-total-balance">
+                  <BigAmount value={tryTotal} size={40} />
                 </View>
-              </HeroCard>
+                <View style={[styles.headFoot, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
+                  <Text style={[styles.headFootText, tabular, { color: colors.textSecondary }]}>{`${accounts.length} hesap`}</Text>
+                  {foreign.length > 0 ? (
+                    <Text testID="cash-foreign-totals" style={[styles.headFootValue, tabular, { color: colors.textPrimary }]} numberOfLines={2}>
+                      {foreign.map((x) => formatMoney(x.amount, x.currency)).join(" · ")}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
             </SafeAnimatedView>
           ) : null}
 
@@ -192,7 +192,7 @@ export default function CashScreen() {
                 <Button
                   testID="cash-transfer"
                   label="Virman"
-                  icon={<RefreshIcon size={16} color={ON_HERO.text} />}
+                  icon={<RefreshIcon size={16} color={colors.onPrimary} />}
                   disabled={writable.length < 2}
                   onPress={() => router.push("/cash/transfer")}
                 />
@@ -222,7 +222,7 @@ export default function CashScreen() {
                   subtitle={[ACCOUNT_TYPES[String(a.account_type)] || a.account_type, a.bank_name, a.iban ? `IBAN …${String(a.iban).replace(/\s/g, "").slice(-4)}` : null, mirrorBadge(a) ? "Paraşüt" : null, a.archived ? "Arşivde" : null].filter(Boolean).join(" · ")}
                   trailing={
                     <Text
-                      style={[type.bodyStrong, tabular, styles.amount, { color: Number(a.balance) < 0 ? colors.error : colors.textPrimary }]}
+                      style={[type.bodyStrong, tabular, styles.amount, { color: Number(a.balance) < 0 ? colors.copper : colors.textPrimary }]}
                       numberOfLines={1}
                       adjustsFontSizeToFit
                     >
@@ -253,12 +253,13 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   actions: { flexDirection: "row", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.md },
   amount: { maxWidth: 150, textAlign: "right" },
-  heroLabel: { color: ON_HERO.soft, fontSize: 13, fontWeight: "600" },
-  heroValue: { color: ON_HERO.text, fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -1, marginTop: 2 },
-  heroFoot: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
-  heroFootText: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  skeletonHero: { marginHorizontal: spacing.lg, borderRadius: radius.xxl, padding: spacing.lg },
-  skeletonList: { marginHorizontal: spacing.lg, marginTop: spacing.xl, borderRadius: radius.lg, },
-  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingHorizontal: spacing.md },
+  head: { marginHorizontal: GUTTER, marginTop: 4 },
+  headLabel: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  headFoot: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  headFootText: { fontSize: 12.5, fontWeight: "500" },
+  headFootValue: { flex: 1, fontSize: 14, fontWeight: "700", textAlign: "right" },
+  skeletonHero: { marginHorizontal: GUTTER, paddingVertical: spacing.sm },
+  skeletonList: { marginHorizontal: GUTTER, marginTop: spacing.xl },
+  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60 },
   skeletonIcon: { width: 36, height: 36, borderRadius: 10 },
 });

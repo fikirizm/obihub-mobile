@@ -150,14 +150,14 @@ export default function ProductSalesReportScreen() {
                       divider={i > 0}
                       title={r.name}
                       subtitle={`${r.quantity} adet · KDV ${money(r.vat, code)}\n${profit}`}
-                      trailing={<Text style={[type.bodyStrong, tabular, { color: String(r.net).startsWith("-") ? colors.error : colors.textPrimary }]}>{money(r.net, code)}</Text>}
+                      trailing={<Text style={[type.bodyStrong, tabular, { color: String(r.net).startsWith("-") ? colors.copper : colors.textPrimary }]}>{money(r.net, code)}</Text>}
                       chevron={Boolean(open(r))}
                       onPress={open(r)}
                     />
                   );
                 })
               ) : (
-                <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Eşleşen satır yok.</Text>
+                <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Eşleşen satır yok.</Text>
               )}
             </LineGroup>
             <ButtonGroup style={[styles.block, styles.actions]}>

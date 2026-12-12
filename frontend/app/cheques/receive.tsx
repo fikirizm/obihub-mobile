@@ -10,11 +10,12 @@ import { sendKeyedMoney } from "../../src/api-finans";
 import { chequeErrorText, receiveBody } from "../../src/cheques";
 import { istanbulToday } from "../../src/api-gider";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
+import { Notice } from "../../src/ui/Studio";
 
 const trDay = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso);
 
@@ -77,11 +78,10 @@ export default function ChequeReceiveScreen() {
       <StackHeader title="Çekle tahsilat" subtitle={p.title ? String(p.title) : undefined} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <View style={[styles.note, { backgroundColor: colors.infoBg }]}>
-            <Text style={[type.footnote, { color: colors.textPrimary }]}>
-              Çek portföye girer, kasaya girmez. Fatura ya da cari alacağı çek tutarı kadar kapanır; vadesinde Çekler ekranından bankaya tahsil edersiniz.
-            </Text>
-          </View>
+          <Notice
+            tone="info"
+            text="Çek portföye girer, kasaya girmez. Fatura ya da cari alacağı çek tutarı kadar kapanır; vadesinde Çekler ekranından bankaya tahsil edersiniz."
+          />
           <FormField testID="cheque-amount" label="Çek tutarı" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0,00" />
           <FormField testID="cheque-due" label="Vade tarihi" value={due} onChangeText={setDue} placeholder="GG.AA.YYYY" hint="Çekin üzerindeki vade." />
           <FormField testID="cheque-no" label="Çek no (isteğe bağlı)" value={chequeNo} onChangeText={setChequeNo} maxLength={64} />
@@ -102,4 +102,4 @@ export default function ChequeReceiveScreen() {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { flex: 1 }, body: { padding: spacing.lg, gap: spacing.md }, note: { padding: spacing.sm, borderRadius: radius.md } });
+const styles = StyleSheet.create({ wrap: { flex: 1 }, body: { padding: spacing.lg, gap: spacing.md } });

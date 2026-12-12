@@ -1,9 +1,10 @@
 // Kategori/etiket çipleri (salt okuma; web ClassChips CategoryCell + TagCells). Kategori renk noktalı; arşivli soluk.
+// T-0145 Design Lab: zeminsiz — nokta + yazı (etiket #ad), aralarında boşluk.
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { chipsView, classOf, type Names } from "../classification";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, type } from "../theme/tokens";
+import { type } from "../theme/tokens";
 
 export function ClassChips({ row, names, hidden, max = 3, style, testID }: { row: any; names: Names; hidden?: boolean; max?: number; style?: any; testID?: string }) {
   const { colors } = useTheme();
@@ -15,7 +16,7 @@ export function ClassChips({ row, names, hidden, max = 3, style, testID }: { row
       {v.chips.map((c) => (
         <View
           key={c.key}
-          style={[styles.chip, { backgroundColor: c.kind === "category" ? colors.surfaceMuted : colors.backgroundElevated, opacity: c.archived ? 0.55 : 1 }]}
+          style={[styles.chip, { opacity: c.archived ? 0.55 : 1 }]}
         >
           {c.color ? <View style={[styles.dot, { backgroundColor: c.color }]} /> : c.kind === "category" ? <View style={[styles.dot, { backgroundColor: colors.textTertiary }]} /> : null}
           <Text style={[type.caption, { color: colors.textSecondary, fontWeight: c.kind === "category" ? "600" : "500" }]} numberOfLines={1}>
@@ -24,7 +25,7 @@ export function ClassChips({ row, names, hidden, max = 3, style, testID }: { row
         </View>
       ))}
       {v.more ? (
-        <View style={[styles.chip, { backgroundColor: colors.backgroundElevated }]}>
+        <View style={styles.chip}>
           <Text style={[type.caption, { color: colors.textTertiary }]}>{`+${v.more}`}</Text>
         </View>
       ) : null}
@@ -33,7 +34,7 @@ export function ClassChips({ row, names, hidden, max = 3, style, testID }: { row
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, maxWidth: 180 },
+  row: { flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 2 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 1, maxWidth: 180 },
   dot: { width: 7, height: 7, borderRadius: 4 },
 });

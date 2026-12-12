@@ -107,11 +107,11 @@ export default function CashflowReportScreen() {
                     onPress={() => (setPeriod(p.key as any), setPick(null))}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: on }}
-                    style={[styles.pchip, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primarySoft : colors.surface }]}
+                    style={[styles.pchip, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primarySoft : "transparent" }]}
                   >
                     <Text style={[type.callout, { color: on ? colors.primary : colors.textSecondary, fontWeight: "600" }]}>{p.label}</Text>
                     {p.key !== "overdue" ? (
-                      <Text style={[type.caption, tabular, { color: isNeg(b.balance?.[p.key as number]) ? colors.error : colors.textTertiary }]}>{m(b.balance?.[p.key as number])}</Text>
+                      <Text style={[type.caption, tabular, { color: isNeg(b.balance?.[p.key as number]) ? colors.copper : colors.textSecondary }]}>{m(b.balance?.[p.key as number])}</Text>
                     ) : null}
                   </PressableScale>
                 );
@@ -137,13 +137,13 @@ export default function CashflowReportScreen() {
                         <PressableScale
                           testID={`cashflow-row-${r.key}`}
                           onPress={() => setPick(open ? null : { row: r.key, col })}
-                          style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+                          style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
                         >
                           <Text style={[type.body, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>{r.label}</Text>
                           <Text style={[type.bodyStrong, tabular, { color: Number(val) ? colors.textPrimary : colors.textTertiary }]}>{m(val)}</Text>
                         </PressableScale>
                         {open ? (
-                          <View style={[styles.items, { backgroundColor: colors.surfaceMuted }]}>
+                          <View style={[styles.items, { borderTopColor: colors.border }]}>
                             {items.length ? (
                               items.map((it: any) => (
                                 <View key={it.id} style={styles.item}>
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   periods: { paddingHorizontal: spacing.lg, gap: spacing.xs },
   pchip: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.sm, paddingVertical: 6, minWidth: 96, alignItems: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 52 },
-  items: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, gap: spacing.xs },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 52 },
+  items: { paddingLeft: spacing.md, paddingVertical: spacing.xs, gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth * 2 },
   item: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 36 },
 });

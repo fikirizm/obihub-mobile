@@ -12,11 +12,11 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, PackageIcon } from "../../src/components/Icons";
 import { FormSkeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
-import { Note } from "../../src/components/sms/SmsParts";
 import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { StackHeader } from "../../src/ui/Header";
-import { RowCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
+import { Notice } from "../../src/ui/Studio";
 import { SearchField } from "../../src/ui/SearchField";
 
 export default function StockValueScreen() {
@@ -94,22 +94,20 @@ export default function StockValueScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load(1))} tintColor={colors.primary} />}
       >
         {data?.totals ? (
-          <View style={[styles.block, styles.grid]} testID="stock-value-figs">
+          <View style={[styles.block, styles.grid, { borderColor: colors.border }]} testID="stock-value-figs">
             {figs(data.totals, cur).map((f) => (
-              <View key={f.label} style={[styles.fig, { backgroundColor: colors.surface }]}>
-                <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={1}>{f.label}</Text>
-                <Text style={[type.headline, tabular, { color: f.negative ? colors.error : colors.textPrimary, marginTop: 2 }]} numberOfLines={1} adjustsFontSizeToFit>
+              <View key={f.label} style={styles.fig}>
+                <Text style={[styles.figLabel, { color: colors.textSecondary }]} numberOfLines={1}>{f.label}</Text>
+                <Text style={[styles.figValue, tabular, { color: f.negative ? colors.copper : colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                   {f.value}
                 </Text>
-                <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]} numberOfLines={2}>{f.hint}</Text>
+                <Text style={[type.caption, { color: colors.textSecondary, marginTop: 2 }]} numberOfLines={2}>{f.hint}</Text>
               </View>
             ))}
           </View>
         ) : null}
         {notes(data?.totals).map((n) => (
-          <View key={n.text} style={styles.block}>
-            <Note tone={n.tone}>{n.text}</Note>
-          </View>
+          <Notice key={n.text} tone={n.tone === "warning" ? "warn" : "info"} text={n.text} last style={styles.block} />
         ))}
         <View style={{ marginTop: spacing.xs }}>
           <SearchField testID="stock-value-search" value={q} onChangeText={setQ} placeholder="Ürün, kod ya da barkod ara" />
@@ -138,30 +136,36 @@ export default function StockValueScreen() {
             description={filtered ? "Süzgeçleri gevşetin." : "Stok takibi açık ve stoğu olan ürün yok. Stoğu 0 olanlar için \"Stoğu olmayanlar\"ı açın."}
           />
         ) : (
-          items.map((r) => {
-            const v = rowView(r, cur);
-            return (
-              <View key={r.product_id} style={styles.block}>
-                <RowCard
-                  testID={`stock-value-${r.product_id}`}
-                  title={v.title}
-                  subtitle={v.subtitle}
-                  meta={v.values || v.cost}
-                  amount={v.qty}
-                  amountColor={v.negative ? colors.error : undefined}
-                  badge={v.archived ? <StatusBadge label="Arşivde" kind="neutral" size="sm" /> : v.negative ? <StatusBadge label="Eksi stok" kind="error" size="sm" /> : undefined}
-                  footer={
-                    v.detail ? (
-                      <Text style={[type.caption, tabular, { color: colors.textSecondary }]} numberOfLines={2}>
-                        {v.detail}
-                      </Text>
-                    ) : undefined
-                  }
-                  onPress={() => router.push({ pathname: "/products/[id]", params: { id: r.product_id } } as any)}
-                />
-              </View>
-            );
-          })
+          <LineGroup style={styles.block}>
+            {items.map((r, i) => {
+              const v = rowView(r, cur);
+              return (
+                  <ListRow
+                    key={r.product_id}
+                    divider={i > 0}
+                    testID={`stock-value-${r.product_id}`}
+                    title={v.title}
+                    subtitle={v.subtitle}
+                    meta={v.values || v.cost}
+                    trailing={
+                      <>
+                        <Text style={[type.bodyStrong, tabular, { color: v.negative ? colors.copper : colors.textPrimary }]}>{v.qty}</Text>
+                        {v.archived ? <StatusBadge label="Arşivde" kind="neutral" size="sm" /> : v.negative ? <StatusBadge label="Eksi stok" kind="error" size="sm" /> : null}
+                      </>
+                    }
+                    footer={
+                      v.detail ? (
+                        <Text style={[type.caption, tabular, { color: colors.textSecondary }]} numberOfLines={2}>
+                          {v.detail}
+                        </Text>
+                      ) : undefined
+                    }
+                    chevron
+                    onPress={() => router.push({ pathname: "/products/[id]", params: { id: r.product_id } } as any)}
+                  />
+              );
+            })}
+          </LineGroup>
         )}
         {hasMore ? (
           <View style={[styles.block, { marginTop: spacing.xs }]}>
@@ -179,6 +183,8 @@ export default function StockValueScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  fig: { width: "48.5%", flexGrow: 1, borderRadius: 14, padding: spacing.md },
+  grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 14, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  fig: { width: "50%", paddingRight: spacing.sm },
+  figLabel: { fontSize: 12, fontWeight: "600" },
+  figValue: { fontSize: 18, fontWeight: "700", marginTop: 4, letterSpacing: -0.4 },
 });

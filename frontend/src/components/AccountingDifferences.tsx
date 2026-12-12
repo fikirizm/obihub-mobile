@@ -9,9 +9,10 @@ import { useAuth } from "../auth/AuthProvider";
 import { canManage } from "../auth/permissions";
 import { applyReconciliation, dismissReconciliation, getReconciliation, type ReconItem, type Reconciliation, type ReconLastRun } from "../api-urun-stok";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../theme/tokens";
+import { spacing, tabular, type } from "../theme/tokens";
 import { useFeedback } from "../ui/Feedback";
 import { Button, ButtonGroup } from "../ui/Button";
+import { LineIcon, Notice } from "../ui/Studio";
 import { AlertIcon, ArrowRightIcon } from "./Icons";
 
 const PROGRAM_LABELS: Record<string, string> = { bizimhesap: "BizimHesap", parasut: "Paraşüt", benimpos: "BenimPOS" };
@@ -99,13 +100,10 @@ export function AccountingDifferences({ onChanged }: { onChanged?: () => void })
   return (
     <View style={styles.wrap} testID="acct-diffs">
       {warning ? (
-        <View style={[styles.warn, { backgroundColor: colors.amberSoft }]} testID="acct-round-warning" accessibilityRole="alert">
-          <AlertIcon size={16} color={colors.amber} />
-          <Text style={[type.caption, { color: colors.textPrimary, flex: 1 }]}>{warning}</Text>
-        </View>
+        <Notice testID="acct-round-warning" tone="warn" text={warning} />
       ) : null}
       {items.length ? (
-        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+        <View style={[styles.card, { borderBottomColor: colors.border }]}>
           <Pressable
             testID="acct-diff-toggle"
             onPress={() => setOpen((v) => !v)}
@@ -114,12 +112,12 @@ export function AccountingDifferences({ onChanged }: { onChanged?: () => void })
             accessibilityLabel={`Muhasebe farkları, ${data.openCount} açık fark`}
             style={styles.head}
           >
-            <View style={[styles.iconTile, { backgroundColor: colors.amberSoft }]}>
-              <AlertIcon size={16} color={colors.amber} />
-            </View>
-            <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>Muhasebe farkları</Text>
-            <View style={[styles.badge, { backgroundColor: colors.warningBg }]} testID="acct-diff-badge">
-              <Text style={[type.caption, tabular, { color: colors.amber, fontWeight: "700" }]}>{fmt(data.openCount)}</Text>
+            <LineIcon tone="warn">
+              <AlertIcon size={19} />
+            </LineIcon>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Muhasebe farkları</Text>
+            <View style={styles.badge} testID="acct-diff-badge">
+              <Text style={[styles.count, tabular, { color: colors.amber }]}>{fmt(data.openCount)}</Text>
             </View>
             <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}>
               <ArrowRightIcon size={18} color={colors.textTertiary} />
@@ -183,13 +181,13 @@ export function AccountingDifferences({ onChanged }: { onChanged?: () => void })
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm, marginBottom: spacing.sm },
-  warn: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", padding: spacing.md, borderRadius: radius.md },
-  card: { borderRadius: radius.lg, overflow: "hidden" },
-  head: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md },
-  iconTile: { width: 30, height: 30, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
-  badge: { minWidth: 26, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, alignItems: "center" },
-  hint: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
-  row: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  card: { borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  head: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 56, paddingVertical: spacing.sm },
+  title: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: "600", letterSpacing: -0.2 },
+  badge: { minWidth: 26, alignItems: "flex-end" },
+  count: { fontSize: 14, fontWeight: "700" },
+  hint: { paddingBottom: spacing.sm },
+  row: { paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth * 2 },
   rowTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
 });

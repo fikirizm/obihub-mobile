@@ -20,7 +20,7 @@ export function InsightRow({ icon, label, value, hint, valueColor, divider }: Pr
     <View
       accessible
       accessibilityLabel={[label, value, hint].filter(Boolean).join(", ")}
-      style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+      style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
     >
       <IconTile>{icon}</IconTile>
       <View style={styles.main}>
@@ -41,7 +41,7 @@ export function InsightRow({ icon, label, value, hint, valueColor, divider }: Pr
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: 13, minHeight: 60, paddingVertical: spacing.sm },
   main: { flex: 1, minWidth: 0 },
   hint: { maxWidth: "42%", textAlign: "right" },
 });

@@ -42,8 +42,8 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { runVoidCollection } from "../../src/collection-flow";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
 import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
+import { BigText, Figures, Notice } from "../../src/ui/Studio";
 import { FxTlFields, useFxTl } from "../../src/components/FxTlFields";
 import type { CashAccount } from "../../src/types";
 import { cashOutOfBand, fxErrorText, needsCash, payAccounts, payCurrency, paymentBody, paymentLine, payRemaining } from "../../src/payable-fx";
@@ -334,18 +334,12 @@ export default function PayablePayScreen() {
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
         >
-          <HeroCard>
-            <Text style={styles.heroLabel}>Ödenecek tutar</Text>
-            <Text
-              testID="pay-amount-preview"
-              style={[styles.heroValue, tabular]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {formatMoney(amount || 0, currency)}
-            </Text>
-            <View style={styles.heroFacts}>
-              {(info.fx
+          <View style={styles.block}>
+            <Text style={[styles.headLabel, { color: colors.textSecondary }]}>Ödenecek tutar</Text>
+            <BigText testID="pay-amount-preview" text={formatMoney(amount || 0, currency)} />
+            <Figures
+              style={{ marginTop: spacing.sm }}
+              items={(info.fx
                 ? [
                     ["Borç", info.fx.total],
                     ["Ödenen", info.fx.paid],
@@ -356,20 +350,9 @@ export default function PayablePayScreen() {
                     ["Ödenen", info.paid],
                     ["Kalan", info.remaining],
                   ]
-              ).map(([k, v]) => (
-                <View key={k} style={styles.heroFact}>
-                  <Text style={styles.heroFactLabel}>{k}</Text>
-                  <Text
-                    style={[styles.heroFactValue, tabular]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                  >
-                    {formatMoney(v, currency)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </HeroCard>
+              ).map(([k, v]) => ({ label: String(k), value: formatMoney(v, currency) }))}
+            />
+          </View>
           {info.fx ? (
             <Text testID="pay-fx-note" style={[type.caption, styles.block, { color: colors.textSecondary, marginTop: spacing.sm }]}>
               {`Dövizli borç: tutar ${info.fx.currency} cinsindendir. Fatura kuru ${String(info.fx.rate).replace(".", ",")} · TL karşılığı kalan ${formatMoney(info.remaining, info.currency)}. ${info.fx.currency} hesabından ödemede tutar aynen döviz çıkar; TL hesaptan ödemede hesaptan çıkan TL ve kur girilir.`}
@@ -474,25 +457,22 @@ export default function PayablePayScreen() {
               da işlenir. Gider tutarı değişmez.
             </Text>
             {uncertain ? (
-              <View style={[styles.errorBox, { backgroundColor: colors.warningBg }]} testID="pay-uncertain">
-                <AlertIcon size={16} color={colors.amber} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-                  Önceki gönderimin sonucu alınamadı; ödeme kaydedilmiş olabilir. Bilgiler kilitlendi: aynı ödemeyi yeniden
-                  gönderebilirsiniz, ikinci kez işlenmez. Önceki ödemeler listesinde görünüyorsa ekranı kapatın.
-                </Text>
-              </View>
+              <Notice
+                testID="pay-uncertain"
+                tone="warn"
+                icon={<AlertIcon />}
+                last
+                text="Önceki gönderimin sonucu alınamadı; ödeme kaydedilmiş olabilir. Bilgiler kilitlendi: aynı ödemeyi yeniden gönderebilirsiniz, ikinci kez işlenmez. Önceki ödemeler listesinde görünüyorsa ekranı kapatın."
+              />
             ) : null}
             {error ? (
-              <View
-                style={[styles.errorBox, { backgroundColor: colors.errorBg }]}
+              <Notice
                 testID="pay-error"
-                accessibilityRole="alert"
-              >
-                <AlertIcon size={16} color={colors.error} />
-                <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>
-                  {error}
-                </Text>
-              </View>
+                tone="bad"
+                icon={<AlertIcon />}
+                last
+                text={<Text style={[type.footnote, { color: colors.error }]}>{error}</Text>}
+              />
             ) : null}
             {accounts.length && !blocked ? (
               <Button
@@ -533,36 +513,13 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   body: { paddingTop: spacing.xs, paddingBottom: spacing.huge },
   block: { marginHorizontal: spacing.lg },
-  heroLabel: { color: ON_HERO.soft, fontSize: 13, fontWeight: "600" },
-  heroValue: {
-    color: ON_HERO.text,
-    fontSize: 34,
-    fontWeight: "800",
-    letterSpacing: -0.6,
-    marginTop: 2,
-  },
-  heroFacts: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: ON_HERO.faint,
-  },
-  heroFact: { flex: 1, minWidth: 0 },
-  heroFactLabel: { color: ON_HERO.soft, fontSize: 12 },
-  heroFactValue: {
-    color: ON_HERO.text,
-    fontSize: 15,
-    fontWeight: "700",
-    marginTop: 2,
-  },
+  headLabel: { fontSize: 12.5, fontWeight: "500" },
   prev: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
+    minHeight: 48,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
   },
   form: {
     paddingHorizontal: spacing.lg,
@@ -570,11 +527,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   err: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
-  errorBox: {
-    flexDirection: "row",
-    gap: spacing.xs,
-    alignItems: "flex-start",
-    padding: spacing.sm,
-    borderRadius: radius.md,
-  },
 });

@@ -15,9 +15,9 @@ import { FadeInDown, SafeAnimatedView } from "../../src/components/SafeAnimatedV
 import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { StackHeader } from "../../src/ui/Header";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
 import { ListBody } from "../../src/ui/ListBody";
-import { RowCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
+import { Figures, GUTTER } from "../../src/ui/Studio";
 import { ClassChips } from "../../src/components/ClassChips";
 import { useClassLists, useClassNames } from "../../src/classification-store";
 import { ClassFilterBar, ClassFilterSheet } from "../../src/components/ClassFilterSheet";
@@ -40,11 +40,12 @@ function initials(name: string) {
   return (first + last).toLocaleUpperCase("tr-TR") || "C";
 }
 
-// Baş harfli yuvarlak: rengi bakiyenin yönünü gösterir.
-function Avatar({ name, bg, fg }: { name: string; bg: string; fg: string }) {
+// Baş harfli yuvarlak (T-0145): zeminsiz, ince çizgili nötr; bakiyenin yönü tutarın renginde.
+function Avatar({ name }: { name: string }) {
+  const { colors } = useTheme();
   return (
-    <View style={[styles.avatar, { backgroundColor: bg }]}>
-      <Text style={[type.callout, { color: fg, fontWeight: "700" }]} numberOfLines={1}>
+    <View style={[styles.avatar, { borderColor: colors.border }]}>
+      <Text style={[type.footnote, { color: colors.textSecondary, fontWeight: "700" }]} numberOfLines={1}>
         {initials(name)}
       </Text>
     </View>
@@ -60,54 +61,44 @@ function isForeign(currency?: string) {
 // Sunucu özeti dövizli bakiye bilgisini vermez; "unknown" bütün cariler henüz görülmedi demektir.
 type ForeignState = "yes" | "no" | "unknown";
 
-function SummaryHero({ summary, foreign }: { summary: Summary; foreign: ForeignState }) {
+function CustomersSummary({ summary, foreign }: { summary: Summary; foreign: ForeignState }) {
+  const { colors } = useTheme();
   // Aşama 4 P5a: tekil toplamlar yalnız TRY; diğer birimler `by_currency`'de ayrı gelir (toplanmaz).
   const others = Object.entries(summary.by_currency || {}).filter(
     ([c, v]) => c !== "TRY" && c !== "TRL" && (Number(v?.total_receivable || 0) !== 0 || Number(v?.total_payable || 0) !== 0)
   );
+  // T-0145 Design Lab: düz özet — iki rakam şeridi (alacak · borç), altında döviz satırları ve not.
   return (
-    <HeroCard style={styles.hero}>
+    <View style={styles.summary}>
       {summary.total_contacts != null ? (
-        <Text style={[type.caption, { color: ON_HERO.soft, marginBottom: spacing.xs }]} numberOfLines={1}>
+        <Text style={[styles.summaryLabel, { color: colors.textSecondary }]} numberOfLines={1}>
           {summary.total_contacts} cari hesap
         </Text>
       ) : null}
-      <View style={styles.heroRow}>
-        <View style={styles.heroCol}>
-          <Text style={[type.caption, { color: ON_HERO.soft }]} numberOfLines={1}>
-            Toplam alacak
-          </Text>
-          <Text style={[type.title, tabular, { color: ON_HERO.live, marginTop: 2 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-            {formatTry(Number(summary.total_receivable || 0))}
-          </Text>
-        </View>
-        <View style={[styles.heroDivider, { backgroundColor: ON_HERO.faint }]} />
-        <View style={styles.heroCol}>
-          <Text style={[type.caption, { color: ON_HERO.soft }]} numberOfLines={1}>
-            Toplam borç
-          </Text>
-          <Text style={[type.title, tabular, { color: ON_HERO.text, marginTop: 2 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-            {formatTry(Number(summary.total_payable || 0))}
-          </Text>
-        </View>
-      </View>
+      <Figures
+        style={{ marginTop: spacing.xs }}
+        items={[
+          { label: "Toplam alacak", value: formatTry(Number(summary.total_receivable || 0)), tone: "brand" },
+          { label: "Toplam borç", value: formatTry(Number(summary.total_payable || 0)) },
+        ]}
+      />
       {others.length > 0 ? (
         <View style={{ marginTop: spacing.sm, gap: 2 }} testID="customers-summary-other-currencies">
           {others.map(([c, v]) => (
-            <Text key={c} style={[type.caption, tabular, { color: ON_HERO.text }]} numberOfLines={1}>
+            <Text key={c} style={[type.caption, tabular, { color: colors.textPrimary }]} numberOfLines={1}>
               {`${c}: alacak ${formatMoney(Number(v?.total_receivable || 0), c)} · borç ${formatMoney(Number(v?.total_payable || 0), c)}`}
             </Text>
           ))}
-          <Text style={[type.caption, { color: ON_HERO.soft }]}>Toplamlar yalnız TL bakiyeleri kapsar; dövizler ayrı gösterilir.</Text>
+          <Text style={[type.caption, { color: colors.textSecondary }]}>Toplamlar yalnız TL bakiyeleri kapsar; dövizler ayrı gösterilir.</Text>
         </View>
       ) : summary.by_currency ? null : foreign !== "no" ? (
-        <Text style={[type.caption, { color: ON_HERO.soft, marginTop: spacing.sm }]}>
+        <Text style={[type.caption, { color: colors.textSecondary, marginTop: spacing.sm }]}>
           {foreign === "yes"
             ? "Toplamlara dövizli carilerin bakiyeleri çevrilmeden dahildir."
             : "Dövizli cari bulunuyorsa bakiyesi toplamlara çevrilmeden dahildir."}
         </Text>
       ) : null}
-    </HeroCard>
+    </View>
   );
 }
 
@@ -187,7 +178,7 @@ export default function CustomersScreen() {
       <StackHeader title="Cariler" subtitle={list.loading ? undefined : `${list.total} cari`} />
       {hasSummary && summary ? (
         <SafeAnimatedView entering={FadeInDown.duration(380)}>
-          <SummaryHero summary={summary} foreign={foreign} />
+          <CustomersSummary summary={summary} foreign={foreign} />
         </SafeAnimatedView>
       ) : null}
       {mayAdd ? (
@@ -196,7 +187,7 @@ export default function CustomersScreen() {
             testID="customers-new"
             label="Yeni cari ekle"
             size="sm"
-            icon={<PlusIcon size={16} color={ON_HERO.text} />}
+            icon={<PlusIcon size={16} color={colors.onPrimary} />}
             onPress={() => router.push("/customers/new")}
           />
         </View>
@@ -234,26 +225,26 @@ export default function CustomersScreen() {
           // Okuma modelindeki eski cari satırı bakiyesiz gelir; bakiye detayda eski ekstreden okunur (web ile aynı).
           const balanceText = !p.balanceAvailable ? "Bakiye detayda" : bal === 0 ? "Bakiye yok" : formatMoney(Math.abs(bal), p.currency);
           return (
-            <RowCard
-              testID={`party-${p.id}`}
-              accent={bal > 0 ? colors.success : bal < 0 ? colors.error : undefined}
-              leading={
-                <Avatar
-                  name={name}
-                  bg={bal > 0 ? colors.successBg : bal < 0 ? colors.errorBg : colors.surfaceMuted}
-                  fg={bal > 0 ? colors.success : bal < 0 ? colors.error : colors.textSecondary}
-                />
-              }
-              title={name}
-              subtitle={partyListSubtitle(p)}
-              amount={balanceText}
-              amountColor={bal > 0 ? colors.success : bal < 0 ? colors.error : colors.textTertiary}
-              meta={balanceListHint(bal, p.contact_role)}
-              onPress={() =>
-                router.push({ pathname: "/customers/[id]", params: partyRouteParams(p) })
-              }
-              footer={hasClass(p) ? <ClassChips row={p} names={cls.names} hidden={cls.hidden} /> : undefined}
-            />
+            <LineGroup>
+              <ListRow
+                testID={`party-${p.id}`}
+                leading={<Avatar name={name} />}
+                title={name}
+                subtitle={partyListSubtitle(p)}
+                meta={balanceListHint(bal, p.contact_role)}
+                trailing={
+                  <Text style={[styles.amount, tabular, { color: bal > 0 ? colors.success : bal < 0 ? colors.copper : colors.textTertiary }]} numberOfLines={1}>
+                    {balanceText}
+                  </Text>
+                }
+                chevron
+                accessibilityLabel={[name, partyListSubtitle(p), balanceText].filter(Boolean).join(", ")}
+                onPress={() =>
+                  router.push({ pathname: "/customers/[id]", params: partyRouteParams(p) })
+                }
+                footer={hasClass(p) ? <ClassChips row={p} names={cls.names} hidden={cls.hidden} /> : undefined}
+              />
+            </LineGroup>
           );
         }}
       />
@@ -264,9 +255,8 @@ export default function CustomersScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   actions: { marginHorizontal: spacing.lg, marginBottom: spacing.sm },
-  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  hero: { marginBottom: spacing.sm },
-  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  heroCol: { flex: 1, minWidth: 0 },
-  heroDivider: { width: 1, alignSelf: "stretch" },
+  avatar: { width: 38, height: 38, borderRadius: 19, borderWidth: StyleSheet.hairlineWidth * 2, alignItems: "center", justifyContent: "center" },
+  summary: { marginHorizontal: GUTTER, marginBottom: spacing.md },
+  summaryLabel: { fontSize: 12.5, fontWeight: "500" },
+  amount: { fontSize: 14, fontWeight: "700", letterSpacing: -0.2 },
 });

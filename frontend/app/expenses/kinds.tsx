@@ -30,7 +30,7 @@ export default function ExpenseKindsScreen() {
               divider={i > 0}
               leading={
                 <IconTile>
-                  {k.key === "bank_fee" || k.key === "tax_payment" ? <WalletIcon size={18} color={colors.info} /> : k.key === "quick_receipt" ? <ReceiptIcon size={18} color={colors.error} /> : <DownloadIcon size={18} color={colors.error} />}
+                  {k.key === "bank_fee" || k.key === "tax_payment" ? <WalletIcon size={18} /> : k.key === "quick_receipt" ? <ReceiptIcon size={18} /> : <DownloadIcon size={18} />}
                 </IconTile>
               }
               title={k.label}

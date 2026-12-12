@@ -27,7 +27,7 @@ export function FxTlSheet({ request }: { request: FxSheetRequest }) {
     <Modal transparent animationType="slide" onRequestClose={() => request.done(null)}>
       <KeyboardAvoidingView style={[styles.overlay, { backgroundColor: colors.overlay }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View testID="fx-sheet" style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-          <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary }]}>Alınan TL</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>Alınan TL</Text>
           <Text style={[type.footnote, { color: colors.textSecondary }]}>Bu tahsilat Paraşüt'e işlenmez.</Text>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md }}>
             <FxTlFields fx={fx}
@@ -45,5 +45,6 @@ export function FxTlSheet({ request }: { request: FxSheetRequest }) {
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: "flex-end" },
+  title: { fontSize: 18, fontWeight: "700", letterSpacing: -0.5 },
   sheet: { maxHeight: "90%", gap: spacing.sm, padding: spacing.lg, borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero },
 });

@@ -47,8 +47,8 @@ import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
 import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
+import { BigText, Notice } from "../../src/ui/Studio";
 import type { UiCapabilities } from "../../src/types";
 
 // Dalga 1: eski tarihli belgeler için %8 ve %18 de seçilebilir.
@@ -117,7 +117,7 @@ function ProductPicker({ token, index, value, onPick }: { token: string; index: 
   }, [token, term]);
   if (value?.id) {
     return (
-      <View style={[styles.picked, { backgroundColor: colors.primarySoft }]} testID={`line-${index}-product`}>
+      <View style={[styles.picked, { borderColor: colors.primary }]} testID={`line-${index}-product`}>
         <PackageIcon size={16} color={colors.primary} />
         <Text style={[type.callout, { color: colors.textPrimary, flex: 1, fontWeight: "600" }]} numberOfLines={1}>
           {value.name}
@@ -388,29 +388,21 @@ export default function ManualExpenseScreen() {
       <StackHeader title={voucher ? "Gider pusulası" : "Yeni gider faturası"} subtitle={voucher ? "Vergi mükellefi olmayan kişiden alım" : "Alış ya da gider belgesi"} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <HeroCard>
-            <Text style={styles.heroLabel}>{totals ? "Ödenecek toplam" : "Tahmini tutar (KDV hariç)"}</Text>
-            <Text testID="manual-total" style={[styles.heroValue, tabular]} numberOfLines={1} adjustsFontSizeToFit>
-              {totals ? formatMoney(totals.payable, "TRY") : formatMoney(displayTotal, f.currency && f.currency !== "TRY" ? f.currency : "TRY")}
-            </Text>
-            {fresh && fxSummary(pv.data?.fx) ? <Text testID="manual-fx-summary" style={styles.heroLabel}>{fxSummary(pv.data?.fx)}</Text> : null}
-            <Text style={styles.heroHint}>
+          <View style={[styles.head, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.headLabel, { color: colors.textSecondary }]}>{totals ? "Ödenecek toplam" : "Tahmini tutar (KDV hariç)"}</Text>
+            <BigText testID="manual-total" text={totals ? formatMoney(totals.payable, "TRY") : formatMoney(displayTotal, f.currency && f.currency !== "TRY" ? f.currency : "TRY")} />
+            {fresh && fxSummary(pv.data?.fx) ? <Text testID="manual-fx-summary" style={[styles.headLabel, { color: colors.textSecondary }]}>{fxSummary(pv.data?.fx)}</Text> : null}
+            <Text style={[styles.headHint, tabular, { color: colors.textSecondary }]}>
               {pv.status === "loading" ? "Sunucu toplamı hesaplıyor…" : totals ? `Matrah ${formatMoney(totals.taxable, "TRY")} · KDV ${formatMoney(totals.vat, "TRY")}` : "Bilgiler tamamlanınca toplamı sunucu hesaplar."}
             </Text>
-          </HeroCard>
+          </View>
 
           {caps.parasutConnected ? (
-            <View style={[styles.notice, { backgroundColor: colors.warningBg }]} testID="parasut-warning">
-              <AlertIcon size={16} color={colors.amber} />
-              <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{PARASUT_WARNING}</Text>
-            </View>
+            <Notice testID="parasut-warning" tone="warn" style={styles.notice} text={PARASUT_WARNING} />
           ) : null}
 
           {copyNote ? (
-            <View style={[styles.notice, { backgroundColor: colors.infoBg }]} testID="copy-notice">
-              <AlertIcon size={16} color={colors.info} />
-              <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{copyNote}</Text>
-            </View>
+            <Notice testID="copy-notice" tone="info" style={styles.notice} text={copyNote} />
           ) : null}
 
           <SectionTitle title="Tedarikçi" />
@@ -428,7 +420,7 @@ export default function ManualExpenseScreen() {
             ) : null}
             {f.supplierMode === "existing" && suppliers.length ? (
               chosenSupplier ? (
-                <View style={[styles.picked, { backgroundColor: colors.primarySoft }]} testID="supplier-picked">
+                <View style={[styles.picked, { borderColor: colors.primary }]} testID="supplier-picked">
                   <CheckIcon size={16} color={colors.primary} />
                   <Text style={[type.callout, { color: colors.textPrimary, flex: 1, fontWeight: "600" }]} numberOfLines={1}>
                     {chosenSupplier.name}
@@ -620,12 +612,13 @@ export default function ManualExpenseScreen() {
 
           <SectionTitle title="Kalemler" action={<Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${f.lines.length} satır`}</Text>} />
           {stockOwner === "accounting" ? (
-            <View style={[styles.notice, { backgroundColor: colors.surfaceMuted }]} testID="inventory-owned-notice">
-              <PackageIcon size={16} color={colors.textSecondary} />
-              <Text style={[type.footnote, { color: colors.textSecondary, flex: 1 }]}>
-                Stok sahibi muhasebe programınız; mal girişini orada yapın. Bu faturadaki ürünler gider olarak kaydedilir, stok değişmez.
-              </Text>
-            </View>
+            <Notice
+              testID="inventory-owned-notice"
+              tone="info"
+              icon={<PackageIcon />}
+              style={styles.notice}
+              text="Stok sahibi muhasebe programınız; mal girişini orada yapın. Bu faturadaki ürünler gider olarak kaydedilir, stok değişmez."
+            />
           ) : null}
           {tried && built.problems.includes("lines") ? <Text style={[type.caption, styles.pad, { color: colors.error }]}>Her satırda açıklama, miktar ve birim fiyat olmalı; fiyat ve iskonto en çok 2 ondalık, ör. 1.234,56.</Text> : null}
           {tried && built.problems.includes("product") ? <Text style={[type.caption, styles.pad, { color: colors.error }]}>Ürün satırı için katalogdan bir ürün seçin.</Text> : null}
@@ -707,19 +700,17 @@ export default function ManualExpenseScreen() {
           {fresh && (pv.data?.blockers.length || pv.data?.reviews.length) ? (
             <View style={styles.pad}>
               {[...(pv.data?.blockers || []).map((t) => ({ t, bad: true })), ...(pv.data?.reviews || []).map((t) => ({ t, bad: false }))].map((x, i) => (
-                <View key={i} style={[styles.notice, { marginHorizontal: 0, backgroundColor: x.bad ? colors.errorBg : colors.warningBg }]}>
-                  <AlertIcon size={16} color={x.bad ? colors.error : colors.amber} />
-                  <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{x.t}</Text>
-                </View>
+                <Notice key={i} tone={x.bad ? "bad" : "warn"} text={x.t} />
               ))}
             </View>
           ) : null}
           {showLegacyAck ? (
-            <View testID="legacy-duplicate-ack" style={[styles.notice, { flexDirection: "column", alignItems: "stretch", gap: spacing.sm, backgroundColor: colors.warningBg }]}>
-              <View style={{ flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" }}>
-                <AlertIcon size={16} color={colors.amber} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{LEGACY_DUPLICATE.text}</Text>
-              </View>
+            <Notice
+              testID="legacy-duplicate-ack"
+              tone="warn"
+              style={styles.notice}
+              text={LEGACY_DUPLICATE.text}
+              action={
               <PressableScale
                 testID="legacy-duplicate-ack-input"
                 accessibilityRole="checkbox"
@@ -731,24 +722,17 @@ export default function ManualExpenseScreen() {
                 <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center", borderColor: ackOn ? colors.primary : colors.border, backgroundColor: ackOn ? colors.primary : colors.surface }}>
                   {ackOn ? <CheckIcon size={14} color={colors.onPrimary} /> : null}
                 </View>
-                <Text style={[type.callout, { color: colors.textPrimary, fontWeight: "600", flex: 1 }]}>{LEGACY_DUPLICATE.ackLabel}</Text>
+                <Text style={[type.callout, { color: colors.textPrimary, fontWeight: "600", flexShrink: 1 }]}>{LEGACY_DUPLICATE.ackLabel}</Text>
               </PressableScale>
-            </View>
+              }
+            />
           ) : null}
           {pv.status === "error" ? (
-            <View style={[styles.notice, { backgroundColor: colors.errorBg }]}>
-              <AlertIcon size={16} color={colors.error} />
-              <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>{pv.message}</Text>
-            </View>
+            <Notice tone="bad" style={styles.notice} text={<Text style={[type.footnote, { color: colors.error }]}>{pv.message}</Text>} />
           ) : null}
           {outcome ? (
-            <View
-              testID="manual-outcome"
-              accessibilityRole="alert"
-              style={[styles.notice, { backgroundColor: outcome.tone === "bad" ? colors.errorBg : outcome.tone === "warn" ? colors.warningBg : colors.infoBg }]}
-            >
-              <AlertIcon size={16} color={outcome.tone === "bad" ? colors.error : outcome.tone === "warn" ? colors.amber : colors.info} />
-              <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{outcome.text}</Text>
+            <View testID="manual-outcome" accessibilityRole="alert">
+              <Notice tone={outcome.tone === "bad" ? "bad" : outcome.tone === "warn" ? "warn" : "info"} style={styles.notice} text={outcome.text} />
             </View>
           ) : null}
 
@@ -777,13 +761,13 @@ export default function ManualExpenseScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   body: { paddingTop: spacing.xs, paddingBottom: spacing.huge },
-  heroLabel: { color: ON_HERO.soft, fontSize: 13, fontWeight: "600" },
-  heroValue: { color: ON_HERO.text, fontSize: 34, fontWeight: "800", letterSpacing: -0.6, marginTop: 2 },
-  heroHint: { color: ON_HERO.soft, fontSize: 12, marginTop: spacing.xs },
-  notice: { flexDirection: "row", gap: spacing.xs, alignItems: "flex-start", marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
+  head: { marginHorizontal: spacing.lg, paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  headLabel: { fontSize: 12.5, fontWeight: "500" },
+  headHint: { fontSize: 12.5, fontWeight: "500", marginTop: spacing.xs },
+  notice: { marginHorizontal: spacing.lg },
   form: { paddingHorizontal: spacing.lg, gap: spacing.md },
   pad: { paddingHorizontal: spacing.lg },
-  picked: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingLeft: spacing.sm, borderRadius: radius.md, minHeight: 44 },
+  picked: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingLeft: spacing.sm, borderRadius: radius.md, borderWidth: 1, minHeight: 44 },
   results: { borderWidth: 1, borderRadius: radius.md, overflow: "hidden" },
   result: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 44, justifyContent: "center" },
   lineCard: { marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.md, gap: spacing.sm },

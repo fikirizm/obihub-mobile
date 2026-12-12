@@ -18,7 +18,7 @@ import { Skeleton } from "../../src/components/Skeleton";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { SummaryHero } from "../../src/ui/SummaryHero";
+import { Notice, SummaryHead } from "../../src/ui/Studio";
 import { LineGroup } from "../../src/ui/ListRow";
 
 export default function AllocateAdvanceScreen() {
@@ -89,7 +89,7 @@ export default function AllocateAdvanceScreen() {
     return (
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <SummaryHero
+          <SummaryHead
             testID="alloc-advance"
             label="Eşleşmemiş alacak"
             value={formatMinor(advance, cur)}
@@ -132,18 +132,10 @@ export default function AllocateAdvanceScreen() {
               </Text>
             ) : null}
             {write.locked ? (
-              <View testID="alloc-uncertain" style={[styles.box, { backgroundColor: colors.warningBg }]}>
-                <AlertIcon size={16} color={colors.amber} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-                  Önceki gönderimin sonucu alınamadı; dağıtım kaydedilmiş olabilir. Bilgiler kilitlendi: aynı dağıtımı yeniden gönderebilirsiniz, ikinci kez işlenmez.
-                </Text>
-              </View>
+              <Notice testID="alloc-uncertain" tone="warn" last style={styles.notice} text="Önceki gönderimin sonucu alınamadı; dağıtım kaydedilmiş olabilir. Bilgiler kilitlendi: aynı dağıtımı yeniden gönderebilirsiniz, ikinci kez işlenmez." />
             ) : null}
             {write.error ? (
-              <View testID="alloc-error" accessibilityRole="alert" style={[styles.box, { backgroundColor: colors.errorBg }]}>
-                <AlertIcon size={16} color={colors.error} />
-                <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>{write.error}</Text>
-              </View>
+              <Notice testID="alloc-error" tone="bad" last style={styles.notice} text={write.error} />
             ) : null}
             {write.blocked ? (
               <Button testID="alloc-close" variant="secondary" label="Kapat" onPress={() => router.canGoBack() && router.back()} />
@@ -171,5 +163,5 @@ const styles = StyleSheet.create({
   form: { paddingHorizontal: spacing.lg, gap: spacing.md, marginTop: spacing.md },
   inline: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   hint: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
-  box: { flexDirection: "row", gap: spacing.xs, alignItems: "flex-start", padding: spacing.sm, borderRadius: radius.md },
+  notice: { paddingVertical: spacing.xs },
 });

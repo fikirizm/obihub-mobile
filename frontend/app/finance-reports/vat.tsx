@@ -76,7 +76,7 @@ export default function VatReportScreen() {
   const atNow = month >= currentMonth();
   const nav = (
     <View style={[styles.block, styles.monthNav]}>
-      <PressableScale testID="vat-prev" accessibilityRole="button" accessibilityLabel="Önceki ay" onPress={() => setMonth((x) => shiftMonth(x, -1))} style={[styles.navBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+      <PressableScale testID="vat-prev" accessibilityRole="button" accessibilityLabel="Önceki ay" onPress={() => setMonth((x) => shiftMonth(x, -1))} style={[styles.navBtn, { borderColor: colors.border }]}>
         <ArrowLeftIcon size={18} color={colors.textPrimary} />
       </PressableScale>
       <Text testID="vat-month" style={[type.headline, { color: colors.textPrimary, flex: 1, textAlign: "center" }]}>{monthLabel(month)}</Text>
@@ -86,7 +86,7 @@ export default function VatReportScreen() {
         accessibilityLabel="Sonraki ay"
         disabled={atNow}
         onPress={() => setMonth((x) => shiftMonth(x, 1))}
-        style={[styles.navBtn, { borderColor: colors.border, backgroundColor: colors.surface, opacity: atNow ? 0.4 : 1 }]}
+        style={[styles.navBtn, { borderColor: colors.border, opacity: atNow ? 0.4 : 1 }]}
       >
         <ArrowRightIcon size={18} color={colors.textPrimary} />
       </PressableScale>
@@ -168,14 +168,14 @@ export default function VatReportScreen() {
                 <LineGroup style={styles.block}>
                   {(s?.by_rate || []).length ? (
                     s.by_rate.map((r: any, i: number) => (
-                      <View key={String(r.rate)} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                      <View key={String(r.rate)} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                         <Text style={[type.body, { color: colors.textPrimary, flex: 1 }]}>{rateLabel(r.rate)}</Text>
                         <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`Matrah ${money(r.base, code)}`}</Text>
                         <Text style={[type.bodyStrong, tabular, { color: colors.textPrimary, minWidth: 90, textAlign: "right" }]}>{money(r.vat, code)}</Text>
                       </View>
                     ))
                   ) : (
-                    <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu tarafta kayıt yok.</Text>
+                    <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Bu tarafta kayıt yok.</Text>
                   )}
                 </LineGroup>
               </React.Fragment>
@@ -196,11 +196,11 @@ export default function VatReportScreen() {
             <LineGroup style={styles.block}>
               {(() => {
                 const rows = filterRows(data.rows, code, side);
-                if (!rows.length) return <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu süzgeçte belge yok.</Text>;
+                if (!rows.length) return <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Bu süzgeçte belge yok.</Text>;
                 return rows.slice(0, 200).map((r: any, i: number) => {
                   const v = rowView(r, code);
                   return (
-                    <View key={`${r.side}:${r.kind}:${r.id || i}`} style={[styles.doc, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                    <View key={`${r.side}:${r.kind}:${r.id || i}`} style={[styles.doc, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                       <View style={styles.docTop}>
                         <Text style={[type.body, { color: colors.textPrimary, flex: 1 }]} numberOfLines={1}>{v.title}</Text>
                         <Text style={[type.callout, tabular, { color: r.vat_known ? colors.textPrimary : colors.textTertiary }]}>{v.amount}</Text>
@@ -282,13 +282,13 @@ function CarryPanel({ token, carry, month, canEdit, onSaved }: { token: string |
               ["İndirilecek", carry.input_vat],
               // Sonraki aya devreden tutar sonuç satırında (devreden ya da ödenecek) gösterilir.
             ].map(([label, val], i) => (
-              <View key={label} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+              <View key={label} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                 <Text style={[type.body, { color: colors.textSecondary, flex: 1 }]}>{label}</Text>
                 <Text style={[type.callout, tabular, { color: colors.textPrimary }]}>{money(val, "TRY")}</Text>
               </View>
             ))}
             {res ? (
-              <View testID="vat-carry-result" style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+              <View testID="vat-carry-result" style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                 <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>{res.label}</Text>
                 <Text style={[type.bodyStrong, tabular, { color: res.tone === "carry" ? colors.success : colors.textPrimary }]}>{money(res.amount, "TRY")}</Text>
               </View>
@@ -339,8 +339,8 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   monthNav: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   navBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 48 },
-  doc: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: 2 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 48 },
+  doc: { paddingVertical: spacing.sm, gap: 2 },
   docTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
 });

@@ -66,25 +66,24 @@ export function DateRangeModal({ visible, onClose, currentRange, onSelect }: Pro
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" />
         <View
           accessibilityViewIsModal
-          style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xs }]}
+          style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xs }]}
         >
-          <View style={[styles.grabber, { backgroundColor: colors.border }]} />
           <View style={styles.header}>
-            <Text accessibilityRole="header" style={[type.headline, { color: colors.textPrimary, flex: 1 }]} numberOfLines={1}>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
               Tarih aralığı
             </Text>
             <PressableScale
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel="Kapat"
-              style={[styles.closeBtn, { backgroundColor: colors.surfaceMuted }]}
+              style={styles.closeBtn}
             >
-              <CloseIcon size={18} color={colors.textSecondary} />
+              <CloseIcon size={20} color={colors.textPrimary} />
             </PressableScale>
           </View>
 
           <ScrollView style={{ maxHeight: 480 }} contentContainerStyle={{ paddingBottom: spacing.md }}>
-            <Text accessibilityRole="header" style={[type.caption, styles.section, { color: colors.textTertiary }]}>
+            <Text accessibilityRole="header" style={[styles.section, { color: colors.textSecondary }]}>
               Hızlı seçimler
             </Text>
             <View style={styles.presetGrid}>
@@ -93,15 +92,15 @@ export function DateRangeModal({ visible, onClose, currentRange, onSelect }: Pro
               ))}
             </View>
 
-            <Text accessibilityRole="header" style={[type.caption, styles.section, { color: colors.textTertiary, marginTop: spacing.lg }]}>
+            <Text accessibilityRole="header" style={[styles.section, { color: colors.textSecondary, marginTop: spacing.lg }]}>
               Özel aralık
             </Text>
             <View style={styles.dateList}>
-              {TARGETS.map((t) => {
+              {TARGETS.map((t, i) => {
                 const date = t.key === "start" ? startDate : endDate;
                 return (
-                  <View key={t.key} style={[styles.dateRow, { backgroundColor: colors.surfaceMuted }]}>
-                    <Text style={[type.callout, { color: colors.textSecondary, flex: 1, paddingLeft: spacing.sm }]} numberOfLines={1}>
+                  <View key={t.key} style={[styles.dateRow, { borderBottomColor: colors.border }, i === 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
+                    <Text style={[styles.dateLabel, { color: colors.textPrimary }]} numberOfLines={1}>
                       {t.label}
                     </Text>
                     <PressableScale
@@ -146,14 +145,15 @@ export function DateRangeModal({ visible, onClose, currentRange, onSelect }: Pro
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, paddingTop: spacing.sm },
-  grabber: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, marginBottom: spacing.xs },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, marginBottom: spacing.xxs },
-  closeBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  section: { paddingHorizontal: spacing.lg, marginTop: spacing.sm, marginBottom: spacing.xs },
+  sheet: { borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero, paddingTop: 6, maxWidth: 560, width: "100%", alignSelf: "center" },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingLeft: spacing.lg, paddingRight: spacing.sm, minHeight: 52 },
+  title: { fontSize: 18, fontWeight: "700", letterSpacing: -0.5, flex: 1 },
+  closeBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  section: { fontSize: 13, fontWeight: "600", paddingHorizontal: spacing.lg, marginTop: spacing.sm, marginBottom: spacing.xs },
   presetGrid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: spacing.lg, gap: spacing.xs, rowGap: spacing.sm },
-  dateList: { paddingHorizontal: spacing.lg, gap: spacing.xs },
-  dateRow: { minHeight: 52, borderRadius: radius.md, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.xxs },
+  dateList: { paddingHorizontal: spacing.lg },
+  dateRow: { minHeight: 56, flexDirection: "row", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  dateLabel: { flex: 1, fontSize: 15, fontWeight: "600", letterSpacing: -0.2 },
   dateValue: { minWidth: 92, textAlign: "center" },
   arrowBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   error: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },

@@ -47,10 +47,9 @@ import { doneText, type GuardAction } from "../../src/delete-guard";
 import { getExpensePdf, runExpenseLifecycle } from "../../src/api-gider";
 import * as FileSystem from "expo-file-system/legacy";
 import { printOrShare } from "../../src/pdf";
-import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
 import { StackHeader } from "../../src/ui/Header";
-import { ON_HERO } from "../../src/ui/HeroCard";
 import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { DetailHead, LineIcon, Notice } from "../../src/ui/Studio";
 
 function shortDate(iso: string) {
   const t = Date.parse(String(iso).slice(0, 10) + "T12:00:00Z");
@@ -69,14 +68,7 @@ function DetailSkeleton() {
       style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}
       accessibilityLabel="Gider faturası yükleniyor"
     >
-      <View
-        style={[
-          styles.skHero,
-          {
-            backgroundColor: colors.surfaceElevated,
-          },
-        ]}
-      >
+      <View style={[styles.skHero, { borderBottomColor: colors.border }]}>
         <Skeleton width="55%" height={16} />
         <Skeleton width="35%" height={12} />
         <Skeleton width="50%" height={30} style={{ marginTop: spacing.sm }} />
@@ -197,7 +189,7 @@ export default function ExpenseDetailScreen() {
     !d.reversed &&
     canManage(user, "billing");
   const money = (v: number | null) => (v === null ? "—" : formatMoney(v, cur));
-  const stats: HeroStat[] = [
+  const stats: React.ComponentProps<typeof DetailHead>["stats"] = [
     {
       label: "Ödenen",
       value: d.payable ? money(d.payable.paid) : "—",
@@ -305,11 +297,11 @@ export default function ExpenseDetailScreen() {
           />
         }
       >
-        <DetailHero
+        <DetailHead
           leading={
-            <View style={styles.heroIcon}>
-              <DownloadIcon size={20} color={ON_HERO.text} />
-            </View>
+            <LineIcon>
+              <DownloadIcon size={22} />
+            </LineIcon>
           }
           eyebrow="Tedarikçi"
           title={d.supplier.name || "Tedarikçi"}
@@ -320,30 +312,18 @@ export default function ExpenseDetailScreen() {
           }
           // Rozet başlık altında: uzun tedarikçi adı ve tarih sağdaki rozet yüzünden bölünmesin (fatura detayıyla aynı düzen).
           badgeBelow
-          badge={<StatusBadge label={st.label} kind={st.kind} size="sm" />}
+          badge={<StatusBadge label={st.label} kind={st.kind} size="sm" plain />}
           value={money(d.totals.payable)}
           valueLabel="Genel toplam"
           stats={stats}
         />
 
         {d.reversed ? (
-          <View
-            style={[styles.notice, { backgroundColor: colors.surfaceMuted }]}
-          >
-            <AlertIcon size={16} color={colors.textSecondary} />
-            <Text
-              style={[type.footnote, { color: colors.textSecondary, flex: 1 }]}
-            >
-              Bu kayıt geri alındı; borç artık geçerli değil.
-            </Text>
-          </View>
+          <Notice tone="info" icon={<AlertIcon />} last style={styles.notice} text="Bu kayıt geri alındı; borç artık geçerli değil." />
         ) : null}
 
         {d.archived ? (
-          <View testID="expense-archived-note" style={[styles.notice, { backgroundColor: colors.surfaceMuted }]}>
-            <AlertIcon size={16} color={colors.textSecondary} />
-            <Text style={[type.footnote, { color: colors.textSecondary, flex: 1 }]}>Bu fatura arşivde; listede varsayılan olarak gizlenir.</Text>
-          </View>
+          <Notice testID="expense-archived-note" tone="info" icon={<AlertIcon />} last style={styles.notice} text="Bu fatura arşivde; listede varsayılan olarak gizlenir." />
         ) : null}
 
         {/* T-0142 madde 2: satış faturasıyla aynı hiyerarşi — ana işlem Ödeme ekle, bağlamsal 3, Diğer işlemler, en altta Riskli işlemler. */}
@@ -500,7 +480,6 @@ export default function ExpenseDetailScreen() {
                       borderTopWidth: StyleSheet.hairlineWidth,
                       borderTopColor: colors.border,
                     },
-                    last && { backgroundColor: colors.surfaceMuted },
                   ]}
                 >
                   <Text
@@ -566,51 +545,35 @@ export default function ExpenseDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  tagRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  tagRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  heroIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: ON_HERO.faint,
-  },
   skHero: {
-    borderRadius: radius.xl,
-    padding: spacing.lg,
+    paddingVertical: spacing.md,
     gap: spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
   },
-  notice: {
-    flexDirection: "row",
-    gap: spacing.xs,
-    alignItems: "center",
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    padding: spacing.sm,
-    borderRadius: radius.md,
-  },
+  notice: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
   payWrap: { marginHorizontal: spacing.lg, marginTop: spacing.md, gap: spacing.sm },
   lifeWrap: { marginHorizontal: spacing.lg },
   emptyRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    padding: spacing.md,
+    paddingVertical: spacing.md,
   },
   line: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
+    minHeight: 60,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
   },
   totalRow: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 48,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
     gap: spacing.sm,
   },
 });

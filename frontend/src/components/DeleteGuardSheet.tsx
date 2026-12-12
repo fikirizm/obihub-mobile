@@ -9,7 +9,9 @@ import { after409, checkErrorText, dialogModel, runErrorText, STILL_PROCESSING, 
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
 import { Button, ButtonGroup } from "../ui/Button";
-import { AlertIcon } from "./Icons";
+import { AlertIcon, CloseIcon } from "./Icons";
+import { PressableScale } from "./KPICard";
+import { Notice } from "../ui/Studio";
 
 export function DeleteGuardSheet({
   token,
@@ -88,29 +90,37 @@ export function DeleteGuardSheet({
     <Modal visible transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
       <Pressable style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.overlay }]} onPress={close} accessibilityLabel="Kapat" />
       <View style={styles.end} pointerEvents="box-none">
-        <View testID="delete-guard-sheet" accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing.md }]}>
-          <Text testID="delete-guard-title" accessibilityRole="header" style={[type.title, { color: colors.textPrimary }]}>
-            {title}
-          </Text>
+        <View testID="delete-guard-sheet" accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + spacing.md }]}>
+          <View style={styles.head}>
+            <Text testID="delete-guard-title" accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
+              {title}
+            </Text>
+            <PressableScale onPress={close} disabled={busy} accessibilityRole="button" accessibilityLabel="Kapat" style={styles.close}>
+              <CloseIcon size={20} color={colors.textPrimary} />
+            </PressableScale>
+          </View>
           <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: spacing.sm }}>
             {status === "loading" ? <ActivityIndicator style={{ marginVertical: spacing.lg }} color={colors.primary} /> : null}
             {status === "error" ? <Text style={[type.callout, { color: colors.textSecondary }]}>{message}</Text> : null}
             {model?.mode === "blocked" ? (
               <>
                 {model.detail ? <Text style={[type.callout, { color: colors.textSecondary }]}>{model.detail}</Text> : null}
-                <View testID="delete-guard-reasons" style={{ gap: spacing.sm }}>
-                  {model.reasons.map((r) => (
-                    <View key={r.code || r.message} style={[styles.reason, { backgroundColor: colors.warningBg }]}>
-                      <AlertIcon size={16} color={colors.warning} />
-                      <View style={{ flex: 1, gap: spacing.xs }}>
-                        <Text style={[type.callout, { color: colors.textPrimary }]}>{r.message}</Text>
-                        {r.target && onReason ? (
+                <View testID="delete-guard-reasons">
+                  {model.reasons.map((r, i) => (
+                    <Notice
+                      key={r.code || r.message}
+                      tone="warn"
+                      icon={<AlertIcon />}
+                      last={i === model.reasons.length - 1}
+                      text={<Text style={[type.callout, { color: colors.textPrimary }]}>{r.message}</Text>}
+                      action={
+                        r.target && onReason ? (
                           <Pressable testID={`delete-guard-act-${r.code}`} accessibilityRole="link" onPress={() => onReason(r.target!)} hitSlop={8}>
                             <Text style={[type.callout, { color: colors.primary, fontWeight: "600" }]}>{r.target.label}</Text>
                           </Pressable>
-                        ) : null}
-                      </View>
-                    </View>
+                        ) : undefined
+                      }
+                    />
                   ))}
                 </View>
               </>
@@ -118,11 +128,8 @@ export function DeleteGuardSheet({
             {model?.mode === "confirm" ? (
               <>
                 {model.message ? <Text style={[type.callout, { color: colors.textSecondary }]}>{model.message}</Text> : null}
-                {model.warnings.map((w) => (
-                  <View key={w} style={[styles.reason, { backgroundColor: colors.infoBg }]}>
-                    <AlertIcon size={16} color={colors.info} />
-                    <Text style={[type.callout, { color: colors.textPrimary, flex: 1 }]}>{w}</Text>
-                  </View>
+                {model.warnings.map((w, i) => (
+                  <Notice key={w} tone="info" last={i === model.warnings.length - 1} text={<Text style={[type.callout, { color: colors.textPrimary }]}>{w}</Text>} />
                 ))}
               </>
             ) : null}
@@ -153,7 +160,9 @@ export function DeleteGuardSheet({
 
 const styles = StyleSheet.create({
   end: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, padding: spacing.lg, gap: spacing.md },
-  reason: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
+  sheet: { borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero, padding: spacing.lg, paddingTop: spacing.sm, gap: spacing.md, maxWidth: 560, width: "100%", alignSelf: "center" },
+  head: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, marginRight: -spacing.sm },
+  title: { flex: 1, fontSize: 18, lineHeight: 24, fontWeight: "700", letterSpacing: -0.5 },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", gap: spacing.sm },
 });

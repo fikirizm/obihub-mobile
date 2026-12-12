@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { request } from "../api";
 import { followupView } from "../followup";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, type } from "../theme/tokens";
+import { spacing, type } from "../theme/tokens";
 import { formatDate, formatMoney } from "../utils";
 import { Button, ButtonGroup } from "../ui/Button";
 import { LineGroup, SectionTitle } from "../ui/ListRow";
@@ -63,9 +63,7 @@ export function CollectionFollowupCard({
           <View style={styles.row}>
             <Text style={[type.callout, { color: colors.textSecondary, flex: 1 }]}>{`Vade ${formatDate(f.dueDate)}`}</Text>
             {f.dueText ? (
-              <View style={[styles.pill, { backgroundColor: late ? colors.errorBg : colors.infoBg }]}>
-                <Text testID="followup-due" style={[type.caption, { color: late ? colors.error : colors.info }]}>{f.dueText}</Text>
-              </View>
+              <Text testID="followup-due" style={[type.caption, styles.due, { color: late ? colors.copper : colors.primary }]}>{f.dueText}</Text>
             ) : null}
           </View>
         ) : null}
@@ -97,6 +95,6 @@ export function CollectionFollowupCard({
 const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  pill: { paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: radius.pill },
+  due: { fontWeight: "700" },
   acts: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.xs },
 });

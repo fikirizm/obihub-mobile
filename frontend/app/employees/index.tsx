@@ -15,7 +15,7 @@ import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
 import { OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { RowCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
 
 export default function EmployeesScreen() {
   const { token, user } = useAuth();
@@ -93,20 +93,26 @@ export default function EmployeesScreen() {
               description={archived === "1" ? "Arşivlediğiniz çalışanlar burada görünür." : "Avans, maaş, prim ve cebinden ödenen masrafları izlemek için çalışan ekleyin."}
             />
           ) : null}
-          {items.map((e) => {
-            const b = balanceView(e.balance);
-            return (
-              <View key={e.id} style={styles.block} testID={`employee-${e.id}`}>
-                <RowCard
-                  onPress={() => router.push({ pathname: "/employees/[id]", params: { id: e.id } } as any)}
-                  title={e.name}
-                  subtitle={[e.title, e.phone].filter(Boolean).join(" · ") || "Çalışan"}
-                  meta={b.text}
-                  badge={b.tone !== "neutral" ? <StatusBadge label={b.tone === "error" ? "Borç" : "Alacak"} kind={b.tone} size="sm" /> : undefined}
-                />
-              </View>
-            );
-          })}
+          {items.length ? (
+            <LineGroup style={styles.block}>
+              {items.map((e, i) => {
+                const b = balanceView(e.balance);
+                return (
+                  <ListRow
+                    key={e.id}
+                    testID={`employee-${e.id}`}
+                    divider={i > 0}
+                    onPress={() => router.push({ pathname: "/employees/[id]", params: { id: e.id } } as any)}
+                    title={e.name}
+                    subtitle={[e.title, e.phone].filter(Boolean).join(" · ") || "Çalışan"}
+                    meta={b.text}
+                    trailing={b.tone !== "neutral" ? <StatusBadge label={b.tone === "error" ? "Borç" : "Alacak"} kind={b.tone} size="sm" plain /> : undefined}
+                    chevron
+                  />
+                );
+              })}
+            </LineGroup>
+          ) : null}
         </ScrollView>
       )}
     </View>

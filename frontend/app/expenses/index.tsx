@@ -15,18 +15,17 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { usePagedList } from "../../src/hooks/usePagedList";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, tabular } from "../../src/theme/tokens";
 import { formatDate, formatMoney } from "../../src/utils";
 import { AlertIcon, DownloadIcon, PlusIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Chip, ChipRow } from "../../src/ui/Chip";
-import { SummaryHero } from "../../src/ui/SummaryHero";
 import { StackHeader } from "../../src/ui/Header";
 import { Button } from "../../src/ui/Button";
 import { canManage } from "../../src/auth/permissions";
 import { ListBody } from "../../src/ui/ListBody";
-import { IconTile } from "../../src/ui/ListRow";
-import { RowCard } from "../../src/ui/RowCard";
+import { IconTile, LineGroup, ListRow } from "../../src/ui/ListRow";
+import { Notice, SummaryHead } from "../../src/ui/Studio";
 import { ClassChips } from "../../src/components/ClassChips";
 import { useClassNames } from "../../src/classification-store";
 import type { ExpenseInvoice, ExpenseLedgerRow, ExpenseSummaryRow, UiCapabilities } from "../../src/types";
@@ -133,10 +132,7 @@ export default function ExpensesScreen() {
   ) : null;
 
   const note = (text: string, tone: "info" | "warning" = "info") => (
-    <View style={[styles.note, { backgroundColor: tone === "warning" ? colors.amberSoft : colors.infoBg }]}>
-      <AlertIcon size={16} color={tone === "warning" ? colors.amber : colors.info} />
-      <Text style={[type.caption, { color: colors.textSecondary, flex: 1 }]}>{text}</Text>
-    </View>
+    <Notice tone={tone === "warning" ? "warn" : "info"} icon={<AlertIcon />} text={text} style={styles.note} />
   );
 
   if (tab === "parasut" && parasutOn) {
@@ -146,22 +142,28 @@ export default function ExpensesScreen() {
         {tabs}
         <ListBody
           state={parasut}
-          icon={<DownloadIcon size={30} color={colors.error} />}
+          icon={<DownloadIcon size={30} color={colors.textTertiary} />}
           emptyTitle="Gider faturası yok"
           emptyDescription="Paraşüt'te gider faturası bulunmuyor."
           header={note("Bu sekme Paraşüt'ten canlı çekilir ve salt okumadır; ObiHub defterine işlenmez.")}
           renderItem={(inv) => (
-            <RowCard
-              leading={
-                <IconTile>
-                  <DownloadIcon size={18} color={colors.error} />
-                </IconTile>
-              }
-              title={inv.supplier_name || inv.description || "Tedarikçi"}
-              subtitle={[inv.invoice_no, formatDate(inv.issue_date)].filter(Boolean).join(" · ")}
-              meta={inv.due_date ? `Vade ${formatDate(inv.due_date)}` : undefined}
-              amount={formatMoney(inv.gross_total, inv.currency)}
-            />
+            <LineGroup>
+              <ListRow
+                leading={
+                  <IconTile>
+                    <DownloadIcon size={18} />
+                  </IconTile>
+                }
+                title={inv.supplier_name || inv.description || "Tedarikçi"}
+                subtitle={[inv.invoice_no, formatDate(inv.issue_date)].filter(Boolean).join(" · ")}
+                meta={inv.due_date ? `Vade ${formatDate(inv.due_date)}` : undefined}
+                trailing={
+                  <Text style={[styles.amount, tabular, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {formatMoney(inv.gross_total, inv.currency)}
+                  </Text>
+                }
+              />
+            </LineGroup>
           )}
         />
       </View>
@@ -174,15 +176,13 @@ export default function ExpensesScreen() {
     <View>
       {!moduleOn ? note("ObiHub ön muhasebesi kapalı. Mevcut kayıtlar yalnız görüntülenir; Ayarlar'dan yeniden açabilirsiniz.", "warning") : null}
       {summary.map((c) => (
-        <SummaryHero
+        <SummaryHead
           key={c.currency}
           testID={`expenses-summary-${c.currency}`}
           label={`Ödenecek borç · ${c.currency === "TRY" ? "TL" : c.currency}`}
           value={formatMoney(c.payable, c.currency)}
-          amount={Number(c.payable) || 0}
-          format={(n) => formatMoney(n, c.currency)}
           facts={[{ label: "Gecikmiş", value: formatMoney(c.overdue, c.currency), tone: c.overdue > 0 ? "bad" : undefined }]}
-          style={{ marginHorizontal: 0, marginBottom: spacing.sm }}
+          style={{ marginHorizontal: 0, marginBottom: spacing.md }}
         />
       ))}
       {canAdd ? (
@@ -206,7 +206,7 @@ export default function ExpensesScreen() {
       </ChipRow>
       <ListBody
         state={ledger}
-        icon={<DownloadIcon size={30} color={colors.error} />}
+        icon={<DownloadIcon size={30} color={colors.textTertiary} />}
         emptyTitle={payment ? "Bu görünümde gider faturası yok" : "Henüz gider faturası yok"}
         emptyAction={payment ? { label: "Süzgeci temizle", onPress: () => setPayment("") } : canAdd ? { label: "Gider / alış ekle", onPress: () => router.push("/expenses/kinds" as any) } : null}
         emptyDescription={payment ? "Süzgeci değiştirin." : "Gelen e-faturaları içeri aldığınızda ya da web panelinden gider eklediğinizde burada listelenir."}
@@ -222,22 +222,31 @@ export default function ExpensesScreen() {
             x.category ? (x.category.parasut ? `${x.category.name} (Paraşüt kategorisi)` : x.category.name) : null,
           ].filter(Boolean);
           return (
-            <RowCard
-              testID={`expense-${x.id}`}
-              onPress={() => router.push({ pathname: "/expenses/[id]", params: { id: x.id } })}
-              accent={x.payment_status === "overdue" && !x.reversed ? colors.error : undefined}
-              leading={
-                <IconTile>
-                  <DownloadIcon size={18} color={colors.error} />
-                </IconTile>
-              }
-              title={x.supplier_name || "Tedarikçi"}
-              subtitle={[x.document_number, x.issue_date ? formatDate(x.issue_date) : null].filter(Boolean).join(" · ") || undefined}
-              meta={metaParts.length ? metaParts.join(" · ") : undefined}
-              amount={x.total !== null ? formatMoney(x.total, cur) : "—"}
-              badge={<StatusBadge label={x.archived ? "Arşivde" : st.label} kind={x.archived ? "neutral" : st.kind} size="sm" />}
-              footer={x.tag_ids?.length ? <ClassChips row={{ tag_ids: x.tag_ids }} names={tagNames.names} hidden={tagNames.hidden} /> : undefined}
-            />
+            <LineGroup>
+              <ListRow
+                testID={`expense-${x.id}`}
+                onPress={() => router.push({ pathname: "/expenses/[id]", params: { id: x.id } })}
+                leading={
+                  <IconTile>
+                    <DownloadIcon size={18} />
+                  </IconTile>
+                }
+                title={x.supplier_name || "Tedarikçi"}
+                subtitle={[x.document_number, x.issue_date ? formatDate(x.issue_date) : null].filter(Boolean).join(" · ") || undefined}
+                meta={metaParts.length ? metaParts.join(" · ") : undefined}
+                trailing={
+                  <>
+                    <Text style={[styles.amount, tabular, { color: colors.textPrimary }]} numberOfLines={1}>
+                      {x.total !== null ? formatMoney(x.total, cur) : "—"}
+                    </Text>
+                    <StatusBadge label={x.archived ? "Arşivde" : st.label} kind={x.archived ? "neutral" : st.kind} size="sm" plain />
+                  </>
+                }
+                chevron
+                accessibilityLabel={[x.supplier_name || "Tedarikçi", x.document_number, x.total !== null ? formatMoney(x.total, cur) : null, x.archived ? "Arşivde" : st.label].filter(Boolean).join(", ")}
+                footer={x.tag_ids?.length ? <ClassChips row={{ tag_ids: x.tag_ids }} names={tagNames.names} hidden={tagNames.hidden} /> : undefined}
+              />
+            </LineGroup>
           );
         }}
       />
@@ -247,5 +256,6 @@ export default function ExpensesScreen() {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
-  note: { flexDirection: "row", alignItems: "center", gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, marginBottom: spacing.sm },
+  note: { marginBottom: spacing.xs },
+  amount: { fontSize: 14, fontWeight: "700", letterSpacing: -0.2 },
 });

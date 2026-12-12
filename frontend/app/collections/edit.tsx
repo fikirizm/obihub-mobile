@@ -37,7 +37,7 @@ import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { SummaryHero } from "../../src/ui/SummaryHero";
+import { Notice, SummaryHead } from "../../src/ui/Studio";
 import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount } from "../../src/types";
 
@@ -149,7 +149,7 @@ export default function CollectionEditScreen() {
     return (
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <SummaryHero
+          <SummaryHead
             testID="collection-edit-preview"
             label="Yeni tutar"
             value={formatMoney(amountStr !== null ? Number(amountStr) : 0, currency)}
@@ -218,24 +218,17 @@ export default function CollectionEditScreen() {
               {inPlace ? "Yalnız not ve yöntem güncellenir; para kaydı değişmez." : "Eski tahsilat geri alınır, yeni bilgilerle yeniden yazılır."}
             </Text>
             {c.parasut ? (
-              <View testID="collection-parasut-note" style={[styles.box, { backgroundColor: colors.infoBg }]}>
-                <AlertIcon size={16} color={colors.info} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{PARASUT_TEXT}</Text>
-              </View>
+              <Notice testID="collection-parasut-note" tone="info" text={PARASUT_TEXT} />
             ) : null}
             {locked ? (
-              <View testID="collection-edit-uncertain" style={[styles.box, { backgroundColor: colors.warningBg }]}>
-                <AlertIcon size={16} color={colors.amber} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-                  Önceki gönderimin sonucu alınamadı; değişiklik kaydedilmiş olabilir. Bilgiler kilitlendi: aynı değişikliği yeniden gönderebilirsiniz, ikinci kez işlenmez.
-                </Text>
-              </View>
+              <Notice
+                testID="collection-edit-uncertain"
+                tone="warn"
+                text="Önceki gönderimin sonucu alınamadı; değişiklik kaydedilmiş olabilir. Bilgiler kilitlendi: aynı değişikliği yeniden gönderebilirsiniz, ikinci kez işlenmez."
+              />
             ) : null}
             {error ? (
-              <View testID="collection-edit-error" accessibilityRole="alert" style={[styles.box, { backgroundColor: colors.errorBg }]}>
-                <AlertIcon size={16} color={colors.error} />
-                <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>{error}</Text>
-              </View>
+              <Notice testID="collection-edit-error" tone="bad" text={<Text style={[type.footnote, { color: colors.error }]}>{error}</Text>} />
             ) : null}
             {blocked ? (
               <Button testID="collection-edit-close" variant="secondary" label="Kapat" onPress={() => router.canGoBack() && router.back()} />
@@ -268,5 +261,4 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   form: { paddingHorizontal: spacing.lg, gap: spacing.md, marginTop: spacing.md },
   err: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
-  box: { flexDirection: "row", gap: spacing.xs, alignItems: "flex-start", padding: spacing.sm, borderRadius: radius.md },
 });

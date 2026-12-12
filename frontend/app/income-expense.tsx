@@ -18,7 +18,7 @@ import { useTheme } from "../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../src/theme/tokens";
 import { Chip, ChipRow } from "../src/ui/Chip";
 import { StackHeader } from "../src/ui/Header";
-import { HeroCard, ON_HERO } from "../src/ui/HeroCard";
+import { BigText, Figures, GUTTER, Notice, UnderlineTabs } from "../src/ui/Studio";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../src/ui/ListRow";
 import { formatDate, formatMoney } from "../src/utils";
 
@@ -98,30 +98,15 @@ function IncomeExpenseContent() {
           ))}
           <Chip testID="ie-period-custom" label={isCustom ? rangeLabel(range) : "Özel"} selected={isCustom} onPress={() => setPickerOpen(true)} />
         </ChipRow>
-        <View style={[styles.segment, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]} accessibilityRole="tablist">
-          {BASES.map((b) => {
-            const on = basis === b.key;
-            return (
-              <Text
-                key={b.key}
-                testID={`ie-basis-${b.key}`}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => {
-                  if (!on) haptic.select();
-                  setBasis(b.key);
-                }}
-                style={[
-                  type.callout,
-                  styles.segmentItem,
-                  { color: on ? colors.textPrimary : colors.textSecondary, fontWeight: on ? "700" : "500", backgroundColor: on ? colors.surface : "transparent" },
-                ]}
-              >
-                {b.label}
-              </Text>
-            );
-          })}
-        </View>
+        <UnderlineTabs
+          style={{ marginTop: spacing.xs }}
+          items={BASES.map((b) => ({ key: b.key, label: b.label, testID: `ie-basis-${b.key}` }))}
+          value={basis}
+          onChange={(k) => {
+            if (k !== basis) haptic.select();
+            setBasis(k as SummaryBasis);
+          }}
+        />
         {basisHint ? <Text style={[type.caption, styles.hint, { color: colors.textTertiary }]}>{basisHint}</Text> : null}
 
         {loading && !data ? (
@@ -180,48 +165,39 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
 
   return (
     <SafeAnimatedView entering={FadeInDown.delay(60 * index).duration(380)}>
-      <HeroCard style={{ marginTop: spacing.xs }}>
-        <Text style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>
+      {/* T-0145 Design Lab: düz özet — etiket, büyük sonuç, gelir/gider oranı çizgisi, ikili rakam şeridi. */}
+      <View style={styles.head}>
+        <Text style={[styles.headLabel, { color: colors.textSecondary }]} numberOfLines={1}>
           {`${basis === "cash" ? "Nakit sonuç" : "Sonuç (fatura esaslı)"}${c.currency !== "TRY" ? ` · ${c.currency}` : ""}`}
         </Text>
-        <Text
+        <BigText
           testID={`ie-result-${c.currency}`}
-          style={[tabular, styles.heroValue, { color: result >= 0 ? ON_HERO.live : ON_HERO.text }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {`${result > 0 ? "+" : result < 0 ? "−" : ""}${formatMoney(Math.abs(result), c.currency)}`}
-        </Text>
-        <Text style={{ color: ON_HERO.soft, fontSize: 12, marginTop: 2 }}>{basis === "cash" ? "Giren − çıkan" : "Gelir − gider (KDV hariç)"}</Text>
-        <View style={[styles.bar, { backgroundColor: ON_HERO.faint }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={{ flex: incomeShare, backgroundColor: ON_HERO.live, borderRadius: 4 }} />
-          <View style={{ flex: 1 - incomeShare, backgroundColor: ON_HERO.bad, borderRadius: 4 }} />
+          tone={result >= 0 ? "brand" : undefined}
+          text={`${result > 0 ? "+" : result < 0 ? "−" : ""}${formatMoney(Math.abs(result), c.currency)}`}
+        />
+        <Text style={[styles.headHint, { color: colors.textSecondary }]}>{basis === "cash" ? "Giren − çıkan" : "Gelir − gider (KDV hariç)"}</Text>
+        <View style={[styles.bar, { backgroundColor: colors.border }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={{ flex: incomeShare, backgroundColor: colors.success, borderRadius: 4 }} />
+          <View style={{ flex: 1 - incomeShare, backgroundColor: colors.copper, borderRadius: 4 }} />
         </View>
-        <View style={styles.heroFoot}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroLabel}>{basis === "cash" ? "Giren" : "Gelir"}</Text>
-            <Text testID={`ie-income-${c.currency}`} style={[tabular, styles.heroSub, { color: ON_HERO.live }]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(income, c.currency)}
-            </Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroLabel}>{basis === "cash" ? "Çıkan" : "Gider"}</Text>
-            <Text testID={`ie-expense-${c.currency}`} style={[tabular, styles.heroSub, { color: ON_HERO.text }]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(expense, c.currency)}
-            </Text>
-          </View>
-        </View>
+        <Figures
+          style={{ marginTop: spacing.md }}
+          items={[
+            { label: basis === "cash" ? "Giren" : "Gelir", value: formatMoney(income, c.currency), tone: "brand", testID: `ie-income-${c.currency}` },
+            { label: basis === "cash" ? "Çıkan" : "Gider", value: formatMoney(expense, c.currency), testID: `ie-expense-${c.currency}` },
+          ]}
+        />
         {basis === "accrual" && num(c.stock_purchases) > 0 ? (
-          <Text testID={`ie-stock-purchases-${c.currency}`} style={{ color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm }}>
+          <Text testID={`ie-stock-purchases-${c.currency}`} style={[styles.headNote, { color: colors.textSecondary }]}>
             {`Stok alışları ${formatMoney(num(c.stock_purchases), c.currency)}: gider içinde sayılır; satılan mal maliyeti hesaplanmadığı için sonuçtan düşülmez.`}
           </Text>
         ) : null}
         {basis === "accrual" ? (
-          <Text style={{ color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm }}>
+          <Text style={[styles.headNote, { color: colors.textSecondary }]}>
             {`KDV dahil: gelir ${formatMoney(num(c.income.gross), c.currency)} · gider ${formatMoney(num(c.expense.gross), c.currency)}`}
           </Text>
         ) : null}
-      </HeroCard>
+      </View>
 
       {(["income", "expense"] as const).map((side) => {
         const rows = sources(side);
@@ -245,7 +221,7 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
                     .filter(Boolean)
                     .join(" · ")}
                   trailing={
-                    <Text style={[type.bodyStrong, tabular, { color: num(s.net) < 0 ? colors.error : colors.textPrimary }]}>{formatMoney(num(s.net), c.currency)}</Text>
+                    <Text style={[type.bodyStrong, tabular, { color: num(s.net) < 0 ? colors.copper : colors.textPrimary }]}>{formatMoney(num(s.net), c.currency)}</Text>
                   }
                 />
               ))}
@@ -269,7 +245,7 @@ function CurrencyBlock({ c, basis, index, note }: { c: CurrencySummary; basis: S
                     <Text style={[type.callout, tabular, { color: colors.textPrimary, fontWeight: "600" }]}>{formatMoney(num(k.net), c.currency)}</Text>
                   </View>
                   <View style={[styles.catTrack, { backgroundColor: colors.border }]}>
-                    <View style={{ width: `${Math.round(share * 100)}%`, height: "100%", backgroundColor: colors.error, borderRadius: 3 }} />
+                    <View style={{ width: `${Math.round(share * 100)}%`, height: "100%", backgroundColor: colors.copper, borderRadius: 3 }} />
                   </View>
                 </View>
               );
@@ -296,7 +272,7 @@ function TagProfit({ c, note }: { c: CurrencySummary; note: string }) {
       <SectionTitle title={`Etiket bazında kârlılık${c.currency !== "TRY" ? ` · ${c.currency}` : ""}`} />
       <LineGroup style={styles.block}>
         {rows.length === 0 ? (
-          <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu dönemde etiketli ya da etiketsiz gelir/gider kaydı yok.</Text>
+          <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Bu dönemde etiketli ya da etiketsiz gelir/gider kaydı yok.</Text>
         ) : (
           rows.map((t, i) => (
             <ListRow
@@ -312,14 +288,14 @@ function TagProfit({ c, note }: { c: CurrencySummary; note: string }) {
               subtitle={`Gelir ${formatMoney(t.income, c.currency)}\nGider ${formatMoney(t.expense, c.currency)}`}
               accessibilityLabel={`${t.name}: gelir ${formatMoney(t.income, c.currency)}, gider ${formatMoney(t.expense, c.currency)}, ${t.loss ? "zarar" : "kâr"} ${formatMoney(Math.abs(t.result), c.currency)}`}
               trailing={
-                <Text style={[type.bodyStrong, tabular, { color: t.loss ? colors.error : colors.textPrimary }]}>
+                <Text style={[type.bodyStrong, tabular, { color: t.loss ? colors.copper : colors.textPrimary }]}>
                   {`${t.result < 0 ? "−" : ""}${formatMoney(Math.abs(t.result), c.currency)}`}
                 </Text>
               }
             />
           ))
         )}
-        <Text testID={`ie-tags-note-${c.currency}`} style={[type.caption, { color: colors.textTertiary, paddingHorizontal: spacing.md, paddingBottom: spacing.md, paddingTop: rows.length ? spacing.xs : 0 }]}>
+        <Text testID={`ie-tags-note-${c.currency}`} style={[type.caption, { color: colors.textTertiary, paddingBottom: spacing.md, paddingTop: rows.length ? spacing.xs : 0 }]}>
           {note}
         </Text>
       </LineGroup>
@@ -346,28 +322,19 @@ function ScopeNotes({ data }: { data: IncomeExpenseSummary }) {
 }
 
 function Note({ text, testID }: { text: string; testID?: string }) {
-  const { colors } = useTheme();
-  return (
-    <View testID={testID} style={[styles.note, { backgroundColor: colors.infoBg }]}>
-      <AlertIcon size={16} color={colors.info} />
-      <Text style={[type.footnote, { color: colors.textSecondary, flex: 1 }]}>{text}</Text>
-    </View>
-  );
+  return <Notice testID={testID} tone="info" text={text} style={styles.block} />;
 }
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  segment: { flexDirection: "row", marginHorizontal: spacing.lg, marginTop: spacing.xs, padding: 3, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth },
-  segmentItem: { flex: 1, textAlign: "center", paddingVertical: 9, borderRadius: radius.md - 2, overflow: "hidden" },
-  hint: { marginHorizontal: spacing.lg, marginTop: 6, marginBottom: spacing.sm },
-  heroValue: { fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -1, marginTop: 2 },
-  bar: { flexDirection: "row", height: 8, borderRadius: 4, marginTop: spacing.md, gap: 3, overflow: "hidden" },
-  heroFoot: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
-  heroLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  heroSub: { fontSize: 17, fontWeight: "700", marginTop: 2 },
+  hint: { marginHorizontal: spacing.lg, marginTop: 8, marginBottom: spacing.sm },
+  head: { marginHorizontal: GUTTER, marginTop: spacing.xs },
+  headLabel: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  headHint: { fontSize: 12.5, fontWeight: "500", marginTop: 2 },
+  headNote: { fontSize: 12.5, lineHeight: 17, fontWeight: "500", marginTop: spacing.sm },
+  bar: { flexDirection: "row", height: 6, borderRadius: 3, marginTop: spacing.md, gap: 3, overflow: "hidden" },
   catRow: {},
   catHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   catTrack: { height: 6, borderRadius: 3, marginTop: 6, overflow: "hidden" },
-  note: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.md },
 });

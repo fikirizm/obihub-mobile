@@ -20,7 +20,7 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField, OptionChips } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
+import { GUTTER } from "../../src/ui/Studio";
 import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount } from "../../src/types";
 
@@ -147,11 +147,12 @@ export default function EmployeeDetailScreen() {
           contentContainerStyle={{ paddingBottom: spacing.huge, gap: spacing.xs }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load())} tintColor={colors.primary} />}
         >
-          <HeroCard>
-            <Text style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>Bakiye</Text>
-            <Text testID="employee-balance" style={[tabular, styles.heroValue]} numberOfLines={2}>{b?.text}</Text>
-            <Text style={{ color: ON_HERO.soft, fontSize: 12, marginTop: 4 }}>Çalışan cari ve tedarikçi listelerinde görünmez.</Text>
-          </HeroCard>
+          {/* T-0145 Design Lab: koyu kutu yerine düz başlık (etiket, bakiye cümlesi, kısa not). */}
+          <View style={[styles.head, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.headLabel, { color: colors.textSecondary }]}>Bakiye</Text>
+            <Text testID="employee-balance" style={[tabular, styles.headValue, { color: b?.tone === "error" ? colors.copper : colors.textPrimary }]} numberOfLines={2}>{b?.text}</Text>
+            <Text style={[styles.headNote, { color: colors.textSecondary }]}>Çalışan cari ve tedarikçi listelerinde görünmez.</Text>
+          </View>
 
           {mayWrite && !emp.archived ? (
             form ? (
@@ -174,7 +175,7 @@ export default function EmployeeDetailScreen() {
                       <AccountOption key={a.id} testID={`employee-account-${a.id}`} account={a} selected={form.account_id === a.id} divider={i > 0} onPress={() => setTx("account_id")(a.id)} />
                     ))
                   ) : (
-                    <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>TL kasa ya da banka hesabınız yok. Önce Kasa ve Bankalar'dan bir TL hesabı ekleyin.</Text>
+                    <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>TL kasa ya da banka hesabınız yok. Önce Kasa ve Bankalar'dan bir TL hesabı ekleyin.</Text>
                   )}
                 </LineGroup>
                 {tried && errs.account ? <Text style={[type.caption, styles.block, { color: colors.error }]}>{errs.account}</Text> : null}
@@ -199,7 +200,7 @@ export default function EmployeeDetailScreen() {
               rows.map((r, i) => {
                 const v = statementRow(r);
                 return (
-                  <View key={v.id} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]} testID={`employee-entry-${v.id}`}>
+                  <View key={v.id} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]} testID={`employee-entry-${v.id}`}>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[type.body, { color: v.reversed ? colors.textTertiary : colors.textPrimary, textDecorationLine: v.reversed ? "line-through" : "none" }]} numberOfLines={1}>{v.title}</Text>
                       <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={2}>{v.sub}</Text>
@@ -210,7 +211,7 @@ export default function EmployeeDetailScreen() {
                 );
               })
             ) : (
-              <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Henüz hareket yok.</Text>
+              <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Henüz hareket yok.</Text>
             )}
           </LineGroup>
 
@@ -235,7 +236,10 @@ export default function EmployeeDetailScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  heroValue: { color: ON_HERO.text, fontSize: 24, fontWeight: "800", marginTop: 2 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 52 },
+  head: { marginHorizontal: GUTTER, marginTop: 4, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  headLabel: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  headValue: { fontSize: 24, lineHeight: 30, fontWeight: "700", letterSpacing: -0.6 },
+  headNote: { fontSize: 12.5, fontWeight: "500", marginTop: 6 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 56 },
   actions: { flexDirection: "row", gap: spacing.sm },
 });

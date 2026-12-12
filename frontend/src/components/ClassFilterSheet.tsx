@@ -8,7 +8,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type } from "../theme/tokens";
 import { Button, ButtonGroup } from "../ui/Button";
 import { Chip } from "../ui/Chip";
-import { ArrowRightIcon, TagIcon } from "./Icons";
+import { ArrowRightIcon, CloseIcon, TagIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
 
 const MODES: [ClassFilter["tagMode"], string][] = [
@@ -45,11 +45,15 @@ export function ClassFilterSheet({
     <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.overlay }]} onPress={onClose} accessibilityLabel="Kapat" />
       <View style={styles.end} pointerEvents="box-none">
-        <View testID="class-filter-sheet" accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing.md }]}>
-          <View style={[styles.grabber, { backgroundColor: colors.border }]} />
-          <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary }]}>
-            Kategori ve etiket
-          </Text>
+        <View testID="class-filter-sheet" accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + spacing.md }]}>
+          <View style={styles.head}>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
+              Kategori ve etiket
+            </Text>
+            <PressableScale onPress={onClose} accessibilityRole="button" accessibilityLabel="Kapat" style={styles.close}>
+              <CloseIcon size={20} color={colors.textPrimary} />
+            </PressableScale>
+          </View>
           <ScrollView style={{ maxHeight: 440 }} contentContainerStyle={{ gap: spacing.md }}>
             {categories.length ? (
               <View style={styles.group}>
@@ -100,8 +104,10 @@ export function ClassFilterSheet({
 
 const styles = StyleSheet.create({
   end: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, padding: spacing.lg, gap: spacing.md },
-  grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, marginTop: -spacing.xs },
+  sheet: { borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero, padding: spacing.lg, paddingTop: 6, gap: spacing.md },
+  head: { flexDirection: "row", alignItems: "center", minHeight: 52, marginRight: -spacing.sm },
+  title: { flex: 1, fontSize: 18, fontWeight: "700", letterSpacing: -0.5 },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   group: { gap: 6 },
   groupTitle: { fontWeight: "700", letterSpacing: 0.3 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },

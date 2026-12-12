@@ -58,7 +58,7 @@ export function AgingCard({ token, refreshKey }: { token: string | null; refresh
                 {formatMoney(b.total, b.currency)}
               </Text>
               {b.overdue > 0.004 ? (
-                <Text testID={`aging-overdue-${b.currency}`} style={[type.footnote, tabular, { color: colors.error }]}>{`Gecikmiş ${formatMoney(b.overdue, b.currency)}`}</Text>
+                <Text testID={`aging-overdue-${b.currency}`} style={[type.footnote, tabular, { color: colors.copper }]}>{`Gecikmiş ${formatMoney(b.overdue, b.currency)}`}</Text>
               ) : (
                 <Text style={[type.footnote, { color: colors.success }]}>Gecikmiş yok</Text>
               )}

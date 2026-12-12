@@ -43,5 +43,5 @@ export function AccountOption({ account, selected, onPress, testID, divider }: {
 
 
 const styles = StyleSheet.create({
-  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm },
 });

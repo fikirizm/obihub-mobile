@@ -11,7 +11,7 @@ import { sendKeyedMoney } from "../../src/api-finans";
 import { istanbulToday } from "../../src/api-gider";
 import { cashKindBody, TAX_TYPES, taxPeriods, warningOf } from "../../src/expense-kinds";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon } from "../../src/components/Icons";
 import { Button } from "../../src/ui/Button";
@@ -19,6 +19,7 @@ import { Chip } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
+import { Notice } from "../../src/ui/Studio";
 
 const trDay = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 const errText = (e: any) => (typeof e?.message === "string" && !/^Sunucu hatası/.test(e.message) ? e.message : "Kayıt yapılamadı.");
@@ -118,9 +119,7 @@ export default function CashKindScreen() {
               ))}
             </View>
           )}
-          <View style={[styles.note, { backgroundColor: colors.infoBg }]}>
-            <Text style={[type.caption, { color: colors.textPrimary }]}>Kayıt seçtiğiniz hesaptan çıkış olarak yazılır ve gelir-gider özetinde gider sayılır; KDV raporuna girmez.</Text>
-          </View>
+          <Notice tone="info" last text="Kayıt seçtiğiniz hesaptan çıkış olarak yazılır ve gelir-gider özetinde gider sayılır; KDV raporuna girmez." />
           {error ? (
             <Text testID="kind-error" style={[type.footnote, { color: colors.error }]}>
               {error}
@@ -137,5 +136,4 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   body: { padding: spacing.lg, gap: spacing.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  note: { padding: spacing.sm, borderRadius: radius.md },
 });

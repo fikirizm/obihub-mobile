@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { newIdempotencyKey, request } from "../api";
 import { followupErrorText, noteProblem, TIMELINE_KINDS, timelineRows } from "../followup";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, type } from "../theme/tokens";
+import { spacing, type } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
 import { useFeedback } from "../ui/Feedback";
@@ -89,9 +89,7 @@ export function PartyTimeline({ token, customerId, mayWrite }: { token: string; 
           {rows.map((r, i) => (
             <View key={r.id || i} style={[styles.item, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]} testID={`timeline-row-${i}`}>
               <View style={styles.head}>
-                <View style={[styles.tag, { backgroundColor: r.tag === "Not" ? colors.warningBg : r.tag === "Mesaj" ? colors.infoBg : colors.surfaceMuted }]}>
-                  <Text style={[type.caption, { color: colors.textSecondary }]}>{r.tag}</Text>
-                </View>
+                <Text style={[type.caption, styles.tag, { color: r.tag === "Not" ? colors.amber : r.tag === "Mesaj" ? colors.primary : colors.textSecondary }]}>{r.tag}</Text>
                 <Text style={[type.caption, { color: colors.textTertiary, flex: 1 }]} numberOfLines={1}>
                   {[when(r.at), r.actor].filter(Boolean).join(" · ")}
                 </Text>
@@ -119,7 +117,7 @@ export function PartyTimeline({ token, customerId, mayWrite }: { token: string; 
 const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   note: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
-  item: { padding: spacing.md, gap: 4 },
+  item: { paddingVertical: spacing.md, gap: 4 },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  tag: { paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: radius.pill },
+  tag: { fontWeight: "700" },
 });

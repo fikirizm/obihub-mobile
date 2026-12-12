@@ -21,11 +21,11 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { InboxIcon, TrendDownIcon, TrendUpIcon, WalletIcon } from "../../src/components/Icons";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Button, ButtonGroup } from "../../src/ui/Button";
-import { DetailHero } from "../../src/ui/DetailHero";
+import { BigText, DetailHead, Figures, GUTTER, LineIcon, Notice } from "../../src/ui/Studio";
+import { StatusBadge } from "../../src/components/StatusBadge";
 import { useFeedback } from "../../src/ui/Feedback";
 import { documentLabel, documentRoute } from "../../src/cancel-chain";
 import { StackHeader } from "../../src/ui/Header";
-import { ON_HERO } from "../../src/ui/HeroCard";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { CashAccount, CashEntry } from "../../src/types";
 
@@ -48,7 +48,7 @@ function LoadingSkeleton() {
   );
   return (
     <View accessibilityLabel="Yükleniyor" style={{ paddingTop: spacing.xs }}>
-      <View style={[styles.skeletonHero, { backgroundColor: colors.backgroundElevated }]}>
+      <View style={styles.skeletonHero}>
         <View style={styles.skeletonHead}>
           <View style={[styles.skeletonTile, { backgroundColor: colors.border }]} />
           <View style={{ flex: 1, gap: spacing.xs }}>
@@ -58,13 +58,13 @@ function LoadingSkeleton() {
         </View>
         <View style={{ marginTop: spacing.lg, gap: spacing.xs }}>
           {bar(60, 12)}
-          {bar("70%", 30)}
+          {bar("70%", 40)}
         </View>
       </View>
-      <View style={[styles.skeletonList, { backgroundColor: colors.surface }]}>
+      <View style={[styles.skeletonList, { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}>
         {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={[styles.skeletonRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-            <View style={[styles.skeletonIcon, { backgroundColor: colors.backgroundElevated }]} />
+          <View key={i} style={[styles.skeletonRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
+            <View style={[styles.skeletonIcon, { backgroundColor: colors.border }]} />
             <View style={{ flex: 1, gap: 6 }}>
               {bar("55%", 12)}
               {bar("35%", 10)}
@@ -277,41 +277,30 @@ export default function CashAccountScreen() {
           contentContainerStyle={{ paddingBottom: spacing.huge, paddingTop: spacing.xs }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
         >
-          <DetailHero
+          {/* T-0145 Design Lab: koyu kart yerine düz başlık — ad, tür/banka/IBAN, büyük bakiye (kuruş küçük). */}
+          <DetailHead
             leading={
-              <View style={styles.heroTile}>
-                <WalletIcon size={22} color={ON_HERO.text} />
-              </View>
+              <LineIcon>
+                <WalletIcon size={22} />
+              </LineIcon>
             }
             title={account.name}
             subtitle={heroSubtitle || undefined}
-            badge={
-              account.is_default || mirrorBadge(account) ? (
-                <View style={styles.heroPill}>
-                  <Text style={styles.heroPillText}>{mirrorBadge(account) ? "Paraşüt" : "Varsayılan"}</Text>
-                </View>
-              ) : undefined
-            }
+            badge={account.is_default || mirrorBadge(account) ? <StatusBadge label={mirrorBadge(account) ? "Paraşüt" : "Varsayılan"} kind="info" /> : undefined}
           >
             <View style={styles.balanceBlock}>
               <View style={styles.balanceLabelRow}>
-                <Text style={styles.balanceLabel}>Bakiye</Text>
-                {negative ? (
-                  <View style={[styles.negativePill, { backgroundColor: colors.errorBg }]}>
-                    <Text style={[type.caption, { color: colors.error }]}>Eksi bakiye</Text>
-                  </View>
-                ) : null}
+                <Text style={[styles.balanceLabel, { color: colors.textSecondary }]}>Bakiye</Text>
+                {negative ? <StatusBadge label="Eksi bakiye" kind="error" size="sm" /> : null}
               </View>
-              <Text testID="cash-balance" style={[styles.balance, tabular]} numberOfLines={1} adjustsFontSizeToFit>
-                {formatMoney(account.balance, cur)}
-              </Text>
+              <BigText testID="cash-balance" text={formatMoney(account.balance, cur)} size={44} tone={negative ? "bad" : undefined} />
             </View>
-          </DetailHero>
+          </DetailHead>
 
           <CashWarnings accounts={[account]} />
           {isReadOnly(account) ? (
-            <View testID="cash-mirror-notice" style={[styles.mirrorNote, { backgroundColor: colors.infoBg }]}>
-              <Text style={[type.footnote, { color: colors.textSecondary }]}>Bu hesap Paraşüt'ten geliyor; hareketleri Paraşüt'te girin.</Text>
+            <View style={styles.notes}>
+              <Notice testID="cash-mirror-notice" tone="info" text="Bu hesap Paraşüt'ten geliyor; hareketleri Paraşüt'te girin." />
             </View>
           ) : null}
           {account.iban ? (
@@ -321,8 +310,8 @@ export default function CashAccountScreen() {
             </View>
           ) : null}
           {account.archived ? (
-            <View testID="cash-archived-notice" style={[styles.mirrorNote, { backgroundColor: colors.warningBg }]}>
-              <Text style={[type.footnote, { color: colors.textSecondary }]}>Bu hesap arşivde; yeni hareket yazılamaz. Hareketler ve bakiye korunur.</Text>
+            <View style={styles.notes}>
+              <Notice testID="cash-archived-notice" tone="warn" text="Bu hesap arşivde; yeni hareket yazılamaz. Hareketler ve bakiye korunur." />
             </View>
           ) : null}
           {canManage(user, "billing") && !isReadOnly(account) && acts?.addMovement ? (
@@ -351,20 +340,14 @@ export default function CashAccountScreen() {
               action={total > 0 ? <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{total} kayıt</Text> : undefined}
             />
             {totals && totals.count > 0 ? (
-              <LineGroup style={[styles.block, styles.totals]}>
-                <View style={styles.totalCol}>
-                  <Text style={[type.caption, { color: colors.textTertiary }]}>Giriş</Text>
-                  <Text testID="cash-total-in" style={[type.bodyStrong, tabular, { color: colors.success }]} numberOfLines={1} adjustsFontSizeToFit>{formatMoney(totals.in, cur)}</Text>
-                </View>
-                <View style={styles.totalCol}>
-                  <Text style={[type.caption, { color: colors.textTertiary }]}>Çıkış</Text>
-                  <Text testID="cash-total-out" style={[type.bodyStrong, tabular, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>{formatMoney(totals.out, cur)}</Text>
-                </View>
-                <View style={styles.totalCol}>
-                  <Text style={[type.caption, { color: colors.textTertiary }]}>Net</Text>
-                  <Text testID="cash-total-net" style={[type.bodyStrong, tabular, { color: totals.net < 0 ? colors.error : colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>{formatMoney(totals.net, cur)}</Text>
-                </View>
-              </LineGroup>
+              <Figures
+                style={[styles.block, styles.totals]}
+                items={[
+                  { label: "Giriş", value: formatMoney(totals.in, cur), tone: "brand", testID: "cash-total-in" },
+                  { label: "Çıkış", value: formatMoney(totals.out, cur), testID: "cash-total-out" },
+                  { label: "Net", value: formatMoney(totals.net, cur), tone: totals.net < 0 ? "bad" : undefined, testID: "cash-total-net" },
+                ]}
+              />
             ) : null}
             {totals?.beforeNote ? (
               <Text testID="cash-before-opening-note" style={[type.caption, styles.note, { color: colors.textTertiary }]}>{`${totals.beforeNote}${account.opening_balance_date ? ` Açılış tarihi: ${formatDate(account.opening_balance_date)}.` : ""}`}</Text>
@@ -455,7 +438,7 @@ export default function CashAccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  mirrorNote: { marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
+  notes: { marginHorizontal: GUTTER },
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md, marginHorizontal: spacing.lg },
@@ -464,20 +447,14 @@ const styles = StyleSheet.create({
   amountCol: { alignItems: "flex-end", gap: 2 },
   ibanRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   note: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
-  totals: { flexDirection: "row", padding: spacing.md, gap: spacing.sm, marginBottom: spacing.sm },
-  totalCol: { flex: 1, gap: 2 },
-  heroTile: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: ON_HERO.faint },
-  heroPill: { paddingHorizontal: spacing.xs, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: ON_HERO.faint },
-  heroPillText: { color: ON_HERO.text, fontSize: 12, fontWeight: "600" },
-  balanceBlock: { marginTop: spacing.md },
-  balanceLabelRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  balanceLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  negativePill: { paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: radius.pill },
-  balance: { color: ON_HERO.text, fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -1, marginTop: 2 },
-  skeletonHero: { marginHorizontal: spacing.lg, borderRadius: radius.xxl, padding: spacing.lg },
+  totals: { marginBottom: spacing.xs },
+  balanceBlock: { marginTop: 14 },
+  balanceLabelRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginBottom: 2 },
+  balanceLabel: { fontSize: 13, fontWeight: "600" },
+  skeletonHero: { marginHorizontal: GUTTER, paddingVertical: spacing.sm },
   skeletonHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   skeletonTile: { width: 44, height: 44, borderRadius: radius.md },
-  skeletonList: { marginHorizontal: spacing.lg, marginTop: spacing.xl, borderRadius: radius.lg, },
-  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60, paddingHorizontal: spacing.md },
+  skeletonList: { marginHorizontal: GUTTER, marginTop: spacing.xl },
+  skeletonRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 60 },
   skeletonIcon: { width: 36, height: 36, borderRadius: 10 },
 });

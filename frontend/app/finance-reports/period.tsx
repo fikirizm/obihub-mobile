@@ -186,12 +186,12 @@ export default function PeriodReportScreen() {
             <SectionTitle title={`${GROUPS.find(([k]) => k === group)?.[1] || ""} kırılımı`} />
             <LineGroup style={styles.block}>
               {(cur.periods || []).map((pp: any, i: number) => (
-                <View key={pp.key} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                <View key={pp.key} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                   <View style={{ flex: 1 }}>
                     <Text style={[type.body, { color: colors.textPrimary }]}>{periodLabel(pp, group)}</Text>
                     <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${pp.count} belge · Net ${money(pp.net, code)} · KDV ${money(pp.vat, code)}`}</Text>
                   </View>
-                  <Text style={[type.bodyStrong, tabular, { color: isNeg(pp.gross) ? colors.error : colors.textPrimary }]}>{money(pp.gross, code)}</Text>
+                  <Text style={[type.bodyStrong, tabular, { color: isNeg(pp.gross) ? colors.copper : colors.textPrimary }]}>{money(pp.gross, code)}</Text>
                 </View>
               ))}
             </LineGroup>
@@ -204,16 +204,16 @@ export default function PeriodReportScreen() {
             <LineGroup style={styles.block}>
               {list.length ? (
                 (all ? list : list.slice(0, LIST_LIMIT)).map((r, i) => (
-                  <View key={`${i}:${r.name}`} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                  <View key={`${i}:${r.name}`} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[type.body, { color: colors.textPrimary }]} numberOfLines={1}>{r.name}</Text>
                       <Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${r.count} belge · Net ${money(r.net, code)}`}</Text>
                     </View>
-                    <Text style={[type.bodyStrong, tabular, { color: isNeg(r.gross) ? colors.error : colors.textPrimary }]}>{money(r.gross, code)}</Text>
+                    <Text style={[type.bodyStrong, tabular, { color: isNeg(r.gross) ? colors.copper : colors.textPrimary }]}>{money(r.gross, code)}</Text>
                   </View>
                 ))
               ) : (
-                <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu dönemde kayıt yok.</Text>
+                <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Bu dönemde kayıt yok.</Text>
               )}
             </LineGroup>
             {list.length > LIST_LIMIT ? (
@@ -239,17 +239,17 @@ export default function PeriodReportScreen() {
                   shownDocs.slice(0, 200).map((r, i) => {
                     const v = docLine(r, kind);
                     return (
-                      <View key={`${i}:${v.title}`} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                      <View key={`${i}:${v.title}`} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={[type.body, { color: colors.textPrimary }]} numberOfLines={1}>{v.title}</Text>
                           <Text style={[type.caption, { color: colors.textTertiary }]} numberOfLines={2}>{v.sub}</Text>
                         </View>
-                        <Text style={[type.callout, tabular, { color: isNeg(v.gross) ? colors.error : colors.textPrimary }]}>{money(v.gross, code)}</Text>
+                        <Text style={[type.callout, tabular, { color: isNeg(v.gross) ? colors.copper : colors.textPrimary }]}>{money(v.gross, code)}</Text>
                       </View>
                     );
                   })
                 ) : (
-                  <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Bu para biriminde belge yok.</Text>
+                  <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Bu para biriminde belge yok.</Text>
                 )}
               </LineGroup>
             ) : null}
@@ -267,6 +267,6 @@ export default function PeriodReportScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 52 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 52 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
 });

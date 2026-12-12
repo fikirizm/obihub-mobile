@@ -73,7 +73,7 @@ export function AllocationRows({
 }
 
 const styles = StyleSheet.create({
-  row: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, gap: spacing.xs },
+  row: { paddingVertical: spacing.sm, gap: spacing.xs },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   input: { width: 116, minHeight: 44, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.sm, textAlign: "right" },
   tools: { flexDirection: "row", alignItems: "center", gap: spacing.sm },

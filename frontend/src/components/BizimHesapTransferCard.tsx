@@ -12,6 +12,10 @@ import { radius, spacing, tabular, type } from "../theme/tokens";
 import { Button, ButtonGroup } from "../ui/Button";
 import { FormField } from "../ui/FormField";
 import { LineGroup, SectionTitle } from "../ui/ListRow";
+import { Notice } from "../ui/Studio";
+import { StatusBadge } from "./StatusBadge";
+import { CloseIcon } from "./Icons";
+import { PressableScale } from "./KPICard";
 
 function ResolveSheet({
   outcome,
@@ -65,14 +69,18 @@ function ResolveSheet({
         <View
           testID="bh-resolve-sheet"
           accessibilityViewIsModal
-          style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing.md }]}
+          style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + spacing.md }]}
         >
-          <View style={[styles.grabber, { backgroundColor: colors.border }]} />
-          <View style={{ gap: 4 }}>
-            <Text accessibilityRole="header" style={[type.title, { color: colors.textPrimary }]}>
-              {copy.title}
-            </Text>
-            <Text style={[type.caption, { color: colors.textTertiary }]}>{label}</Text>
+          <View style={styles.sheetHead}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text accessibilityRole="header" style={[styles.sheetTitle, { color: colors.textPrimary }]}>
+                {copy.title}
+              </Text>
+              <Text style={[type.caption, { color: colors.textSecondary }]}>{label}</Text>
+            </View>
+            <PressableScale onPress={() => !busy && onClose()} disabled={busy} accessibilityRole="button" accessibilityLabel="Kapat" style={styles.close}>
+              <CloseIcon size={20} color={colors.textPrimary} />
+            </PressableScale>
           </View>
           <Text style={[type.footnote, { color: colors.textSecondary }]}>{copy.body}</Text>
           {created ? (
@@ -88,9 +96,7 @@ function ResolveSheet({
               error={guidErr || undefined}
             />
           ) : (
-            <View testID="bh-resolve-warning" style={[styles.note, { backgroundColor: colors.warningBg }]}>
-              <Text style={[type.footnote, { color: colors.textPrimary }]}>{NOT_CREATED_WARNING}</Text>
-            </View>
+            <Notice testID="bh-resolve-warning" tone="warn" text={NOT_CREATED_WARNING} />
           )}
           {error ? (
             <Text testID="bh-resolve-error" accessibilityRole="alert" style={[type.footnote, { color: colors.error }]}>
@@ -137,10 +143,8 @@ export function BizimHesapTransferCard({
       <SectionTitle title="BizimHesap" />
       <LineGroup style={styles.block}>
         <View style={styles.body}>
-          <View style={styles.pills}>
-            <View testID="bh-state" style={[styles.pill, { backgroundColor: ok ? colors.successBg : colors.warningBg }]}>
-              <Text style={[type.caption, { color: ok ? colors.success : colors.amber, fontWeight: "700" }]}>{view.state}</Text>
-            </View>
+          <View style={styles.pills} testID="bh-state">
+            <StatusBadge label={view.state} kind={ok ? "success" : "warning"} />
           </View>
           <Text style={[type.footnote, { color: colors.textSecondary }]}>{view.sub}</Text>
           {view.facts.map(([k, v]) => (
@@ -156,14 +160,10 @@ export function BizimHesapTransferCard({
             </View>
           ))}
           {view.warning ? (
-            <View testID="bh-warning" style={[styles.note, { backgroundColor: colors.warningBg }]}>
-              <Text style={[type.footnote, { color: colors.textPrimary }]}>{view.warning}</Text>
-            </View>
+            <Notice testID="bh-warning" tone="warn" text={view.warning} />
           ) : null}
           {view.note ? (
-            <View testID="bh-uncertain-note" style={[styles.note, { backgroundColor: colors.warningBg }]}>
-              <Text style={[type.footnote, { color: colors.textPrimary }]}>{view.note}</Text>
-            </View>
+            <Notice testID="bh-uncertain-note" tone="warn" text={view.note} />
           ) : null}
           {view.uncertain && mayWrite && token ? (
             <View style={{ gap: spacing.sm }}>
@@ -207,13 +207,13 @@ export function BizimHesapTransferCard({
 
 const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
-  body: { padding: spacing.md, gap: spacing.sm },
+  body: { paddingVertical: spacing.md, gap: spacing.sm },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  pill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill },
   fact: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.md },
-  note: { borderRadius: radius.md, padding: spacing.sm },
   end: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, padding: spacing.lg, gap: spacing.md },
-  grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, marginTop: -spacing.xs },
+  sheet: { borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero, padding: spacing.lg, paddingTop: spacing.sm, gap: spacing.md, maxWidth: 560, width: "100%", alignSelf: "center" },
+  sheetHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginRight: -spacing.sm },
+  sheetTitle: { fontSize: 18, lineHeight: 24, fontWeight: "700", letterSpacing: -0.5, marginTop: 10 },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   actions: { flexDirection: "row", gap: spacing.sm },
 });

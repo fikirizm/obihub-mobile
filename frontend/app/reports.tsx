@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ON_HERO } from "../src/ui/HeroCard";
-import { Image, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
+import { RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { FadeIn, FadeInUp, SafeAnimatedView } from "../src/components/SafeAnimatedView";
 import { useAuth } from "../src/auth/AuthProvider";
@@ -12,12 +10,13 @@ import { Chip, ChipRow } from "../src/ui/Chip";
 import { canAccess } from "../src/auth/permissions";
 import { EmptyState } from "../src/components/EmptyState";
 import { Skeleton } from "../src/components/Skeleton";
-import { palette, radius, spacing, tabular, type } from "../src/theme/tokens";
+import { radius, spacing, tabular, type } from "../src/theme/tokens";
+import { Figures, GUTTER, MerchThumb, Notice } from "../src/ui/Studio";
 import type { Palette } from "../src/theme/tokens";
 import { getOrders, getSalesReportsOverview } from "../src/api";
 import { formatCompact, formatMoney, formatTry, providerKey, providerLabel, orderTimestamp } from "../src/utils";
 import { DonutChart, Sparkline, AnimatedNumber } from "../src/components/Charts";
-import { ChartIcon, CheckIcon, PackageIcon, TrendDownIcon, TrendUpIcon, ZapIcon } from "../src/components/Icons";
+import { ChartIcon, CheckIcon, TrendDownIcon, TrendUpIcon, ZapIcon } from "../src/components/Icons";
 import { NetworkErrorBanner } from "../src/components/NetworkErrorBanner";
 import { saveCache, loadCache } from "../src/offlineCache";
 import { InsightRow } from "../src/components/reports/InsightRow";
@@ -64,9 +63,6 @@ async function loadOrdersBack(token: string, until: number): Promise<{ list: Ord
 // Sekmeye geri dönüldüğünde veri bu süreden eskiyse yeniden yüklenir.
 const STALE_MS = 2 * 60 * 1000;
 const DONUT_SIZE = 128;
-
-// Özet kartı her iki temada koyu zeminlidir; üzerindeki ikincil renkler koyu paletten gelir.
-const hero = palette.dark;
 
 // Türkçe yüzde yazımı: +%12,3
 function formatPct(pct: number) {
@@ -416,8 +412,8 @@ function ReportsContent() {
   // Sıra adede göre olduğundan çubuk ölçeği gösterilen satırların en yüksek cirosuna göre alınır.
   const maxProductRevenue = Math.max(1, ...topProducts.map((x) => x.revenue));
   const statusBreakdown = Array.isArray(reports?.status_breakdown) ? reports.status_breakdown : [];
-  // Kart kenar boşluğu ve iç dolgusu düşüldükten sonra kalan grafik genişliği.
-  const sparkWidth = Math.max(120, screenWidth - spacing.lg * 4);
+  // Sayfa kenar boşlukları düşüldükten sonra kalan grafik genişliği.
+  const sparkWidth = Math.max(120, Math.min(screenWidth, 560) - GUTTER * 2);
 
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="reports-screen">
@@ -473,87 +469,59 @@ function ReportsContent() {
         ) : (
           <>
             {truncated ? (
-              <View
+              <Notice
                 testID="reports-truncated"
-                accessibilityRole="alert"
-                style={[styles.notice, { marginTop: 0, marginBottom: spacing.sm, backgroundColor: colors.warningBg, borderColor: colors.warning }]}
-              >
-                <ZapIcon size={16} color={colors.warning} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-                  Bu aralıkta çok fazla sipariş var; rakamlar yalnızca en yeni {(ORDERS_PAGE * ORDERS_MAX_PAGES).toLocaleString("tr-TR")} siparişi kapsıyor ve eksik olabilir. Tam rakamlar için web panelindeki Raporlar sayfasını kullanınız.
-                </Text>
-              </View>
+                tone="warn"
+                icon={<ZapIcon />}
+                style={styles.block}
+                text={`Bu aralıkta çok fazla sipariş var; rakamlar yalnızca en yeni ${(ORDERS_PAGE * ORDERS_MAX_PAGES).toLocaleString("tr-TR")} siparişi kapsıyor ve eksik olabilir. Tam rakamlar için web panelindeki Raporlar sayfasını kullanınız.`}
+              />
             ) : null}
-            <SafeAnimatedView entering={FadeIn.delay(100).duration(450)} style={[styles.heroCard]}>
-              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-                <Svg width="100%" height="100%" viewBox="0 0 360 240" preserveAspectRatio="xMidYMid slice">
-                  <Defs>
-                    <LinearGradient id="rpHero" x1="0" y1="0" x2="1" y2="1">
-                      <Stop offset="0" stopColor={colors.heroGradientStart} stopOpacity="1" />
-                      <Stop offset="1" stopColor={colors.heroGradientEnd} stopOpacity="1" />
-                    </LinearGradient>
-                    <LinearGradient id="rpGlow" x1="0" y1="0" x2="1" y2="1">
-                      <Stop offset="0" stopColor={colors.heroAccent} stopOpacity="0.28" />
-                      <Stop offset="1" stopColor={colors.heroAccent} stopOpacity="0" />
-                    </LinearGradient>
-                  </Defs>
-                  <Path d="M0,0 L360,0 L360,240 L0,240Z" fill="url(#rpHero)" />
-                  <Path d="M0,0 L360,0 L360,140 L0,200 Z" fill="url(#rpGlow)" />
-                </Svg>
-              </View>
-
-              <Text style={[type.caption, { color: hero.textSecondary }]} numberOfLines={1}>
+            {/* T-0145 Design Lab: düz özet — etiket, büyük ciro, değişim, eğri, altta üçlü rakam şeridi. */}
+            <SafeAnimatedView entering={FadeIn.delay(100).duration(450)} style={styles.head}>
+              <Text style={[styles.headLabel, { color: colors.textSecondary }]} numberOfLines={1}>
                 {`Toplam ciro · ${rangeLabel(range)}`}
               </Text>
-              <AnimatedNumber testID="reports-total-revenue" value={totalRevenue} format={(n) => formatTry(n)} style={[type.largeTitle, tabular, styles.heroValue]} />
+              <AnimatedNumber testID="reports-total-revenue" value={totalRevenue} format={(n) => formatTry(n)} style={[tabular, styles.heroValue, { color: colors.textPrimary }]} />
               {otherCurrencies.length ? (
                 <View testID="reports-other-currencies" style={styles.heroOther}>
                   {otherCurrencies.map((c) => (
-                    <Text key={c.currency} style={[type.footnote, tabular, { color: hero.textSecondary, fontWeight: "600" }]} numberOfLines={1}>
+                    <Text key={c.currency} style={[type.footnote, tabular, { color: colors.textPrimary, fontWeight: "600" }]} numberOfLines={1}>
                       {`+ ${formatMoney(c.revenue, c.currency)} · ${c.orders} sipariş`}
                     </Text>
                   ))}
-                  <Text style={[type.caption, { color: hero.textTertiary }]} numberOfLines={2}>
+                  <Text style={[type.caption, { color: colors.textSecondary }]} numberOfLines={2}>
                     Toplam ciro ve sipariş sayısı yalnız TL siparişleri kapsar; dövizli satışlar ayrı gösterilir.
                   </Text>
                 </View>
               ) : null}
 
               {trendPct != null ? (
-              <View style={styles.heroTrendRow}>
-                <View style={[styles.heroTrendPill, { backgroundColor: trendUp ? hero.successBg : hero.errorBg }]}>
-                  {trendUp ? <TrendUpIcon size={14} color={hero.success} /> : <TrendDownIcon size={14} color={hero.error} />}
-                  <Text style={[type.caption, tabular, { color: trendUp ? hero.success : hero.error, fontWeight: "700" }]}>{formatPct(trendPct)}</Text>
+                <View style={styles.heroTrendRow}>
+                  {trendUp ? <TrendUpIcon size={14} color={colors.success} /> : <TrendDownIcon size={14} color={colors.copper} />}
+                  <Text style={[type.caption, tabular, { color: trendUp ? colors.success : colors.copper, fontWeight: "700" }]}>{formatPct(trendPct)}</Text>
+                  <Text style={[type.caption, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
+                    önceki döneme göre
+                  </Text>
                 </View>
-                <Text style={[type.caption, { color: hero.textSecondary, flex: 1 }]} numberOfLines={1}>
-                  önceki döneme göre
-                </Text>
-              </View>
-            ) : null}
+              ) : null}
 
-            <View style={styles.heroSparkWrap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <Sparkline data={sparkData.length ? sparkData : [0, 0]} width={sparkWidth} height={70} color={colors.heroAccent} fillOpacity={0.3} />
+              <View style={styles.heroSparkWrap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Sparkline data={sparkData.length ? sparkData : [0, 0]} width={sparkWidth} height={70} color={colors.primary} fillOpacity={0.14} />
               </View>
 
-              <View style={styles.heroFooter}>
-                <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.heroFooterTint, { backgroundColor: hero.textPrimary }]} />
-                <HeroStat label="Sipariş" value={formatCompact(totalOrders)} />
-                <View style={[styles.heroFootDivider, { backgroundColor: hero.textTertiary }]} />
-                <HeroStat label="Ort. sepet" value={formatTry(aov)} />
-                <View style={[styles.heroFootDivider, { backgroundColor: hero.textTertiary }]} />
-                <HeroStat label="Mağaza" value={String(channelBreakdown.length)} />
-              </View>
+              <Figures
+                items={[
+                  { label: "Sipariş", value: formatCompact(totalOrders) },
+                  { label: "Ort. sepet", value: formatTry(aov) },
+                  { label: "Mağaza", value: String(channelBreakdown.length) },
+                ]}
+              />
             </SafeAnimatedView>
 
             {!loading && totalRevenue === 0 && totalOrders === 0 && !otherCurrencies.length ? (
-              <SafeAnimatedView
-                entering={FadeInUp.delay(140).duration(400)}
-                style={[styles.notice, { backgroundColor: colors.warningBg, borderColor: colors.warning }]}
-              >
-                <ZapIcon size={16} color={colors.warning} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-                  Bu dönem için veri bulunamadı. Tarih aralığını genişletmeyi deneyin.
-                </Text>
+              <SafeAnimatedView entering={FadeInUp.delay(140).duration(400)} style={styles.block}>
+                <Notice tone="warn" icon={<ZapIcon />} last text="Bu dönem için veri bulunamadı. Tarih aralığını genişletmeyi deneyin." />
               </SafeAnimatedView>
             ) : null}
 
@@ -593,7 +561,7 @@ function ReportsContent() {
                         ? `Önceki dönem: ${formatTry(previousRevenue)}`
                         : "Önceki dönemde veri yok"
                   }
-                  valueColor={trendPct == null ? colors.textTertiary : trendUp ? colors.success : colors.error}
+                  valueColor={trendPct == null ? colors.textTertiary : trendUp ? colors.success : colors.copper}
                 />
               </LineGroup>
             </SafeAnimatedView>
@@ -652,7 +620,7 @@ function ReportsContent() {
               <SectionTitle title="En çok satanlar" action={<Text style={[type.caption, { color: colors.textTertiary }]}>İlk 5 ürün</Text>} />
               <LineGroup style={styles.block}>
                 {topProducts.length === 0 ? (
-                  <Text style={[type.footnote, { color: colors.textTertiary, padding: spacing.md }]}>Sipariş verisi yetersiz.</Text>
+                  <Text style={[type.footnote, { color: colors.textTertiary, paddingVertical: spacing.md }]}>Sipariş verisi yetersiz.</Text>
                 ) : (
                   topProducts.map((p, idx) => {
                     const pct = Math.min(100, Math.max(6, Math.round((p.revenue / maxProductRevenue) * 100)));
@@ -661,20 +629,14 @@ function ReportsContent() {
                         key={`${p.name}-${idx}`}
                         accessible
                         accessibilityLabel={`${p.name}, ${formatTry(p.revenue)}, ${p.qty} adet`}
-                        style={[styles.productRow, idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+                        style={[styles.productRow, idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}
                       >
-                        <View style={[styles.productImgWrap, { backgroundColor: colors.surfaceMuted }]}>
-                          {p.image ? (
-                            <Image source={{ uri: p.image }} style={styles.productImg} resizeMode="cover" />
-                          ) : (
-                            <PackageIcon size={20} color={colors.textTertiary} />
-                          )}
-                        </View>
+                        <MerchThumb uri={p.image} size={40} />
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={1}>
                             {p.name}
                           </Text>
-                          <View style={[styles.productBarTrack, { backgroundColor: colors.surfaceMuted }]}>
+                          <View style={[styles.productBarTrack, { backgroundColor: colors.border }]}>
                             <View style={[styles.productBarFill, { width: `${pct}%`, backgroundColor: colors.primary }]} />
                           </View>
                         </View>
@@ -692,17 +654,15 @@ function ReportsContent() {
             {statusBreakdown.length > 0 ? (
               <SafeAnimatedView entering={FadeInUp.delay(360).duration(450)}>
                 <SectionTitle title="Sipariş durumu" />
-                <LineGroup padded style={styles.block}>
-                  <View style={styles.statusGrid}>
-                    {statusBreakdown.map((s, i) => (
-                      <View key={`${s.status}-${i}`} accessible style={[styles.statusCell, { backgroundColor: colors.surfaceMuted }]}>
-                        <Text style={[type.headline, tabular, { color: colors.textPrimary }]}>{s.count}</Text>
-                        <Text style={[type.caption, styles.statusLabel, { color: colors.textTertiary }]} numberOfLines={1}>
-                          {s.status}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
+                <LineGroup style={styles.block}>
+                  {statusBreakdown.map((s, i) => (
+                    <View key={`${s.status}-${i}`} accessible style={[styles.statusRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: colors.border }]}>
+                      <Text style={[styles.statusLabel, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {s.status}
+                      </Text>
+                      <Text style={[styles.statusCount, tabular, { color: colors.textPrimary }]}>{s.count}</Text>
+                    </View>
+                  ))}
                 </LineGroup>
               </SafeAnimatedView>
             ) : null}
@@ -723,57 +683,26 @@ function ReportsContent() {
   );
 }
 
-// Özet kartının altındaki üçlü göstergeden biri.
-function HeroStat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.heroFootCell} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={[type.caption, { color: hero.textSecondary }]} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text style={[type.bodyStrong, tabular, styles.heroFootValue]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   heroOther: { marginTop: 4, gap: 2 },
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   pendingWrap: { marginHorizontal: spacing.lg, marginTop: spacing.xs, gap: spacing.sm },
-  heroCard: { marginHorizontal: spacing.lg, marginTop: spacing.xs, borderRadius: radius.xl, padding: spacing.lg, overflow: "hidden", minHeight: 220 },
-  heroValue: { color: ON_HERO.text, marginTop: 2 },
-  heroTrendRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },
-  heroTrendPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
+  head: { marginHorizontal: GUTTER, marginTop: spacing.xs },
+  headLabel: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  heroValue: { fontSize: 40, lineHeight: 47, fontWeight: "600", letterSpacing: -1.6 },
+  heroTrendRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: spacing.xs },
   heroSparkWrap: { marginVertical: spacing.sm, alignItems: "center" },
-  heroFooter: { flexDirection: "row", alignItems: "center", borderRadius: radius.md, paddingVertical: spacing.sm, overflow: "hidden" },
-  heroFooterTint: { opacity: 0.08 },
-  heroFootCell: { flex: 1, minWidth: 0, alignItems: "center", paddingHorizontal: spacing.xxs },
-  heroFootDivider: { width: StyleSheet.hairlineWidth, height: 24 },
-  heroFootValue: { color: ON_HERO.text, marginTop: 2 },
-  notice: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-  },
   donutRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   donutWrap: { width: DONUT_SIZE, height: DONUT_SIZE, alignItems: "center", justifyContent: "center" },
   donutCenter: { position: "absolute", alignItems: "center", maxWidth: DONUT_SIZE - 44 },
   legend: { flex: 1, minWidth: 0, gap: spacing.sm },
   legendRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
-  productRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 64 },
-  productImgWrap: { width: 44, height: 44, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  productImg: { width: "100%", height: "100%" },
+  productRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 64 },
   productBarTrack: { height: 6, borderRadius: 3, marginTop: 6, overflow: "hidden" },
   productBarFill: { height: "100%", borderRadius: 3 },
-  statusGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  statusCell: { paddingHorizontal: spacing.sm, paddingVertical: 10, borderRadius: radius.md, minWidth: 100 },
-  statusLabel: { marginTop: 2, textTransform: "capitalize" },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48, paddingVertical: 10 },
+  statusLabel: { flex: 1, fontSize: 15, fontWeight: "600", letterSpacing: -0.2, textTransform: "capitalize" },
+  statusCount: { fontSize: 15, fontWeight: "700" },
 });
