@@ -245,8 +245,8 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   pair: { flexDirection: "row", gap: spacing.sm },
-  result: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, minHeight: 56 },
-  line: { padding: spacing.md, gap: spacing.sm },
+  result: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, minHeight: 56 },
+  line: { paddingVertical: spacing.md, gap: spacing.sm },
   lineTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   // Açıklama satırında silme düğmesi metin alanının ortasına hizalanır (alan 48, düğme 40).
   lineTopText: { alignItems: "flex-end" },

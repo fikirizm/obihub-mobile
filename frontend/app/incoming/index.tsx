@@ -20,7 +20,7 @@ import { useDebounce } from "../../src/hooks/useDebounce";
 import { usePagedList } from "../../src/hooks/usePagedList";
 import { openBase64Pdf } from "../../src/pdf";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, tabular, type } from "../../src/theme/tokens";
 import { formatDate, formatMoney } from "../../src/utils";
 import type { StatusKind } from "../../src/utils";
 import { CheckIcon, InboxIcon } from "../../src/components/Icons";
@@ -33,8 +33,8 @@ import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { ListBody } from "../../src/ui/ListBody";
 import { emptyCopy, emptyKind } from "../../src/empty-kind";
-import { IconTile } from "../../src/ui/ListRow";
-import { RowCard } from "../../src/ui/RowCard";
+import { IconTile, LineGroup, ListRow } from "../../src/ui/ListRow";
+import { Notice } from "../../src/ui/Studio";
 import { SearchField } from "../../src/ui/SearchField";
 import type { IncomingInvoice, IncomingSource } from "../../src/types";
 
@@ -256,7 +256,7 @@ export default function IncomingInvoicesScreen() {
             </>
           ) : null}
           {selecting ? (
-            <View testID="incoming-bulk" style={[styles.bulk, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+            <View testID="incoming-bulk" style={[styles.bulk, { borderColor: colors.border }]}>
               <Text style={[type.callout, { color: colors.textPrimary, fontWeight: "700" }]}>{selected.length ? `${selected.length} belge seçildi` : "Belgeleri seçin"}</Text>
               <ButtonGroup style={styles.bulkRow}>
                 {canBulkImport ? <Button testID="incoming-bulk-import" size="sm" label="İçeri al" disabled={!selected.length || Boolean(bulkBusy)} onPress={() => bulkImport(selected)} /> : null}
@@ -295,26 +295,25 @@ export default function IncomingInvoicesScreen() {
             emptyAction={incomingEmpty.action === "clear" ? { label: incomingEmpty.actionLabel || "Filtreleri temizle", onPress: () => { setView("all"); setSearch(""); } } : null}
             header={
               !selecting ? (
-                <View style={[styles.note, { backgroundColor: colors.amberSoft }]}>
-                  <InboxIcon size={16} color={colors.amber} />
-                  <Text style={[type.caption, { color: colors.textSecondary, flex: 1 }]}>
-                    {importOn ? "Faturayı gidere işlemek (İçeri Al), kabul/red ya da görüntülemek için satıra dokunun." : "Faturayı gidere işleme (İçeri Al) web panelinden yapılır."}
-                  </Text>
-                </View>
+                <Notice
+                  style={styles.note}
+                  tone="info"
+                  icon={<InboxIcon />}
+                  text={importOn ? "Faturayı gidere işlemek (İçeri Al), kabul/red ya da görüntülemek için satıra dokunun." : "Faturayı gidere işleme (İçeri Al) web panelinden yapılır."}
+                />
               ) : undefined
             }
             renderItem={(inv) => {
               const key = String(inv.import_status || "none");
               const imp = IMPORT_STATUS[key] || IMPORT_STATUS.none;
-              const accent = inv.statusKind === "error" ? colors.error : key === "applied" || inv.importedElsewhere ? colors.success : inv.can_respond ? colors.warning : key === "in_progress" ? colors.info : undefined;
               // İçeri Al 2: onay bekleyen ticari fatura önce kabul edilir (import_block); not satırda söylenir.
               const gate = acceptGate(inv.importBlock?.code);
               const note = (inv.inbox_row ? responseNote(inv.response_request || null) : null) || (gate ? gate.title : null);
               const on = selected.includes(inv.id);
               return (
-                <RowCard
+                <LineGroup>
+                <ListRow
                   testID={`incoming-${inv.id}`}
-                  accent={accent}
                   leading={
                     selecting ? (
                       <View style={[styles.check, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.surface }]}>
@@ -322,22 +321,25 @@ export default function IncomingInvoicesScreen() {
                       </View>
                     ) : (
                       <IconTile>
-                        <InboxIcon size={18} color={colors.amber} />
+                        <InboxIcon size={18} />
                       </IconTile>
                     )
                   }
                   title={inv.sender_name || "Gönderen"}
                   subtitle={[inv.invoice_no, formatDate(inv.issue_date), inv.type_label].filter(Boolean).join(" · ")}
                   meta={pdfBusyId === inv.id ? "Fatura açılıyor…" : note || (inv.sender_tax_no ? `VKN ${inv.sender_tax_no}` : undefined)}
-                  amount={formatMoney(inv.gross_total, inv.currency)}
-                  badge={
+                  trailing={
                     <View style={styles.badges}>
+                      <Text style={[styles.amount, tabular, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {formatMoney(inv.gross_total, inv.currency)}
+                      </Text>
                       {inv.statusText ? <StatusBadge label={inv.statusText} kind={inv.statusKind || "neutral"} size="sm" /> : null}
                       <StatusBadge label={inv.importLabel || imp.label} kind={inv.importedElsewhere || key === "applied" ? "success" : imp.kind} size="sm" />
                     </View>
                   }
                   onPress={selecting ? () => toggle(inv.id) : importOn || inv.can_respond || (hasPdf && Platform.OS !== "web") ? () => openRow(inv) : undefined}
                 />
+                </LineGroup>
               );
             }}
           />
@@ -350,9 +352,10 @@ export default function IncomingInvoicesScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   skeleton: { padding: spacing.lg, gap: spacing.sm },
-  note: { flexDirection: "row", alignItems: "center", gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, marginBottom: spacing.sm },
-  badges: { alignItems: "flex-end", gap: 4 },
-  bulk: { marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.sm, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, gap: spacing.xs },
+  note: { marginBottom: spacing.xs },
+  badges: { alignItems: "flex-end", gap: 4, maxWidth: 170 },
+  amount: { fontSize: 14, fontWeight: "700", letterSpacing: -0.2 },
+  bulk: { marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth * 2, gap: spacing.xs },
   bulkRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   check: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

@@ -10,7 +10,7 @@ import { cancelReceiptSale, getReceiptCancelPlan } from "../../src/api-finans";
 import { REMOTE_MISSING_TEXT, chainErrorKind, saleCancelBody, saleCancelDoneText, salePlanView } from "../../src/cancel-chain";
 import { lifecycleErrorText } from "../../src/document-lifecycle";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, tabular, type } from "../../src/theme/tokens";
 import { formatMoney } from "../../src/utils";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon } from "../../src/components/Icons";
@@ -18,7 +18,8 @@ import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { LineGroup, ListRow, SectionTitle } from "../../src/ui/ListRow";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
+import { Notice, SectionHead } from "../../src/ui/Studio";
 
 export default function CancelSaleScreen() {
   const id = String(useLocalSearchParams<{ id: string }>().id || "");
@@ -114,13 +115,11 @@ export default function CancelSaleScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {v.blocked ? (
-            <View testID="sale-cancel-blocked" style={[styles.note, { backgroundColor: colors.errorBg }]} accessibilityRole="alert">
-              <Text style={[type.footnote, { color: colors.error }]}>{v.blocked}</Text>
-            </View>
+            <Notice testID="sale-cancel-blocked" tone="bad" text={v.blocked} />
           ) : null}
           {v.invoice ? (
             <>
-              <SectionTitle title={`Bağlı fatura · ${v.invoice.number}`} />
+              <SectionHead style={styles.head} title={`Bağlı fatura · ${v.invoice.number}`} />
               <LineGroup>
                 {v.invoice.steps.map((s, i) => (
                   <ListRow key={s} divider={i > 0} title={s} />
@@ -133,7 +132,7 @@ export default function CancelSaleScreen() {
           ) : null}
           {v.payments.length ? (
             <>
-              <SectionTitle title="Fişin tahsilatı" />
+              <SectionHead style={styles.head} title="Fişin tahsilatı" />
               <LineGroup>
                 {v.payments.map((p, i) => (
                   <ListRow key={i} divider={i > 0} title={p.label} subtitle={p.where || undefined} meta={p.text || undefined} trailing={money(p.amount, p.currency)} />
@@ -143,7 +142,7 @@ export default function CancelSaleScreen() {
           ) : null}
           {v.stock.length ? (
             <>
-              <SectionTitle title="Stoğa dönecek ürünler" />
+              <SectionHead style={styles.head} title="Stoğa dönecek ürünler" />
               <LineGroup>
                 {v.stock.map((s, i) => (
                   <ListRow key={i} divider={i > 0} title={s} />
@@ -167,9 +166,7 @@ export default function CancelSaleScreen() {
             />
           ) : null}
           {notice ? (
-            <View testID="sale-cancel-notice" style={[styles.note, { backgroundColor: colors.warningBg }]} accessibilityRole="alert">
-              <Text style={[type.footnote, { color: colors.textPrimary }]}>{notice}</Text>
-            </View>
+            <Notice testID="sale-cancel-notice" tone="warn" text={notice} />
           ) : null}
           {error ? (
             <Text testID="sale-cancel-error" accessibilityRole="alert" style={[type.footnote, { color: colors.error }]}>
@@ -189,5 +186,5 @@ export default function CancelSaleScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   body: { padding: spacing.lg, gap: spacing.md },
-  note: { padding: spacing.sm, borderRadius: radius.md },
+  head: { marginTop: spacing.xs, marginBottom: 0 },
 });

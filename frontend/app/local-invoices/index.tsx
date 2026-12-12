@@ -11,7 +11,7 @@ import { isUnsentParam, UNSENT_CHIP } from "../../src/finance-dashboard";
 import { useDebounce } from "../../src/hooks/useDebounce";
 import { usePagedList } from "../../src/hooks/usePagedList";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, tabular, type } from "../../src/theme/tokens";
 import { formatDate, formatMoney, formatTry } from "../../src/utils";
 import { AlertIcon, CheckIcon, FileTextIcon, PlusIcon, ReceiptIcon } from "../../src/components/Icons";
 import { FadeInDown, SafeAnimatedView } from "../../src/components/SafeAnimatedView";
@@ -19,10 +19,9 @@ import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { StackHeader } from "../../src/ui/Header";
-import { ON_HERO } from "../../src/ui/HeroCard";
 import { ListBody } from "../../src/ui/ListBody";
 import { IconTile } from "../../src/ui/ListRow";
-import { RowCard, StatCard } from "../../src/ui/RowCard";
+import { LineRow, SummaryHead } from "../../src/ui/Studio";
 import { SearchField } from "../../src/ui/SearchField";
 import type { LocalInvoice } from "../../src/types";
 import { useClassLists } from "../../src/classification-store";
@@ -101,8 +100,11 @@ export default function LocalInvoicesScreen() {
       <StackHeader title="Satış faturaları" subtitle={list.loading ? undefined : `${list.total} fatura`} />
       {summary ? (
         <SafeAnimatedView entering={FadeInDown.duration(380)} style={styles.stats}>
-          <StatCard label="Tahsil edilecek" value={formatTry(summary.total_remaining || 0)} />
-          <StatCard label="Vadesi geçen" value={formatTry(summary.overdue_amount || 0)} tone={(summary.overdue_amount || 0) > 0 ? "error" : undefined} />
+          <SummaryHead
+            label="Tahsil edilecek"
+            value={formatTry(summary.total_remaining || 0)}
+            facts={[{ label: "Vadesi geçen", value: formatTry(summary.overdue_amount || 0), tone: (summary.overdue_amount || 0) > 0 ? "bad" : undefined }]}
+          />
         </SafeAnimatedView>
       ) : null}
       {summary ? <OtherCurrencies byCurrency={summary.by_currency} /> : null}
@@ -112,13 +114,13 @@ export default function LocalInvoicesScreen() {
             testID="local-invoices-new"
             label="Yeni fatura oluştur"
             size="sm"
-            icon={<PlusIcon size={16} color={ON_HERO.text} />}
+            icon={<PlusIcon size={16} color={colors.onPrimary} />}
             onPress={() => router.push("/local-invoices/new")}
           />
         </View>
       ) : null}
       {unsentOnly ? (
-        <View testID="unsent-chip" accessibilityRole="summary" style={[styles.unsent, { backgroundColor: colors.warningBg }]}>
+        <View testID="unsent-chip" accessibilityRole="summary" style={[styles.unsent, { borderColor: colors.border }]}>
           <Text style={[type.footnote, { color: colors.textPrimary, flex: 1, fontWeight: "600" }]}>{UNSENT_CHIP}</Text>
           <Button
             testID="unsent-chip-clear"
@@ -159,24 +161,39 @@ export default function LocalInvoicesScreen() {
           const st = invoiceStatusView(inv, { parasutConnected });
           const docKey = st.document.key;
           const payKey = st.payment?.key;
+          // Simge nötr; anlam rengi yalnız gecikme (hata) ve taslakta (uyarı).
           const look =
             payKey === "overdue"
-              ? { accent: colors.error, tone: "error" as const, icon: <AlertIcon size={18} color={colors.error} /> }
+              ? { tone: "error" as const, icon: <AlertIcon size={18} /> }
               : docKey === "draft"
-                ? { accent: colors.warning, tone: "warning" as const, icon: <FileTextIcon size={18} color={colors.amber} /> }
+                ? { tone: "warning" as const, icon: <FileTextIcon size={18} /> }
                 : payKey === "paid"
-                  ? { accent: colors.success, tone: undefined, icon: <CheckIcon size={18} color={colors.success} /> }
-                  : { accent: undefined, tone: undefined, icon: <ReceiptIcon size={18} color={colors.primary} /> };
+                  ? { tone: undefined, icon: <CheckIcon size={18} /> }
+                  : { tone: undefined, icon: <ReceiptIcon size={18} /> };
           const name = String(inv.document_name || "").trim();
+          const subtitle = [name || null, `${inv.invoice_number || "Numarasız"} · ${formatDate(inv.issue_date)}`].filter(Boolean).join(" · ");
+          const meta = (inv as any).archive_info?.reason ? `Gerekçe: ${(inv as any).archive_info.reason}` : inv.due_date ? `Vade ${formatDate(inv.due_date)}` : undefined;
+          const amount = formatMoney(inv.total, inv.currency);
           return (
-            <RowCard
+            <LineRow
               testID={`local-invoice-${inv.id}`}
-              accent={look.accent}
               leading={<IconTile tone={look.tone}>{look.icon}</IconTile>}
               title={inv.customer_name || "Müşteri"}
-              subtitle={[name || null, `${inv.invoice_number || "Numarasız"} · ${formatDate(inv.issue_date)}`].filter(Boolean).join(" · ")}
-              amount={formatMoney(inv.total, inv.currency)}
-              badge={
+              accessibilityLabel={[inv.customer_name || "Müşteri", subtitle, amount].join(", ")}
+              subtitle={
+                <View>
+                  <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {subtitle}
+                  </Text>
+                  {meta ? (
+                    <Text style={[type.caption, { color: colors.textTertiary, marginTop: 2 }]} numberOfLines={1}>
+                      {meta}
+                    </Text>
+                  ) : null}
+                </View>
+              }
+              value={amount}
+              valueSub={
                 <View style={styles.badges} testID={`local-invoice-${inv.id}-status`}>
                   <StatusBadge label={st.document.label} kind={st.document.kind} size="sm" />
                   {st.notOfficial ? <StatusBadge label={st.notOfficial.label} kind={st.notOfficial.kind} size="sm" /> : null}
@@ -185,7 +202,7 @@ export default function LocalInvoicesScreen() {
                   {(inv as any).archive_info?.kind === "deleted" ? <StatusBadge label="Silindi" kind="neutral" size="sm" /> : null}
                 </View>
               }
-              meta={(inv as any).archive_info?.reason ? `Gerekçe: ${(inv as any).archive_info.reason}` : inv.due_date ? `Vade ${formatDate(inv.due_date)}` : undefined}
+              chevron
               onPress={() => router.push({ pathname: "/local-invoices/[id]", params: { id: inv.id, ...((inv as any).archive_info?.kind === "deleted" ? { deleted: "1" } : {}) } })}
             />
           );
@@ -199,6 +216,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   actions: { marginHorizontal: spacing.lg, marginBottom: spacing.sm },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 4, justifyContent: "flex-end" },
-  stats: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
-  unsent: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingLeft: spacing.md, paddingVertical: 4, paddingRight: 4, borderRadius: radius.md },
+  stats: { marginBottom: spacing.md },
+  sub: { fontSize: 12.5, lineHeight: 17, fontWeight: "500" },
+  unsent: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingVertical: 4, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
 });

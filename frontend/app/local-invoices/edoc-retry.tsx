@@ -8,12 +8,13 @@ import { useAuth } from "../../src/auth/AuthProvider";
 import { request } from "../../src/api";
 import { FIELD_LABEL, RETRY_SENTENCE, recipientBody, retryForm, retryResult, validateRecipient, type RetryForm } from "../../src/edoc-recipient";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { LineGroup } from "../../src/ui/ListRow";
+import { Notice } from "../../src/ui/Studio";
 
 export default function EdocRetryScreen() {
   const params = useLocalSearchParams<{ id: string; title?: string; reason?: string }>();
@@ -68,10 +69,15 @@ export default function EdocRetryScreen() {
       <StackHeader title="E-belgeyi yeniden dene" subtitle={params.title ? String(params.title) : undefined} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <View style={[styles.note, { backgroundColor: colors.infoBg }]}>
-            <Text style={[type.callout, { color: colors.textPrimary }]}>{RETRY_SENTENCE}</Text>
-            {params.reason ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{`Son hata: ${String(params.reason)}`}</Text> : null}
-          </View>
+          <Notice
+            tone="info"
+            text={
+              <View style={styles.note}>
+                <Text style={[type.callout, { color: colors.textPrimary }]}>{RETRY_SENTENCE}</Text>
+                {params.reason ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{`Son hata: ${String(params.reason)}`}</Text> : null}
+              </View>
+            }
+          />
 
           {form ? (
             <LineGroup padded style={{ gap: spacing.sm }}>
@@ -131,6 +137,6 @@ export default function EdocRetryScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   body: { padding: spacing.lg, gap: spacing.md },
-  note: { padding: spacing.md, borderRadius: radius.md, gap: spacing.xs },
+  note: { gap: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
 });

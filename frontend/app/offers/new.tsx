@@ -2,7 +2,6 @@
 // Müşteri Paraşüt kişilerinden aranır (en az 2 harf), satırlarda Paraşüt ürünleri önerilir ya da serbest metin yazılır.
 // Toplam yalnız önizlemedir; teklifi Paraşüt hesaplar.  İşlem anahtarlı gönderim (13 Kas 2026 sözleşmesi, src/offer-form.ts offerWriteKind):
 // belirsiz sonuçta aynı anahtarla yeniden gönderilir; Paraşüt sonucu belirsizse yeniden gönderilmez, liste kontrol ettirilir.
-import { ON_HERO } from "../../src/ui/HeroCard";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -15,14 +14,14 @@ import { addDays, blankLine, lineFromProduct, OFFER_CURRENCIES, offerDoneText, o
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { EmptyState } from "../../src/components/EmptyState";
-import { AlertIcon, ReceiptIcon } from "../../src/components/Icons";
+import { ReceiptIcon } from "../../src/components/Icons";
 import { PressableScale } from "../../src/components/KPICard";
 import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
-import { SummaryHero } from "../../src/ui/SummaryHero";
+import { GUTTER, Notice, SummaryHead } from "../../src/ui/Studio";
 import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
 
 type Contact = { id: string; name: string; email?: string; city?: string };
@@ -182,7 +181,7 @@ export default function NewOfferScreen() {
     return (
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <SummaryHero
+          <SummaryHead
             testID="offer-total"
             label="Tahmini genel toplam"
             value={formatMinor(totals.total, curCode(currency))}
@@ -191,7 +190,7 @@ export default function NewOfferScreen() {
               { label: "İndirim", value: formatMinor(totals.discount, curCode(currency)) },
               { label: "KDV", value: formatMinor(totals.vat, curCode(currency)) },
             ]}
-            footer={<Text style={{ color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm }}>Kesin tutarı Paraşüt hesaplar.</Text>}
+            footer={<Text style={[type.caption, { color: colors.textSecondary }]}>Kesin tutarı Paraşüt hesaplar.</Text>}
           />
 
           <SectionTitle title="Müşteri" />
@@ -352,20 +351,18 @@ export default function NewOfferScreen() {
               </Text>
             ) : null}
             {uncertain ? (
-              <View testID="offer-uncertain" style={[styles.box, { backgroundColor: colors.warningBg }]}>
-                <AlertIcon size={16} color={colors.amber} />
-                <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-                  {phase === "check"
+              <Notice
+                testID="offer-uncertain"
+                tone="warn"
+                text={
+                  phase === "check"
                     ? "Bilgiler kilitlendi. Teklif Paraşüt'te oluşmuş olabilir; bu form yeniden gönderilmez."
-                    : "Bilgiler kilitlendi; aynı teklif aynı işlem anahtarıyla yeniden gönderilir, ikinci kez oluşturulmaz."}
-                </Text>
-              </View>
+                    : "Bilgiler kilitlendi; aynı teklif aynı işlem anahtarıyla yeniden gönderilir, ikinci kez oluşturulmaz."
+                }
+              />
             ) : null}
             {error ? (
-              <View testID="offer-error" accessibilityRole="alert" style={[styles.box, { backgroundColor: colors.errorBg }]}>
-                <AlertIcon size={16} color={colors.error} />
-                <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>{error}</Text>
-              </View>
+              <Notice testID="offer-error" tone="bad" text={<Text style={[type.footnote, { color: colors.error }]}>{error}</Text>} />
             ) : null}
             {phase === "check" ? (
               <Button testID="offer-check-list" label="Teklifleri kontrol et" onPress={() => (router.canGoBack() ? router.back() : router.replace("/offers"))} />
@@ -391,17 +388,16 @@ export default function NewOfferScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   body: { paddingTop: spacing.xs, paddingBottom: spacing.huge },
-  block: { marginHorizontal: spacing.lg },
+  block: { marginHorizontal: GUTTER },
   form: { paddingHorizontal: spacing.lg, gap: spacing.md, marginTop: spacing.md },
   picked: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  pad: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 44, justifyContent: "center" },
+  pad: { paddingVertical: spacing.sm, minHeight: 44, justifyContent: "center" },
   lineCard: { marginTop: spacing.sm },
-  lineBody: { padding: spacing.md, gap: spacing.sm },
+  lineBody: { paddingVertical: spacing.md, gap: spacing.sm },
   lineHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   input: { minHeight: 44, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.sm },
   sugg: { borderWidth: 1, borderRadius: radius.md, overflow: "hidden" },
   suggRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, minHeight: 44 },
   grid: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-end" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  box: { flexDirection: "row", gap: spacing.xs, alignItems: "flex-start", padding: spacing.sm, borderRadius: radius.md },
 });

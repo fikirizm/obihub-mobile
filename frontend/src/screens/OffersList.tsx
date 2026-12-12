@@ -5,9 +5,9 @@ import { FadeInDown } from "react-native-reanimated";
 import { useAuth } from "../auth/AuthProvider";
 import { canManage } from "../auth/permissions";
 import { haptic } from "../haptics";
-import { SummaryHero } from "../ui/SummaryHero";
+import { GUTTER, Notice, SummaryHead } from "../ui/Studio";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, type } from "../theme/tokens";
+import { spacing, tabular } from "../theme/tokens";
 import { getSalesOffers } from "../api";
 import { formatDate, formatMoney, type StatusKind } from "../utils";
 import { AlertIcon, FileTextIcon } from "../components/Icons";
@@ -20,8 +20,7 @@ import { saveCache, loadCache } from "../offlineCache";
 import { useFocusLoad } from "../hooks/useFocusLoad";
 import { useDebounce } from "../hooks/useDebounce";
 import { Chip, ChipRow } from "../ui/Chip";
-import { IconTile } from "../ui/ListRow";
-import { RowCard } from "../ui/RowCard";
+import { IconTile, LineGroup, ListRow } from "../ui/ListRow";
 import { SearchField } from "../ui/SearchField";
 import type { SalesOffer } from "../types";
 
@@ -285,21 +284,18 @@ export function OffersList({ readOnly = false }: { readOnly?: boolean } = {}) {
       <NetworkErrorBanner visible={isOffline} offline />
 
       {!isOffline && totalOnServer > list.length ? (
-        <View style={[styles.notice, { backgroundColor: colors.infoBg }]}>
-          <AlertIcon size={16} color={colors.info} />
-          <Text style={[type.footnote, styles.noticeText, { color: colors.textSecondary }]}>
-            En yeni {list.length} teklif gösteriliyor (toplam {totalOnServer}). Toplamlar yalnızca bu kayıtları içerir.
-          </Text>
-        </View>
+        <Notice
+          tone="info"
+          style={styles.notice}
+          text={`En yeni ${list.length} teklif gösteriliyor (toplam ${totalOnServer}). Toplamlar yalnızca bu kayıtları içerir.`}
+        />
       ) : null}
 
       <SafeAnimatedView entering={FadeInDown.duration(380)}>
-        <SummaryHero
+        <SummaryHead
           testID="offers-summary"
           label={totals.label}
           value={formatMoney(totals.total, totals.currency)}
-          amount={totals.total}
-          format={(n) => formatMoney(n, totals.currency)}
           facts={[{ label: "Teklif", value: String(totals.count) }]}
           style={styles.hero}
         />
@@ -347,32 +343,32 @@ export function OffersList({ readOnly = false }: { readOnly?: boolean } = {}) {
           }
           renderItem={({ item, index }) => {
             const st = offerStatus(item.status);
-            // Şerit durum rengini taşır; durumu belirsiz ya da taslak tekliflerde alanın mor tonu kullanılır.
-            const accent =
-              st.kind === "success"
-                ? colors.success
-                : st.kind === "warning"
-                  ? colors.warning
-                  : st.kind === "error"
-                    ? colors.error
-                    : st.kind === "info"
-                      ? colors.info
-                      : colors.primary;
+            const title = item.description || `Teklif #${item.id}`;
+            const amount = formatMoney(offerTotal(item), item.currency);
             const row = (
-              <RowCard
-                accent={accent}
-                leading={
-                  <IconTile>
-                    <FileTextIcon size={18} color={colors.primary} />
-                  </IconTile>
-                }
-                title={item.description || `Teklif #${item.id}`}
-                subtitle={item.contact_name || "—"}
-                meta={item.issue_date ? formatDate(item.issue_date) : undefined}
-                amount={formatMoney(offerTotal(item), item.currency)}
-                badge={<StatusBadge label={st.label} kind={st.kind} size="sm" />}
-                onPress={() => router.push({ pathname: "/offers/[id]", params: { id: item.id } })}
-              />
+              <LineGroup>
+                <ListRow
+                  leading={
+                    <IconTile>
+                      <FileTextIcon size={18} />
+                    </IconTile>
+                  }
+                  title={title}
+                  subtitle={item.contact_name || "—"}
+                  meta={item.issue_date ? formatDate(item.issue_date) : undefined}
+                  trailing={
+                    <>
+                      <Text style={[styles.amount, tabular, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {amount}
+                      </Text>
+                      <StatusBadge label={st.label} kind={st.kind} size="sm" plain />
+                    </>
+                  }
+                  chevron
+                  accessibilityLabel={[title, item.contact_name, amount, st.label].filter(Boolean).join(", ")}
+                  onPress={() => router.push({ pathname: "/offers/[id]", params: { id: item.id } })}
+                />
+              </LineGroup>
             );
             // Sarmalayıcı her satırda aynı kalır (tip değişimi yeniden bağlamaya yol açmasın);
             // yalnızca ilk yüklemede ilk ekrandaki satırlar sırayla kayarak gelir.
@@ -389,18 +385,10 @@ export function OffersList({ readOnly = false }: { readOnly?: boolean } = {}) {
 }
 
 const styles = StyleSheet.create({
-  hero: { marginHorizontal: spacing.lg, marginBottom: spacing.sm },
+  hero: { marginBottom: spacing.sm },
   wrap: { flex: 1 },
-  notice: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radius.md,
-  },
-  noticeText: { flex: 1, minWidth: 0 },
+  notice: { marginHorizontal: GUTTER, marginBottom: spacing.xs },
+  amount: { fontSize: 14, fontWeight: "700", letterSpacing: -0.2 },
   stats: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs, paddingBottom: spacing.huge },
 });

@@ -33,20 +33,18 @@ import { runVoidCollection } from "../../src/collection-flow";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { formatDate, formatMoney } from "../../src/utils";
-import { AlertIcon, ClockIcon, PackageIcon, ReceiptIcon, WalletIcon } from "../../src/components/Icons";
+import { AlertIcon, ClockIcon, PackageIcon, ReceiptIcon, TrashIcon, WalletIcon } from "../../src/components/Icons";
 import { EmptyState } from "../../src/components/EmptyState";
 import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { Skeleton } from "../../src/components/Skeleton";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { ACTION_LABELS, actionLayout, type DocAction } from "../../src/doc-actions";
-import { BigAmount } from "../../src/ui/Studio";
-import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
+import { BigAmount, Notice } from "../../src/ui/Studio";
 import { useFeedback } from "../../src/ui/Feedback";
 import { POS_PREPAID_NOTE, posPrepaid } from "../../src/pos-invoice";
 import { archiveText } from "../../src/cancel-chain";
 import { StackHeader } from "../../src/ui/Header";
-import { ON_HERO } from "../../src/ui/HeroCard";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { LocalInvoice } from "../../src/types";
 
@@ -63,21 +61,12 @@ function lineTotal(l: { total?: number; line_total?: number }) {
   return l.line_total ?? l.total;
 }
 
-// Müşteri adının baş harfleri (hero'daki avatar için).
-function initials(name?: string) {
-  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "M";
-  const first = parts[0].charAt(0);
-  const second = parts.length > 1 ? parts[parts.length - 1].charAt(0) : "";
-  return (first + second).toLocaleUpperCase("tr-TR");
-}
-
-// Yüklenirken içerikle aynı biçimde yer tutucu: özet kartı, işlem düğmesi ve tutar satırları.
+// Yüklenirken içerikle aynı biçimde yer tutucu: düz başlık, işlem düğmesi ve ince çizgili tutar satırları.
 function DetailSkeleton() {
   const { colors } = useTheme();
   return (
     <View style={styles.skeleton} accessible accessibilityLabel="Fatura yükleniyor">
-      <View style={[styles.skeletonHero, { backgroundColor: colors.surface }]}>
+      <View style={styles.skeletonHero}>
         <View style={styles.skeletonHead}>
           <Skeleton width={44} height={44} borderRadius={14} />
           <View style={{ flex: 1, gap: 8 }}>
@@ -94,9 +83,9 @@ function DetailSkeleton() {
         </View>
       </View>
       <Skeleton height={50} borderRadius={radius.md} />
-      <View style={[styles.skeletonCard, { backgroundColor: colors.surface }]}>
+      <View>
         {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={styles.skeletonRow}>
+          <View key={i} style={[styles.skeletonRow, { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}>
             <Skeleton width="35%" height={14} />
             <Skeleton width={84} height={14} />
           </View>
@@ -177,7 +166,7 @@ export default function LocalInvoiceDetailScreen() {
       <View style={[styles.wrap, { backgroundColor: colors.background }]}>
         <StackHeader title="Fatura" />
         <EmptyState
-          icon={<ReceiptIcon size={30} color={colors.primary} />}
+          icon={<ReceiptIcon size={30} color={colors.textTertiary} />}
           title="Fatura bulunamadı"
           description="Fatura silinmiş olabilir."
         />
@@ -582,12 +571,6 @@ export default function LocalInvoiceDetailScreen() {
   const showProgress = total > 0 && !isCancelled;
   const amount = (color: string, strong?: boolean) => [strong ? type.bodyStrong : type.callout, tabular, { color }];
 
-  const stats: HeroStat[] = [
-    { label: "Ödenen", value: formatMoney(paid, cur), tone: "good" },
-    { label: "Kalan", value: formatMoney(Math.max(0, remaining), cur), tone: settled ? "good" : isOverdue ? "bad" : undefined },
-  ];
-  if (inv.due_date) stats.push({ label: "Vade", value: formatDate(inv.due_date), tone: isOverdue && !settled ? "bad" : undefined });
-
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="local-invoice-detail">
       {fxRequest ? <FxTlSheet request={fxRequest} /> : null}
@@ -646,19 +629,24 @@ export default function LocalInvoiceDetailScreen() {
         {invClassOn ? <ClassChips row={inv} names={invCls.names} hidden={invCls.hidden} max={6} style={styles.classRow} testID="invoice-class-chips" /> : null}
         {/* T-0136: iptal edilen / silinen belge — kim, ne zaman, gerekçe, e-belge iptali (sunucu archive_info). */}
         {archiveText(inv) ? (
-          <View testID="invoice-archive-info" style={[styles.note, { backgroundColor: colors.errorBg, gap: 4 }]}>
-            <StatusBadge label={archiveText(inv)!.label} kind={archiveText(inv)!.kind} size="sm" />
-            {archiveText(inv)!.text ? <Text style={[type.footnote, { color: colors.textPrimary }]}>{archiveText(inv)!.text}</Text> : null}
-          </View>
+          <Notice
+            testID="invoice-archive-info"
+            tone={archiveText(inv)!.kind === "error" ? "bad" : "info"}
+            icon={archiveText(inv)!.kind === "error" ? <AlertIcon /> : <TrashIcon />}
+            title={archiveText(inv)!.label}
+            text={archiveText(inv)!.text || undefined}
+            style={styles.notice}
+          />
         ) : null}
 
         {inv.edoc_error ? (
           <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)}>
-            <View style={[styles.alert, { backgroundColor: colors.errorBg }]}>
-              <AlertIcon size={18} color={colors.error} />
-              <View style={{ flex: 1, gap: spacing.sm }}>
-                <Text style={[type.footnote, { color: colors.error }]}>E-belge hatası: {inv.edoc_error}</Text>
-                {canRetry ? (
+            <Notice
+              tone="bad"
+              style={styles.notice}
+              text={<Text style={[type.footnote, { color: colors.error }]}>E-belge hatası: {inv.edoc_error}</Text>}
+              action={
+                canRetry ? (
                   <Button
                     testID="invoice-edoc-retry"
                     label="E-belgeyi yeniden dene"
@@ -666,22 +654,25 @@ export default function LocalInvoiceDetailScreen() {
                     variant="secondary"
                     disabled={Boolean(busy)}
                     onPress={() => router.push({ pathname: "/local-invoices/edoc-retry", params: { id: inv.id, title: [inv.invoice_number, inv.customer_name].filter(Boolean).join(" · "), reason: String(inv.edoc_error || "") } } as any)}
-                    style={{ alignSelf: "flex-start" }}
                   />
-                ) : null}
-              </View>
-            </View>
+                ) : undefined
+              }
+            />
           </SafeAnimatedView>
         ) : null}
 
         {inv.edoc_state === "blocked_mismatch" ? (
           <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)}>
-            <View testID="invoice-edoc-mismatch" style={[styles.alert, { backgroundColor: colors.warningBg }]}>
-              <AlertIcon size={18} color={colors.amber} />
-              <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-                {inv.edoc_error || "Fatura tutarı Paraşüt'teki tutarla uyuşmuyor. Uyuşmazlık giderilene kadar tahsilat eklenemez; web panelinden kontrol edin."}
-              </Text>
-            </View>
+            <Notice
+              testID="invoice-edoc-mismatch"
+              tone="warn"
+              style={styles.notice}
+              text={
+                <Text style={[type.footnote, { color: colors.textPrimary }]}>
+                  {inv.edoc_error || "Fatura tutarı Paraşüt'teki tutarla uyuşmuyor. Uyuşmazlık giderilene kadar tahsilat eklenemez; web panelinden kontrol edin."}
+                </Text>
+              }
+            />
           </SafeAnimatedView>
         ) : null}
 
@@ -709,15 +700,18 @@ export default function LocalInvoiceDetailScreen() {
 
         {inv.edoc_state === "pending" && !inv.edoc_error ? (
           <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)}>
-            <View testID="invoice-edoc-pending" style={[styles.alert, { backgroundColor: colors.infoBg }]}>
-              <ClockIcon size={18} color={colors.info} />
-              <Text style={[type.footnote, { color: colors.textSecondary, flex: 1 }]}>
-                E-belge sonucu bekleniyor. Fatura Paraşüt'e gönderildi; sonucu görmek için durumu sorgulayın.
-              </Text>
-              {inv.parasut_invoice_id ? (
-                <Button testID="invoice-edoc-check" label="Durumu sorgula" size="sm" variant="secondary" busy={busy === "edoc"} disabled={Boolean(busy)} onPress={onCheckEdoc} />
-              ) : null}
-            </View>
+            <Notice
+              testID="invoice-edoc-pending"
+              tone="info"
+              icon={<ClockIcon />}
+              style={styles.notice}
+              text="E-belge sonucu bekleniyor. Fatura Paraşüt'e gönderildi; sonucu görmek için durumu sorgulayın."
+              action={
+                inv.parasut_invoice_id ? (
+                  <Button testID="invoice-edoc-check" label="Durumu sorgula" size="sm" variant="secondary" busy={busy === "edoc"} disabled={Boolean(busy)} onPress={onCheckEdoc} />
+                ) : undefined
+              }
+            />
           </SafeAnimatedView>
         ) : null}
 
@@ -776,7 +770,7 @@ export default function LocalInvoiceDetailScreen() {
                   divider={i > 0}
                   leading={
                     <IconTile>
-                      <PackageIcon size={18} color={colors.primary} />
+                      <PackageIcon size={18} />
                     </IconTile>
                   }
                   title={l.name || l.product_name || l.description || "Kalem"}
@@ -807,7 +801,7 @@ export default function LocalInvoiceDetailScreen() {
                   divider={i > 0}
                   leading={
                     <IconTile>
-                      <WalletIcon size={18} color={colors.primary} />
+                      <WalletIcon size={18} />
                     </IconTile>
                   }
                   title={(p as any).source === "cheque" ? "Çek" : (p as any).source === "offset" ? "Mahsup" : PAYMENT_METHODS.find((m) => m.value === p.method)?.label || p.method || "Ödeme"}
@@ -878,9 +872,8 @@ const styles = StyleSheet.create({
   classRow: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
   docActions: { marginHorizontal: spacing.lg },
   badges: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
-  note: { marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
+  notice: { marginHorizontal: spacing.lg },
   wrap: { flex: 1 },
-  hero: { marginTop: spacing.sm },
   block: { marginHorizontal: spacing.lg },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: 4 },
   headNo: { flex: 1, fontSize: 14, fontWeight: "700" },
@@ -894,14 +887,11 @@ const styles = StyleSheet.create({
   progressHead: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
   progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
   progressFill: { height: 6, borderRadius: 3 },
-  alert: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md },
-  psRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.sm, marginTop: -spacing.xs },
-  rowActs: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.sm, marginTop: -spacing.xs },
-  actions: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: spacing.md },
+  psRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, paddingBottom: spacing.sm, marginTop: -spacing.xs },
+  rowActs: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, paddingBottom: spacing.sm, marginTop: -spacing.xs },
   skeleton: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.md },
-  skeletonHero: { borderRadius: radius.xxl, padding: spacing.lg, gap: spacing.lg },
+  skeletonHero: { gap: spacing.lg },
   skeletonHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   skeletonStats: { flexDirection: "row", justifyContent: "space-between" },
-  skeletonCard: { borderRadius: radius.lg, paddingHorizontal: spacing.md },
   skeletonRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 52 },
 });

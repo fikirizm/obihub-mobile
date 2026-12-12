@@ -11,13 +11,13 @@ import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, type } from "../../src/theme/tokens";
 import { formatDate } from "../../src/utils";
 import { EmptyState } from "../../src/components/EmptyState";
-import { AlertIcon, PackageIcon } from "../../src/components/Icons";
+import { AlertIcon, CheckIcon, PackageIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
 import { Chip, ChipRow, SegmentedControl } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { RowCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
 
 const STATUS: [string, string][] = [
@@ -148,16 +148,25 @@ export default function DispatchListScreen() {
             const badges = statusBadges(n);
             return (
               <View key={n.id} style={styles.block} testID={`dispatch-${n.id}`}>
-                <RowCard
-                  onPress={() =>
-                    selecting ? (n.can_invoice ? setPicked(on ? picked.filter((x) => x !== n.id) : [...picked, n.id]) : undefined) : router.push({ pathname: "/dispatch/[id]", params: { id: n.id } } as any)
-                  }
-                  accent={selecting && on ? colors.primary : undefined}
-                  title={n.party_name || "Cari"}
-                  subtitle={[n.number, formatDate(n.issue_date), n.cargo?.tracking_no ? `Takip ${n.cargo.tracking_no}` : null].filter(Boolean).join(" · ")}
-                  meta={`${(n.lines || []).length} kalem${selecting ? (n.can_invoice ? (on ? " · seçildi" : "") : " · faturalanamaz") : ""}`}
-                  badge={<StatusBadge label={badges[badges.length - 1].label} kind={badges[badges.length - 1].kind} size="sm" />}
-                />
+                <LineGroup>
+                  <ListRow
+                    onPress={() =>
+                      selecting ? (n.can_invoice ? setPicked(on ? picked.filter((x) => x !== n.id) : [...picked, n.id]) : undefined) : router.push({ pathname: "/dispatch/[id]", params: { id: n.id } } as any)
+                    }
+                    leading={
+                      selecting ? (
+                        <View style={[styles.check, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}>
+                          {on ? <CheckIcon size={14} color={colors.onPrimary} /> : null}
+                        </View>
+                      ) : undefined
+                    }
+                    title={n.party_name || "Cari"}
+                    subtitle={[n.number, formatDate(n.issue_date), n.cargo?.tracking_no ? `Takip ${n.cargo.tracking_no}` : null].filter(Boolean).join(" · ")}
+                    meta={`${(n.lines || []).length} kalem${selecting ? (n.can_invoice ? (on ? " · seçildi" : "") : " · faturalanamaz") : ""}`}
+                    trailing={<StatusBadge label={badges[badges.length - 1].label} kind={badges[badges.length - 1].kind} size="sm" />}
+                    chevron={!selecting}
+                  />
+                </LineGroup>
               </View>
             );
           })}
@@ -169,7 +178,7 @@ export default function DispatchListScreen() {
         </ScrollView>
       )}
       {selecting ? (
-        <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+        <View style={[styles.bar, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
           <Text style={[type.callout, { color: colors.textSecondary, flex: 1 }]}>{`${picked.length} irsaliye seçildi`}</Text>
           <Button testID="dispatch-invoice" label="Faturaya çevir" busy={busy} disabled={!picked.length} onPress={toInvoice} />
         </View>
@@ -181,5 +190,6 @@ export default function DispatchListScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  bar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
+  bar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth * 2 },
+  check: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

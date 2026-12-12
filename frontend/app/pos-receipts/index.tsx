@@ -9,14 +9,14 @@ import { request } from "../../src/api";
 import { hasNext, pageCount, readError, receiptRow, receiptsPath, receiptSummary, type ReceiptRow, type ReceiptSummary } from "../../src/pos-receipts";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../../src/theme/tokens";
-import { HeroCard, ON_HERO } from "../../src/ui/HeroCard";
+import { BigText, Figures, GUTTER } from "../../src/ui/Studio";
 import { formatDate, formatTry } from "../../src/utils";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon, WalletIcon } from "../../src/components/Icons";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
 import { StackHeader } from "../../src/ui/Header";
-import { RowCard } from "../../src/ui/RowCard";
+import { LineGroup, ListRow } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
 
 export default function PosReceiptsScreen() {
@@ -96,28 +96,19 @@ export default function PosReceiptsScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load(1))} tintColor={colors.primary} />}
         >
           {rows && summary && (summary.count > 0 || summary.excludedCount > 0) ? (
-            <HeroCard style={{ marginHorizontal: spacing.lg, marginBottom: spacing.xs }}>
-              <View testID="pos-receipts-summary">
-                <Text style={{ color: ON_HERO.soft, fontSize: 13, fontWeight: "600" }}>{q.trim() ? "Aramadaki satışlar" : "Toplam satış"}</Text>
-                <Text style={[tabular, styles.heroValue]} numberOfLines={1} adjustsFontSizeToFit>{formatTry(summary.total)}</Text>
-                <Text testID="pos-receipts-summary-note" style={{ color: ON_HERO.soft, fontSize: 12, marginTop: 2 }}>{summary.note}</Text>
-                {summary.methods.length ? (
-                  <View style={styles.heroFoot}>
-                    {summary.methods.map((m) => (
-                      <View key={m.key} style={styles.heroCell} testID={`pos-receipts-summary-${m.key}`}>
-                        <Text style={styles.heroLabel}>{m.label}</Text>
-                        <Text style={[tabular, styles.heroSub]} numberOfLines={1} adjustsFontSizeToFit>{formatTry(m.amount)}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-                {summary.uninvoicedCount > 0 ? (
-                  <Text style={{ color: ON_HERO.soft, fontSize: 12, marginTop: spacing.sm }}>
-                    {`Faturalanmamış: ${summary.uninvoicedCount} fiş · ${formatTry(summary.uninvoicedAmount)}`}
-                  </Text>
-                ) : null}
-              </View>
-            </HeroCard>
+            <View testID="pos-receipts-summary" style={styles.head}>
+              <Text style={[styles.headLabel, { color: colors.textSecondary }]}>{q.trim() ? "Aramadaki satışlar" : "Toplam satış"}</Text>
+              <BigText text={formatTry(summary.total)} />
+              <Text testID="pos-receipts-summary-note" style={[styles.headNote, { color: colors.textSecondary }]}>{summary.note}</Text>
+              {summary.methods.length ? (
+                <Figures style={{ marginTop: 12 }} items={summary.methods.map((m) => ({ label: m.label, value: formatTry(m.amount), testID: `pos-receipts-summary-${m.key}` }))} />
+              ) : null}
+              {summary.uninvoicedCount > 0 ? (
+                <Text style={[styles.headNote, tabular, { color: colors.amber, marginTop: spacing.sm }]}>
+                  {`Faturalanmamış: ${summary.uninvoicedCount} fiş · ${formatTry(summary.uninvoicedAmount)}`}
+                </Text>
+              ) : null}
+            </View>
           ) : null}
           {rows && !rows.length ? (
             <EmptyState
@@ -130,14 +121,23 @@ export default function PosReceiptsScreen() {
             const b = r.badges[0];
             return (
               <View key={r.id} style={styles.block} testID={`pos-receipt-${r.id}`}>
-                <RowCard
-                  onPress={() => router.push({ pathname: "/pos-receipts/[id]", params: { id: r.id } } as any)}
-                  title={r.number}
-                  subtitle={[r.customer, formatDate(r.createdAt), r.method].join(" · ")}
-                  meta={`${r.itemCount} kalem · ${r.status}`}
-                  amount={formatTry(r.total)}
-                  badge={b ? <StatusBadge label={b.label} kind={b.tone === "neutral" ? "info" : b.tone} size="sm" /> : undefined}
-                />
+                <LineGroup>
+                  <ListRow
+                    onPress={() => router.push({ pathname: "/pos-receipts/[id]", params: { id: r.id } } as any)}
+                    title={r.number}
+                    subtitle={[r.customer, formatDate(r.createdAt), r.method].join(" · ")}
+                    meta={`${r.itemCount} kalem · ${r.status}`}
+                    trailing={
+                      <>
+                        <Text style={[styles.amount, tabular, { color: colors.textPrimary }]} numberOfLines={1}>
+                          {formatTry(r.total)}
+                        </Text>
+                        {b ? <StatusBadge label={b.label} kind={b.tone === "neutral" ? "info" : b.tone} size="sm" /> : null}
+                      </>
+                    }
+                    chevron
+                  />
+                </LineGroup>
               </View>
             );
           })}
@@ -155,9 +155,8 @@ export default function PosReceiptsScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  heroValue: { color: ON_HERO.text, fontSize: 30, fontWeight: "800", marginTop: 2 },
-  heroFoot: { flexDirection: "row", flexWrap: "wrap", rowGap: spacing.sm, marginTop: spacing.md },
-  heroCell: { width: "50%" },
-  heroLabel: { color: ON_HERO.soft, fontSize: 12 },
-  heroSub: { color: ON_HERO.text, fontSize: 16, fontWeight: "700", marginTop: 2 },
+  head: { marginHorizontal: GUTTER, marginBottom: spacing.sm },
+  headLabel: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  headNote: { fontSize: 12.5, fontWeight: "500", marginTop: 2 },
+  amount: { fontSize: 14, fontWeight: "700", letterSpacing: -0.2 },
 });

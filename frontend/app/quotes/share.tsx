@@ -9,11 +9,12 @@ import { newIdempotencyKey, request } from "../../src/api";
 import { sendKeyedMoney } from "../../src/api-finans";
 import { lifecycleErrorText, sharePrefill, shareRecipients } from "../../src/document-lifecycle";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
+import { Notice } from "../../src/ui/Studio";
 
 export default function QuoteShareScreen() {
   const params = useLocalSearchParams<{ id: string; title?: string; email?: string; kind?: string }>();
@@ -87,9 +88,7 @@ export default function QuoteShareScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {!canSend ? (
-            <View testID="share-unavailable" style={[styles.box, { backgroundColor: colors.warningBg }]}>
-              <Text style={[type.footnote, { color: colors.textPrimary }]}>E-posta gönderimi şu an etkin değil; belgeyi PDF olarak indirip kendiniz paylaşabilirsiniz.</Text>
-            </View>
+            <Notice testID="share-unavailable" tone="warn" text="E-posta gönderimi şu an etkin değil; belgeyi PDF olarak indirip kendiniz paylaşabilirsiniz." />
           ) : null}
           {step === "form" ? (
             <>
@@ -107,7 +106,7 @@ export default function QuoteShareScreen() {
               <FormField testID="share-message" label="Mesaj (isteğe bağlı)" value={message} onChangeText={setMessage} multiline maxLength={1000} />
             </>
           ) : (
-            <View testID="share-confirm" style={[styles.box, { backgroundColor: colors.surfaceMuted }]}>
+            <View testID="share-confirm" style={[styles.box, { borderColor: colors.border }]}>
               <Text style={[type.callout, { color: colors.textPrimary }]}>{`Bu ${invoice ? "fatura" : "teklif"} şu adreslere gönderilecek:`}</Text>
               {r.list.map((a) => (
                 <Text key={a} style={[type.bodyStrong, { color: colors.textPrimary }]}>
@@ -136,4 +135,4 @@ export default function QuoteShareScreen() {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { flex: 1 }, body: { padding: spacing.lg, gap: spacing.md }, box: { padding: spacing.md, borderRadius: radius.md, gap: spacing.xs } });
+const styles = StyleSheet.create({ wrap: { flex: 1 }, body: { padding: spacing.lg, gap: spacing.md }, box: { paddingVertical: spacing.md, gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 } });

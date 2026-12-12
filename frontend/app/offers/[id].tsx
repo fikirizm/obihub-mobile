@@ -15,10 +15,9 @@ import { SafeAnimatedView } from "../../src/components/SafeAnimatedView";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
-import { DetailHero } from "../../src/ui/DetailHero";
-import type { HeroStat } from "../../src/ui/DetailHero";
 import { StackHeader } from "../../src/ui/Header";
-import { ON_HERO } from "../../src/ui/HeroCard";
+import { DetailHead, LogoFrame, Notice } from "../../src/ui/Studio";
+import type { Figure } from "../../src/ui/Studio";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { OfferPayment, SalesOffer } from "../../src/types";
 
@@ -173,7 +172,7 @@ export default function OfferDetail() {
   const heroSubtitle = [offer.issue_date ? `Tarih ${formatDate(offer.issue_date)}` : null, offer.contact_name ? title : null]
     .filter(Boolean)
     .join(" · ");
-  const heroStats: HeroStat[] = [];
+  const heroStats: Figure[] = [];
   if (offer.due_date) heroStats.push({ label: "Son geçerlilik", value: formatDate(offer.due_date) });
   if (lineItems.length > 0) heroStats.push({ label: "Kalem", value: String(lineItems.length) });
   if (totalDiscount > 0) heroStats.push({ label: "Toplam indirim", value: `-${money(totalDiscount)}`, tone: "bad" });
@@ -186,15 +185,15 @@ export default function OfferDetail() {
       <StackHeader title={title} subtitle={offer.contact_name || undefined} />
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.huge }} showsVerticalScrollIndicator={false}>
         <View style={{ marginTop: spacing.sm }}>
-          <DetailHero
+          <DetailHead
             leading={
-              <View style={styles.avatar}>
+              <LogoFrame size={44}>
                 {initials ? (
-                  <Text style={styles.avatarText}>{initials}</Text>
+                  <Text style={[styles.avatarText, { color: colors.textPrimary }]}>{initials}</Text>
                 ) : (
-                  <FileTextIcon size={20} color={ON_HERO.text} />
+                  <FileTextIcon size={20} color={colors.textPrimary} />
                 )}
-              </View>
+              </LogoFrame>
             }
             title={heroTitle}
             subtitle={heroSubtitle || undefined}
@@ -206,9 +205,7 @@ export default function OfferDetail() {
         </View>
 
         {/* PM 15 Kas 2026 (web WP-21): Paraşüt teklifleri salt okuma; yeni teklif ObiHub'da açılır. */}
-        <View testID="offer-readonly-note" style={[styles.note, { backgroundColor: colors.infoBg }]}>
-          <Text style={[type.footnote, { color: colors.textPrimary }]}>Yeni teklifler ObiHub'da oluşturulur.</Text>
-        </View>
+        <Notice testID="offer-readonly-note" tone="info" style={styles.note} text="Yeni teklifler ObiHub'da oluşturulur." />
 
         {lineItems.length > 0 ? (
           <SafeAnimatedView entering={FadeInDown.delay(140).duration(380)}>
@@ -225,7 +222,7 @@ export default function OfferDetail() {
                   divider={idx > 0}
                   leading={
                     <IconTile>
-                      <TagIcon size={18} color={colors.primary} />
+                      <TagIcon size={18} />
                     </IconTile>
                   }
                   title={(item as any).product_name || item.description || "Ürün/Hizmet"}
@@ -274,7 +271,7 @@ export default function OfferDetail() {
                     <StatusBadge label={payLabel} kind={isPaid ? "success" : isPending ? "warning" : isCancelled ? "error" : "neutral"} />
                   </View>
 
-                  <View style={[styles.linkBox, { borderColor: colors.border, backgroundColor: colors.surfaceMuted }]}>
+                  <View style={[styles.linkBox, { borderColor: colors.border }]}>
                     <PressableScale
                       testID="offer-payment-open"
                       onPress={() => { if (payment?.payment_url) Linking.openURL(payment.payment_url); }}
@@ -283,7 +280,7 @@ export default function OfferDetail() {
                       style={styles.linkPress}
                     >
                       <IconTile>
-                        <LinkIcon size={16} color={colors.primary} />
+                        <LinkIcon size={16} />
                       </IconTile>
                       <Text style={[type.callout, { color: colors.primary, flex: 1, minWidth: 0 }]} numberOfLines={1}>
                         {payment?.payment_url ?? "-"}
@@ -324,18 +321,10 @@ export default function OfferDetail() {
 }
 
 const styles = StyleSheet.create({
-  note: { marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
+  note: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: ON_HERO.faint,
-  },
-  avatarText: { color: ON_HERO.text, fontSize: 16, fontWeight: "700" },
+  avatarText: { fontSize: 16, fontWeight: "700" },
   payHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   skelRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   skelAvatar: { width: 44, height: 44, borderRadius: 22 },

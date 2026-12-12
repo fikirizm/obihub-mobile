@@ -4,14 +4,14 @@ import { router } from "expo-router";
 import { FadeInDown } from "react-native-reanimated";
 import { useAuth } from "../auth/AuthProvider";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../theme/tokens";
+import { spacing, tabular, type } from "../theme/tokens";
 import { getAccountingInvoices } from "../api";
 import { formatDate, formatTry } from "../utils";
 import { StatusBadge } from "../components/StatusBadge";
 import { AlertIcon, CheckIcon, ClockIcon, ReceiptIcon } from "../components/Icons";
 import { InvoiceCardSkeleton } from "../components/Skeleton";
 import { EmptyState } from "../components/EmptyState";
-import { SummaryHero } from "../ui/SummaryHero";
+import { LineRow, Notice, SummaryHead } from "../ui/Studio";
 import { NetworkErrorBanner } from "../components/NetworkErrorBanner";
 import { SafeAnimatedView } from "../components/SafeAnimatedView";
 import { saveCache, loadCache } from "../offlineCache";
@@ -19,7 +19,6 @@ import { useFocusLoad } from "../hooks/useFocusLoad";
 import { useDebounce } from "../hooks/useDebounce";
 import { Chip, ChipRow } from "../ui/Chip";
 import { IconTile } from "../ui/ListRow";
-import { RowCard } from "../ui/RowCard";
 import { SearchField } from "../ui/SearchField";
 import type { Invoice } from "../types";
 
@@ -190,21 +189,18 @@ export function InvoicesList({ source = "parasut" }: { source?: "parasut" | "biz
       <NetworkErrorBanner visible={isOffline} offline />
 
       {!isOffline && totalOnServer > list.length ? (
-        <View style={[styles.notice, { backgroundColor: colors.infoBg }]}>
-          <AlertIcon size={16} color={colors.info} />
-          <Text style={[type.footnote, styles.noticeText, { color: colors.textSecondary }]}>
-            En yeni {list.length} fatura gösteriliyor (toplam {totalOnServer}). Toplamlar yalnızca bu kayıtları içerir.
-          </Text>
-        </View>
+        <Notice
+          tone="info"
+          style={styles.notice}
+          text={`En yeni ${list.length} fatura gösteriliyor (toplam ${totalOnServer}). Toplamlar yalnızca bu kayıtları içerir.`}
+        />
       ) : null}
 
       <SafeAnimatedView entering={FadeInDown.duration(380)}>
-        <SummaryHero
+        <SummaryHead
           testID="invoices-summary"
           label="Ay toplamı"
           value={formatTry(monthTotals.total)}
-          amount={monthTotals.total}
-          format={formatTry}
           facts={[
             { label: "Fatura", value: String(monthTotals.count) },
             { label: "Resmileşen", value: String(monthTotals.officialized), tone: "good" },
@@ -218,7 +214,7 @@ export function InvoicesList({ source = "parasut" }: { source?: "parasut" | "biz
             accessible
             accessibilityLabel={`${monthTotals.officialized} fatura resmileşti, ${pendingCount} fatura beklemede`}
           >
-            <View style={[styles.progressTrack, { backgroundColor: pendingCount > 0 ? colors.warningBg : colors.successBg }]}>
+            <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
               <View style={[styles.progressFill, { backgroundColor: colors.success, width: `${Math.round(officialRatio * 100)}%` }]} />
             </View>
             <View style={styles.progressLegend}>
@@ -286,26 +282,32 @@ export function InvoicesList({ source = "parasut" }: { source?: "parasut" | "biz
           }
           renderItem={({ item, index }) => {
             const isOfficial = item.can_officialize === false;
-            const card = (
-              <RowCard
-                accent={isOfficial ? colors.success : colors.warning}
-                leading={
-                  <IconTile tone={isOfficial ? undefined : "warning"}>
-                    {isOfficial ? <CheckIcon size={18} color={colors.success} /> : <ClockIcon size={18} color={colors.warning} />}
-                  </IconTile>
-                }
+            const contact = item.contact_name || item.contact?.name || "-";
+            const amount = formatTry(item.display_gross_total || item.gross_total || item.net_total || 0);
+            // BizimHesap faturalarının detay ucu yoktur; satır basılamaz, testID satırın kabında kalır.
+            const row = (
+              <LineRow
+                leading={<IconTile tone={isOfficial ? undefined : "warning"}>{isOfficial ? <CheckIcon size={18} /> : <ClockIcon size={18} />}</IconTile>}
                 testID={`invoice-${item.id}`}
                 title={`#${item.invoice_no || item.id}`}
-                subtitle={item.contact_name || item.contact?.name || "-"}
-                // Dar ekranda kesilen kısım tarih olsun diye sipariş numarası öne alınır.
-                meta={`${item.order_no ? `Sipariş #${item.order_no}` : "Manuel"} · ${formatDate(item.issue_date)}`}
-                amount={formatTry(item.display_gross_total || item.gross_total || item.net_total || 0)}
-                badge={<StatusBadge label={isOfficial ? "Resmileşti" : "Beklemede"} kind={isOfficial ? "success" : "warning"} />}
+                accessibilityLabel={[`#${item.invoice_no || item.id}`, contact, amount].join(", ")}
+                subtitle={
+                  <View>
+                    <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {contact}
+                    </Text>
+                    {/* Dar ekranda kesilen kısım tarih olsun diye sipariş numarası öne alınır. */}
+                    <Text style={[type.caption, tabular, { color: colors.textTertiary, marginTop: 2 }]} numberOfLines={1}>
+                      {`${item.order_no ? `Sipariş #${item.order_no}` : "Manuel"} · ${formatDate(item.issue_date)}`}
+                    </Text>
+                  </View>
+                }
+                value={amount}
+                valueSub={<StatusBadge label={isOfficial ? "Resmileşti" : "Beklemede"} kind={isOfficial ? "success" : "warning"} size="sm" />}
+                chevron={source === "parasut"}
                 onPress={source === "parasut" ? () => router.push({ pathname: "/invoices/[id]", params: { id: item.id } }) : undefined}
               />
             );
-            // BizimHesap faturalarının detay ucu yoktur; kart basılamaz, testID sarmalayıcıda kalır.
-            const row = source === "parasut" ? card : <View testID={`invoice-${item.id}`}>{card}</View>;
             // Sarmalayıcı her satırda aynı kalır (tip değişimi yeniden bağlamaya yol açmasın);
             // yalnızca ilk yüklemede ilk ekrandaki satırlar sırayla kayarak gelir.
             return (
@@ -321,18 +323,10 @@ export function InvoicesList({ source = "parasut" }: { source?: "parasut" | "biz
 }
 
 const styles = StyleSheet.create({
-  hero: { marginHorizontal: spacing.lg, marginBottom: spacing.sm },
+  hero: { marginBottom: spacing.md },
   wrap: { flex: 1 },
-  notice: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radius.md,
-  },
-  noticeText: { flex: 1, minWidth: 0 },
+  notice: { marginHorizontal: spacing.lg, marginBottom: spacing.sm },
+  sub: { fontSize: 12.5, lineHeight: 17, fontWeight: "500" },
   summaryRow: { flexDirection: "row", gap: spacing.xs, paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   progressWrap: { paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
@@ -340,5 +334,5 @@ const styles = StyleSheet.create({
   progressLegend: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm, marginTop: spacing.xs },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
-  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs, paddingBottom: spacing.huge },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.huge },
 });

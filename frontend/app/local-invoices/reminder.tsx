@@ -8,7 +8,7 @@ import { newIdempotencyKey, request } from "../../src/api";
 import { sendKeyedMoney } from "../../src/api-finans";
 import { followupErrorText, reminderBody } from "../../src/followup";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
@@ -76,7 +76,7 @@ export default function ReminderScreen() {
               <FormField testID="reminder-message" label="Mesaj (isteğe bağlı)" value={message} onChangeText={setMessage} multiline maxLength={1000} hint="Boş bırakırsanız nazik bir hatırlatma metni kullanılır." />
             </>
           ) : (
-            <View testID="reminder-preview" style={[styles.box, { backgroundColor: colors.surfaceMuted }]}>
+            <View testID="reminder-preview" style={[styles.box, { borderColor: colors.border }]}>
               <Text style={[type.callout, { color: colors.textPrimary }]}>Hatırlatma şu adreslere gönderilecek:</Text>
               {(preview.to || []).map((a: string) => (
                 <Text key={a} style={[type.bodyStrong, { color: colors.textPrimary }]}>
@@ -110,4 +110,4 @@ export default function ReminderScreen() {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { flex: 1 }, body: { padding: spacing.lg, gap: spacing.md }, box: { padding: spacing.md, borderRadius: radius.md, gap: spacing.xs } });
+const styles = StyleSheet.create({ wrap: { flex: 1 }, body: { padding: spacing.lg, gap: spacing.md }, box: { paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2, gap: spacing.xs } });

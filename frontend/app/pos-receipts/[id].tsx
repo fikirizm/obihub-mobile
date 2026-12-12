@@ -188,12 +188,12 @@ export default function PosReceiptScreen() {
           <ListRow divider title="Toplam" trailing={<Text style={[type.bodyStrong, tabular, { color: colors.textPrimary }]} testID="pos-receipt-total">{formatTry(d.total)}</Text>} />
         </LineGroup>
         {inv.state !== "none" ? (
-          <View testID="pos-receipt-invoice-state" style={[styles.block, styles.notice, { backgroundColor: inv.tone === "error" ? colors.errorBg : inv.tone === "success" ? colors.successBg : colors.infoBg, gap: 4 }]} accessibilityRole={inv.tone === "error" ? "alert" : undefined}>
+          <View testID="pos-receipt-invoice-state" style={[styles.block, styles.notice, { borderColor: colors.border }]} accessibilityRole={inv.tone === "error" ? "alert" : undefined}>
             <View style={styles.badges}>
               <StatusBadge label={inv.label} kind={inv.tone} size="sm" />
-              {inv.state === "pending" ? <ActivityIndicator size="small" color={colors.info} /> : null}
+              {inv.state === "pending" ? <ActivityIndicator size="small" color={colors.primary} /> : null}
             </View>
-            <Text style={[type.footnote, { color: inv.tone === "error" ? colors.error : colors.textPrimary }]}>{inv.message}</Text>
+            <Text style={[type.footnote, { color: inv.tone === "error" ? colors.copper : colors.textSecondary }]}>{inv.message}</Text>
           </View>
         ) : null}
         {d.notes ? <Text style={[type.footnote, styles.block, { color: colors.textSecondary }]}>{d.notes}</Text> : null}
@@ -220,4 +220,4 @@ export default function PosReceiptScreen() {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { flex: 1 }, block: { marginHorizontal: spacing.lg }, badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }, notice: { padding: spacing.md, borderRadius: 12 } });
+const styles = StyleSheet.create({ wrap: { flex: 1 }, block: { marginHorizontal: spacing.lg }, badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }, notice: { paddingVertical: 14, gap: 6, borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2 } });

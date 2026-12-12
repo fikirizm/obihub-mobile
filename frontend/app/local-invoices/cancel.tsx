@@ -11,10 +11,11 @@ import { cancelInvoiceChain, getInvoiceCancelPlan } from "../../src/api-finans";
 import { REMOTE_MISSING_TEXT, chainBody, chainDoneText, chainErrorKind, invoicePlanView } from "../../src/cancel-chain";
 import { cancelReasonProblem, lifecycleErrorText } from "../../src/document-lifecycle";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../../src/theme/tokens";
+import { spacing, tabular, type } from "../../src/theme/tokens";
 import { formatMoney } from "../../src/utils";
 import { EmptyState } from "../../src/components/EmptyState";
 import { AlertIcon } from "../../src/components/Icons";
+import { Notice } from "../../src/ui/Studio";
 import { StatusBadge } from "../../src/components/StatusBadge";
 import { Button } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
@@ -112,9 +113,7 @@ export default function CancelInvoiceScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {v.blocked ? (
-            <View testID="cancel-blocked" style={[styles.note, { backgroundColor: colors.errorBg }]} accessibilityRole="alert">
-              <Text style={[type.footnote, { color: colors.error }]}>{v.blocked}</Text>
-            </View>
+            <Notice testID="cancel-blocked" tone="bad" text={<Text style={[type.footnote, { color: colors.error }]}>{v.blocked}</Text>} />
           ) : (
             <>
               <SectionTitle title="Yapılacaklar" />
@@ -191,5 +190,4 @@ export default function CancelInvoiceScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   body: { padding: spacing.lg, gap: spacing.md },
-  note: { padding: spacing.sm, borderRadius: radius.md },
 });

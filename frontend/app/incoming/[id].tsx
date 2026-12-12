@@ -68,11 +68,10 @@ import { FadeInDown, SafeAnimatedView } from "../../src/components/SafeAnimatedV
 import { Skeleton } from "../../src/components/Skeleton";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { Chip, ChipRow } from "../../src/ui/Chip";
-import { DetailHero, type HeroStat } from "../../src/ui/DetailHero";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
-import { ON_HERO } from "../../src/ui/HeroCard";
 import { LineGroup, SectionTitle } from "../../src/ui/ListRow";
+import { DetailHead, GUTTER, LineIcon, Notice } from "../../src/ui/Studio";
 
 const POLL_MS = 5000;
 const POLL_LIMIT_MS = 120000;
@@ -115,7 +114,7 @@ function PreviewSkeleton() {
   const { colors } = useTheme();
   return (
     <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }} accessibilityLabel="Önizleme hazırlanıyor">
-      <View style={[styles.skHero, { backgroundColor: colors.surfaceElevated }]}>
+      <View style={styles.skHero}>
         <Skeleton width="60%" height={16} />
         <Skeleton width="40%" height={12} />
         <Skeleton width="45%" height={30} style={{ marginTop: spacing.sm }} />
@@ -527,21 +526,20 @@ export default function IncomingImportScreen() {
     if (body.decision === "accept") load(committed.current || INITIAL_ARGS);
   };
   const respondCard = canRespond ? (
-    <View testID="import-respond" style={[styles.notice, styles.ackBox, { backgroundColor: colors.warningBg }]}>
-      <View style={{ flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" }}>
-        <AlertIcon size={16} color={colors.amber} />
-        <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>Bu ticari fatura yanıtınızı bekliyor. Kabul ya da red GİB üzerinden tedarikçiye gönderilir ve geri alınamaz.</Text>
-      </View>
-      <ButtonGroup style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Button testID="import-respond-accept" size="sm" label="Kabul et" onPress={() => setRespondOpen("accept")} />
-        <Button testID="import-respond-reject" size="sm" variant="secondary" label="Reddet" onPress={() => setRespondOpen("reject")} />
-      </ButtonGroup>
-    </View>
+    <Notice
+      testID="import-respond"
+      style={styles.noticeAt}
+      tone="warn"
+      text="Bu ticari fatura yanıtınızı bekliyor. Kabul ya da red GİB üzerinden tedarikçiye gönderilir ve geri alınamaz."
+      action={
+        <ButtonGroup style={{ flexDirection: "row", gap: spacing.sm, alignSelf: "stretch" }}>
+          <Button testID="import-respond-accept" size="sm" label="Kabul et" onPress={() => setRespondOpen("accept")} />
+          <Button testID="import-respond-reject" size="sm" variant="secondary" label="Reddet" onPress={() => setRespondOpen("reject")} />
+        </ButtonGroup>
+      }
+    />
   ) : responded ? (
-    <View testID="import-responded" style={[styles.notice, { backgroundColor: colors.infoBg }]}>
-      <CheckIcon size={16} color={colors.info} />
-      <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{responded}</Text>
-    </View>
+    <Notice testID="import-responded" style={styles.noticeAt} tone="info" icon={<CheckIcon />} text={responded} />
   ) : null;
   const respondSheet = <RespondSheet decision={respondOpen} subtitle={params.title ? String(params.title) : undefined} onClose={() => setRespondOpen(null)} onSubmit={submitRespond} />;
 
@@ -571,15 +569,14 @@ export default function IncomingImportScreen() {
     const key = resultTextKey(outcome, pollExpired);
     const [title, body] = RESULT_TEXT[key];
     const tone = outcome.status === "APPLIED" ? "good" : outcome.status === "IN_PROGRESS" ? "info" : outcome.status === "REVERSED" ? "neutral" : "bad";
-    const tint = tone === "good" ? colors.successBg : tone === "info" ? colors.infoBg : tone === "neutral" ? colors.surfaceMuted : colors.warningBg;
     const fg = tone === "good" ? colors.success : tone === "info" ? colors.info : tone === "neutral" ? colors.textSecondary : colors.amber;
     return (
       <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="import-outcome">
         {header}
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
           <SafeAnimatedView entering={FadeInDown.duration(380)}>
-            <View style={[styles.outcome, { backgroundColor: tint }]}>
-              <View style={[styles.outcomeIcon, { backgroundColor: colors.surface }]}>
+            <View style={[styles.outcome, { borderBottomColor: colors.border }]}>
+              <View style={styles.outcomeIcon}>
                 {tone === "good" ? <CheckIcon size={26} color={fg} /> : tone === "info" ? <ClockIcon size={26} color={fg} /> : <AlertIcon size={26} color={fg} />}
               </View>
               <Text style={[type.title, { color: colors.textPrimary, textAlign: "center" }]} testID="import-outcome-title">
@@ -621,14 +618,21 @@ export default function IncomingImportScreen() {
       <View style={[styles.wrap, { backgroundColor: colors.background }]}>
         {header}
         {failed && gateInfo ? (
-          <View testID="import-accept-gate" style={[styles.notice, styles.ackBox, { backgroundColor: gateInfo.kind === "rejected" ? colors.errorBg : colors.warningBg }]}>
-            <Text style={[type.bodyStrong, { color: colors.textPrimary }]}>{gateInfo.title}</Text>
-            <Text style={[type.footnote, { color: colors.textPrimary }]}>{gateDetail}</Text>
-            {gateInfo.kind === "accept" && !canRespond && !responded ? (
-              <Text style={[type.caption, { color: colors.textSecondary }]}>Kabul ya da red için bu belgenin yanıt süresi uygun değil; Paraşüt'te kontrol edin.</Text>
-            ) : null}
-            {gateInfo.kind === "pending" || responded ? <Button testID="import-gate-refresh" size="sm" variant="secondary" label="Yenile" onPress={() => load(args)} /> : null}
-          </View>
+          <Notice
+            testID="import-accept-gate"
+            style={styles.noticeAt}
+            tone={gateInfo.kind === "rejected" ? "bad" : "warn"}
+            title={gateInfo.title}
+            text={
+              <View style={{ marginTop: 2, gap: 4 }}>
+                <Text style={[type.footnote, { color: colors.textSecondary }]}>{gateDetail}</Text>
+                {gateInfo.kind === "accept" && !canRespond && !responded ? (
+                  <Text style={[type.caption, { color: colors.textTertiary }]}>Kabul ya da red için bu belgenin yanıt süresi uygun değil; Paraşüt'te kontrol edin.</Text>
+                ) : null}
+              </View>
+            }
+            action={gateInfo.kind === "pending" || responded ? <Button testID="import-gate-refresh" size="sm" variant="secondary" label="Yenile" onPress={() => load(args)} /> : undefined}
+          />
         ) : failed ? (
           <EmptyState
             icon={<AlertIcon size={30} color={colors.error} />}
@@ -716,7 +720,7 @@ export default function IncomingImportScreen() {
       </SafeAnimatedView>
     );
   const lines: any[] = view?.lines || [];
-  const stats: HeroStat[] = [
+  const stats = [
     { label: "Tarih", value: doc.issue_date ? shortDate(String(doc.issue_date)) : "—" },
     { label: "Kalem", value: String(lines.length) },
     { label: "KDV", value: decision?.document_summary?.vat_total != null ? formatMoney(decision.document_summary.vat_total, currency) : "—" },
@@ -742,11 +746,11 @@ export default function IncomingImportScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => load(committed.current || args)} tintColor={colors.primary} />}
       >
-        <DetailHero
+        <DetailHead
           leading={
-            <View style={styles.heroIcon}>
-              <InboxIcon size={20} color={ON_HERO.text} />
-            </View>
+            <LineIcon>
+              <InboxIcon size={22} />
+            </LineIcon>
           }
           eyebrow="Tedarikçi"
           title={supplier.name || "Tedarikçi"}
@@ -760,41 +764,32 @@ export default function IncomingImportScreen() {
           <View
             testID="import-status-line"
             accessibilityLiveRegion="polite"
-            style={[styles.notice, { backgroundColor: statusLine[0] === "good" ? colors.successBg : statusLine[0] === "bad" ? colors.errorBg : statusLine[0] === "warn" ? colors.warningBg : colors.infoBg }]}
+            style={[styles.statusRow, { borderBottomColor: colors.border }]}
           >
-            {statusLine[0] === "good" ? <CheckIcon size={16} color={colors.success} /> : loading ? <ActivityIndicator size="small" color={colors.info} /> : <AlertIcon size={16} color={statusLine[0] === "bad" ? colors.error : colors.amber} />}
-            <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{statusLine[1]}</Text>
+            {statusLine[0] === "good" ? <CheckIcon size={18} color={colors.success} /> : loading ? <ActivityIndicator size="small" color={colors.primary} /> : <AlertIcon size={18} color={statusLine[0] === "bad" ? colors.copper : colors.amber} />}
+            <Text style={[type.footnote, { color: colors.textPrimary, flex: 1, fontWeight: "600" }]}>{statusLine[1]}</Text>
           </View>
         ) : null}
         {rejection && stale ? (
-          <View style={[styles.notice, { backgroundColor: colors.errorBg }]}>
-            <AlertIcon size={16} color={colors.error} />
-            <Text style={[type.footnote, { color: colors.error, flex: 1 }]}>{rejectionText(rejection)}</Text>
-          </View>
+          <Notice style={styles.noticeAt} tone="bad" text={rejectionText(rejection)} />
         ) : null}
         {respondCard}
         {decision?.reimport?.allowed === true ? (
-          <View style={[styles.notice, { backgroundColor: colors.infoBg }]}>
-            <AlertIcon size={16} color={colors.info} />
-            <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>Bu faturanın önceki kaydı geri alınmıştı; yeniden içeri alıyorsunuz.</Text>
-          </View>
+          <Notice style={styles.noticeAt} tone="info" text="Bu faturanın önceki kaydı geri alınmıştı; yeniden içeri alıyorsunuz." />
         ) : null}
 
         {formOpen ? (
           <>
         {[notice, answer === "no" ? quickExpenseNotice(doc) : null, answer === "yes" ? plannedNotice(plannedCards) : null].filter(Boolean).length ? (
-          <View testID="import-notice" style={[styles.notice, { backgroundColor: colors.infoBg }]}>
-            <AlertIcon size={16} color={colors.info} />
-            <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>
-              {[notice, answer === "no" ? quickExpenseNotice(doc) : null, answer === "yes" ? plannedNotice(plannedCards) : null].filter(Boolean).join(" ")}
-            </Text>
-          </View>
+          <Notice
+            testID="import-notice"
+            style={styles.noticeAt}
+            tone="info"
+            text={[notice, answer === "no" ? quickExpenseNotice(doc) : null, answer === "yes" ? plannedNotice(plannedCards) : null].filter(Boolean).join(" ")}
+          />
         ) : null}
         {kurus ? (
-          <View testID="import-kurus" style={[styles.notice, { backgroundColor: colors.warningBg }]}>
-            <AlertIcon size={16} color={colors.amber} />
-            <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{kurus}</Text>
-          </View>
+          <Notice testID="import-kurus" style={styles.noticeAt} tone="warn" text={kurus} />
         ) : null}
         <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)}>
           <SectionTitle title="Stok takibi" />
@@ -863,8 +858,8 @@ export default function IncomingImportScreen() {
               return (
                 <View key={l.index} testID={`import-line-${l.index}`} style={[styles.line, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
                   <View style={styles.lineTop}>
-                    <View style={[styles.lineIcon, { backgroundColor: l.kind === "service" ? colors.surfaceMuted : colors.primarySoft }]}>
-                      {l.kind === "service" ? <ReceiptIcon size={16} color={colors.textSecondary} /> : <PackageIcon size={16} color={colors.primary} />}
+                    <View style={styles.lineIcon}>
+                      {l.kind === "service" ? <ReceiptIcon size={18} color={colors.textSecondary} /> : <PackageIcon size={18} color={colors.textPrimary} />}
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[type.bodyStrong, { color: colors.textPrimary }]} numberOfLines={2}>
@@ -885,7 +880,7 @@ export default function IncomingImportScreen() {
                   ) : null}
                   {lineFix ? <Text style={[type.caption, { color: colors.amber }]}>{lineFix.text}</Text> : null}
                   {answer === "yes" && remembered[l.index]?.isNew ? (
-                    <View testID={`import-line-${l.index}-new`} style={[styles.newBadge, { backgroundColor: colors.successBg }]}>
+                    <View testID={`import-line-${l.index}-new`} style={styles.newBadge}>
                       <Text style={[type.caption, { color: colors.success, fontWeight: "800" }]}>YENİ</Text>
                     </View>
                   ) : null}
@@ -1000,11 +995,12 @@ export default function IncomingImportScreen() {
         ) : null}
 
         {showLegacyAck ? (
-          <View testID="legacy-duplicate-ack" style={[styles.notice, styles.ackBox, { backgroundColor: colors.warningBg }]}>
-            <View style={{ flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" }}>
-              <AlertIcon size={16} color={colors.amber} />
-              <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{LEGACY_DUPLICATE.text}</Text>
-            </View>
+          <Notice
+            testID="legacy-duplicate-ack"
+            style={styles.noticeAt}
+            tone="warn"
+            text={LEGACY_DUPLICATE.text}
+            action={
             <PressableScale
               testID="legacy-duplicate-ack-input"
               accessibilityRole="checkbox"
@@ -1018,7 +1014,8 @@ export default function IncomingImportScreen() {
               </View>
               <Text style={[type.callout, { color: colors.textPrimary, fontWeight: "600", flex: 1 }]}>{LEGACY_DUPLICATE.ackLabel}</Text>
             </PressableScale>
-          </View>
+            }
+          />
         ) : null}
 
         {issues.filter((x) => x.kind !== "fix" && x.kind !== "ack" && !(blocking[0] && x === blocking[0])).length ? (
@@ -1026,10 +1023,7 @@ export default function IncomingImportScreen() {
             {issues
               .filter((x) => x.kind !== "fix" && x.kind !== "ack" && !(blocking[0] && x === blocking[0]))
               .map((x, i) => (
-                <View key={i} style={[styles.notice, { backgroundColor: x.kind === "notice" ? colors.infoBg : x.kind === "warning" ? colors.warningBg : colors.errorBg }]}>
-                  <AlertIcon size={16} color={x.kind === "notice" ? colors.info : x.kind === "warning" ? colors.amber : colors.error} />
-                  <Text style={[type.footnote, { color: colors.textPrimary, flex: 1 }]}>{x.line != null ? `Kalem ${x.line + 1}: ${x.text}` : x.text}</Text>
-                </View>
+                <Notice key={i} style={styles.noticeAt} tone={x.kind === "notice" ? "info" : x.kind === "warning" ? "warn" : "bad"} text={x.line != null ? `Kalem ${x.line + 1}: ${x.text}` : x.text} />
               ))}
           </View>
         ) : null}
@@ -1055,24 +1049,23 @@ export default function IncomingImportScreen() {
 }
 
 const styles = StyleSheet.create({
-  ackBox: { flexDirection: "column", alignItems: "stretch", gap: spacing.sm },
-  ackRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 4 },
+  ackRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 4, alignSelf: "stretch" },
   ackBoxMark: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   wrap: { flex: 1 },
   pad: { paddingHorizontal: spacing.lg },
   block: { marginHorizontal: spacing.lg },
-  skHero: { borderRadius: radius.xl, padding: spacing.lg, gap: spacing.xs },
-  heroIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: ON_HERO.faint },
-  notice: { flexDirection: "row", gap: spacing.xs, alignItems: "center", marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
-  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, minHeight: 52 },
+  skHero: { paddingVertical: spacing.md, gap: spacing.xs },
+  noticeAt: { marginHorizontal: GUTTER },
+  statusRow: { flexDirection: "row", gap: 13, alignItems: "center", marginHorizontal: GUTTER, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md, minHeight: 52 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   radioDot: { width: 10, height: 10, borderRadius: 5 },
-  line: { padding: spacing.md, gap: spacing.xs },
+  line: { paddingVertical: spacing.md, gap: spacing.xs },
   lineTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  lineIcon: { width: 32, height: 32, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
-  step: { padding: spacing.lg, gap: spacing.sm },
+  lineIcon: { width: 24, alignItems: "center", justifyContent: "center" },
+  step: { paddingVertical: spacing.lg, gap: spacing.sm },
   stepButtons: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
-  newBadge: { alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  outcome: { alignItems: "center", gap: spacing.sm, padding: spacing.xl, borderRadius: radius.xl },
-  outcomeIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
+  newBadge: { alignSelf: "flex-start" },
+  outcome: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xl, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  outcomeIcon: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
 });

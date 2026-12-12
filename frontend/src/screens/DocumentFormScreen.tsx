@@ -46,7 +46,7 @@ import { useFormDraft } from "../hooks/useFormDraft";
 import { DraftBanner } from "../ui/DraftBanner";
 import { QuickLookSheet } from "../components/QuickLookSheet";
 import { useTheme } from "../theme/ThemeProvider";
-import { radius, spacing, tabular, type } from "../theme/tokens";
+import { spacing, tabular, type } from "../theme/tokens";
 import { formatDate, formatTry } from "../utils";
 import { EmptyState } from "../components/EmptyState";
 import { PackageIcon, PlusIcon, ReceiptIcon, TrashIcon, UserIcon } from "../components/Icons";
@@ -56,7 +56,7 @@ import { Chip, ChipRow } from "../ui/Chip";
 import { useFeedback } from "../ui/Feedback";
 import { FormField, OptionChips, SummaryLine } from "../ui/FormField";
 import { StackHeader } from "../ui/Header";
-import { HeroCard, ON_HERO } from "../ui/HeroCard";
+import { BigText, Figures, GUTTER } from "../ui/Studio";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../ui/ListRow";
 import { SearchField } from "../ui/SearchField";
 import type { CatalogProduct } from "../types";
@@ -131,7 +131,7 @@ function usePreview(token: string | null, body: unknown, enabled: boolean) {
 function Removable({ label, onRemove, testID, children }: { label: string; onRemove: () => void; testID?: string; children?: React.ReactNode }) {
   const { colors } = useTheme();
   return (
-    <View testID={testID} style={[styles.extra, { backgroundColor: colors.surfaceMuted }]}>
+    <View testID={testID} style={[styles.extra, { borderTopColor: colors.border }]}>
       <View style={styles.extraHead}>
         <Text style={[type.callout, { color: colors.textPrimary, fontWeight: "600", flex: 1 }]}>{label}</Text>
         <PressableScale onPress={onRemove} accessibilityRole="button" accessibilityLabel={`${label} kaldır`} style={styles.extraX} testID={testID ? `${testID}-remove` : undefined}>
@@ -631,32 +631,21 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {draft.pending ? <DraftBanner at={draft.pending.at} onRestore={restoreDraft} onDiscard={draft.discard} /> : null}
-          <HeroCard>
-            <Text style={styles.heroLabel}>{quote ? "Teklif toplamı" : "Genel toplam"}</Text>
-            <Text testID="invoice-total-preview" style={[styles.heroValue, tabular]} numberOfLines={1} adjustsFontSizeToFit>
-              {totals ? money(totals.total) : form.lines.length ? (preview.pending ? "…" : "—") : formatTry(0)}
-            </Text>
-            <View style={styles.heroFoot}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.heroFootLabel}>Ara toplam</Text>
-                <Text style={[styles.heroFootValue, tabular]} numberOfLines={1}>
-                  {totals ? money(totals.subtotal) : "—"}
-                </Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.heroFootLabel}>KDV</Text>
-                <Text style={[styles.heroFootValue, tabular]} numberOfLines={1}>
-                  {totals ? money(totals.vat) : "—"}
-                </Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.heroFootLabel}>{totals && totals.payable !== totals.total ? "Tahsil edilecek" : "Kalem"}</Text>
-                <Text style={[styles.heroFootValue, tabular]} numberOfLines={1}>
-                  {totals && totals.payable !== totals.total ? money(totals.payable) : form.lines.length}
-                </Text>
-              </View>
-            </View>
-          </HeroCard>
+          <View style={styles.head}>
+            <Text style={[styles.headLabel, { color: colors.textSecondary }]}>{quote ? "Teklif toplamı" : "Genel toplam"}</Text>
+            <BigText testID="invoice-total-preview" size={44} text={totals ? money(totals.total) : form.lines.length ? (preview.pending ? "…" : "—") : formatTry(0)} />
+            <Figures
+              style={{ marginTop: 12 }}
+              items={[
+                { label: "Ara toplam", value: totals ? money(totals.subtotal) : "—" },
+                { label: "KDV", value: totals ? money(totals.vat) : "—" },
+                {
+                  label: totals && totals.payable !== totals.total ? "Tahsil edilecek" : "Kalem",
+                  value: totals && totals.payable !== totals.total ? money(totals.payable) : String(form.lines.length),
+                },
+              ]}
+            />
+          </View>
 
           {/* Müşteri */}
           <SectionTitle title="Müşteri" action={form.customer_name && canChangeCustomer(record) ? <Button testID="invoice-customer-change" label="Değiştir" variant="ghost" size="sm" onPress={clearCustomer} /> : undefined} />
@@ -789,7 +778,7 @@ export function DocumentFormScreen({ docType, id }: { docType: DocType; id?: str
                     onPress={() => removeLine(l.line_key)}
                     accessibilityRole="button"
                     accessibilityLabel={`${name || "Kalem"} kalemini kaldır`}
-                    style={[styles.removeBtn, { backgroundColor: colors.errorBg }]}
+                    style={[styles.removeBtn, { borderColor: colors.border }]}
                   >
                     <TrashIcon size={18} color={colors.error} />
                   </PressableScale>
@@ -1133,20 +1122,16 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: spacing.lg },
   fields: { marginHorizontal: spacing.lg, marginTop: spacing.md, gap: spacing.md },
   note: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
-  notice: { marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
   pair: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
   searching: { minHeight: 60, alignItems: "center", justifyContent: "center" },
   lineCard: { gap: spacing.sm, marginBottom: spacing.sm },
   lineHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   lineFoot: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.xs, marginTop: spacing.xs },
-  removeBtn: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  extra: { borderRadius: radius.md, padding: spacing.sm, gap: spacing.xs },
+  removeBtn: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  extra: { paddingVertical: spacing.sm, gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth * 2 },
   extraHead: { flexDirection: "row", alignItems: "center" },
   extraX: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   menu: { marginHorizontal: -spacing.lg, gap: spacing.xs },
-  heroLabel: { color: ON_HERO.soft, fontSize: 13, fontWeight: "600" },
-  heroValue: { color: ON_HERO.text, fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -1, marginTop: 2 },
-  heroFoot: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: ON_HERO.faint },
-  heroFootLabel: { color: ON_HERO.soft, fontSize: 12, fontWeight: "500" },
-  heroFootValue: { color: ON_HERO.text, fontSize: 14, fontWeight: "700", marginTop: 2 },
+  head: { marginHorizontal: GUTTER, marginTop: 4 },
+  headLabel: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
 });

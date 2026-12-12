@@ -9,13 +9,14 @@ import { istanbulToday } from "../../src/api-gider";
 import { autoSettlementText } from "../../src/cari-ui";
 import { blankInternetSale, officializeBody, officializeErrorText, PAYMENT_TYPES, validateInternetSale, type InternetSale } from "../../src/officialize";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { radius, spacing, type } from "../../src/theme/tokens";
+import { spacing, type } from "../../src/theme/tokens";
 import { Button } from "../../src/ui/Button";
 import { Chip } from "../../src/ui/Chip";
 import { useFeedback } from "../../src/ui/Feedback";
 import { FormField } from "../../src/ui/FormField";
 import { StackHeader } from "../../src/ui/Header";
 import { LineGroup } from "../../src/ui/ListRow";
+import { Notice } from "../../src/ui/Studio";
 
 const shift = (iso: string, days: number) => {
   const [y, m, d] = iso.split("-").map(Number);
@@ -67,16 +68,21 @@ export default function OfficializeScreen() {
       <StackHeader title={isReturn ? "İade faturasını resmileştir" : "Faturayı resmileştir"} subtitle={params.title ? String(params.title) : undefined} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <View style={[styles.note, { backgroundColor: colors.infoBg }]}>
-            <Text style={[type.callout, { color: colors.textPrimary }]}>
-              {isReturn
-                ? "İade faturası, asıl faturaya bağlı iade belgesi olarak Paraşüt'e gönderilir. Bu işlem geri alınamaz."
-                : "Fatura Paraşüt üzerinden e-belge olarak gönderilir: alıcı e-Fatura kullanıcısıysa e-Fatura, değilse e-Arşiv. Bu işlem geri alınamaz."}
-            </Text>
-            {Number(params.paid || 0) > 0 ? (
-              <Text style={[type.footnote, { color: colors.textSecondary }]}>Alınan tahsilatlar ObiHub'da kalır, bu adımda Paraşüt'e gönderilmez.</Text>
-            ) : null}
-          </View>
+          <Notice
+            tone="info"
+            text={
+              <View style={styles.note}>
+                <Text style={[type.callout, { color: colors.textPrimary }]}>
+                  {isReturn
+                    ? "İade faturası, asıl faturaya bağlı iade belgesi olarak Paraşüt'e gönderilir. Bu işlem geri alınamaz."
+                    : "Fatura Paraşüt üzerinden e-belge olarak gönderilir: alıcı e-Fatura kullanıcısıysa e-Fatura, değilse e-Arşiv. Bu işlem geri alınamaz."}
+                </Text>
+                {Number(params.paid || 0) > 0 ? (
+                  <Text style={[type.footnote, { color: colors.textSecondary }]}>Alınan tahsilatlar ObiHub'da kalır, bu adımda Paraşüt'e gönderilmez.</Text>
+                ) : null}
+              </View>
+            }
+          />
 
           {!isReturn ? (
             <LineGroup padded style={{ gap: spacing.sm }}>
@@ -153,7 +159,7 @@ export default function OfficializeScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   body: { padding: spacing.lg, gap: spacing.md },
-  note: { padding: spacing.md, borderRadius: radius.md, gap: spacing.xs },
+  note: { gap: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   // Kart içinde: çipler yatay kaymaz, alt satıra sarılır.
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
