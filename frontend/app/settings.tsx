@@ -228,13 +228,13 @@ export default function SettingsScreen() {
         <Button testID="settings-logout" label="Çıkış yap" variant="secondary" onPress={onLogout} style={{ marginHorizontal: spacing.lg, marginTop: spacing.xl }} />
 
         {/* App Store 5.1.1(v): hesap ve firma silme talebi en altta (yalnız firma sahibi açar; ekran sahip olmayana açıklama gösterir). */}
-        <Button
-          testID="settings-account-delete"
-          label="Hesabı ve firmayı sil"
-          variant="ghost"
-          onPress={() => router.push("/account-delete" as any)}
-          style={{ marginHorizontal: spacing.lg, marginTop: spacing.sm }}
-        />
+        {/* T-0145 PM: yıkıcı işlem en altta "Riskli işlemler" başlığı altında, tehlike tonunda. */}
+        <View style={[styles.risky, { borderTopColor: colors.border }]} testID="settings-risky">
+          <Text accessibilityRole="header" style={[styles.riskyHead, { color: colors.textSecondary }]}>
+            Riskli işlemler
+          </Text>
+          <Button testID="settings-account-delete" label="Hesabı ve firmayı sil" variant="destructive" size="sm" onPress={() => router.push("/account-delete" as any)} />
+        </View>
       </ScrollView>
     </View>
   );
@@ -244,4 +244,6 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   note: { marginHorizontal: spacing.lg, marginTop: spacing.xs },
+  risky: { marginHorizontal: spacing.lg, marginTop: spacing.xl, paddingTop: spacing.md, gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth * 2 },
+  riskyHead: { fontSize: 13, fontWeight: "700" },
 });

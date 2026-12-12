@@ -119,8 +119,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     minHeight: 48,
     marginTop: spacing.xs,
+    overflow: "hidden",
   },
-  input: { flex: 1, fontSize: 15, paddingVertical: spacing.sm },
+  // minWidth/width 0: web'de TextInput içsel genişliğiyle kabı taşırıp eki (₺) kutunun dışına itmesin.
+  input: { flex: 1, minWidth: 0, width: 0, fontSize: 15, paddingVertical: spacing.sm },
   multiline: { minHeight: 84, textAlignVertical: "top" },
   options: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xs },
   option: { minHeight: 40, paddingHorizontal: 14, borderRadius: radius.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" },
