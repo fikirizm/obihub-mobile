@@ -95,7 +95,8 @@ const shortDay = (iso: string) => {
 
 export default function DashboardScreen() {
   const { token, user } = useAuth();
-  const { colors, studio, mode } = useTheme();
+  const { colors, studio } = useTheme();
+  const sparkId = `spark-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const { width: screenW } = useWindowDimensions();
   // Design Lab ölçüsü: tutar clamp(42, 12.2vw, 59); eğri clamp(76, 24vw, 110). Tutar kalan genişliğe sığdırılır.
   const pageW = Math.min(screenW, 560);
@@ -299,12 +300,12 @@ export default function DashboardScreen() {
                 <PressableScale testID="dash-spark" onPress={() => setSheet("week")} accessibilityRole="button" accessibilityLabel="Yedi günlük satışları incele" style={styles.spark}>
                   <Svg width={sparkW} height={40} viewBox={`0 0 ${sparkW} 40`}>
                     <Defs>
-                      <LinearGradient id={`spark-${mode}`} x1="0" y1="0" x2="1" y2="0">
+                      <LinearGradient id={sparkId} x1="0" y1="0" x2="1" y2="0">
                         <Stop offset="0" stopColor={studio.spark[0]} />
                         <Stop offset="1" stopColor={studio.spark[1]} />
                       </LinearGradient>
                     </Defs>
-                    <Path d={spark.d} stroke={`url(#spark-${mode})`} strokeWidth={2.4} fill="none" strokeLinecap="round" />
+                    <Path d={spark.d} stroke={`url(#${sparkId})`} strokeWidth={2.4} fill="none" strokeLinecap="round" />
                     <Circle cx={lastPt[0]} cy={lastPt[1]} r={3.2} fill={colors.primary} />
                   </Svg>
                   <Text style={[styles.sparkLabel, { color: colors.textSecondary }]}>7 gün</Text>

@@ -443,14 +443,18 @@ export const ClipboardListIcon = ({ size = 24, color = palette.light.textPrimary
 );
 
 // Obi işareti: konuşma balonu + onay; çizgisi marka gradyanıyla (renkler temadan, studio.obiText).
-export const ObiMarkIcon = ({ size = 22, colors, id = "obi-mark", strokeWidth = 2.1 }: { size?: number; colors: string[]; id?: string; strokeWidth?: number }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Defs>
-      <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0.3">
-        <Stop offset="0" stopColor={colors[0]} />
-        <Stop offset="1" stopColor={colors[colors.length - 1]} />
-      </LinearGradient>
-    </Defs>
-    <Path d="M3 5.5Q3 3 5.5 3H18Q21 3 21 6V15Q21 18 18 18H11L6 21V18Q3 18 3 15Z M8 9L11.5 12.5L16 8" stroke={`url(#${id})`} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" />
-  </Svg>
-);
+// Gradyan kimliği her örnekte benzersiz: web'de yığındaki önceki ekranla aynı kimlik çakışıp çizgiyi görünmez yapar.
+export function ObiMarkIcon({ size = 22, colors, strokeWidth = 2.1 }: { size?: number; colors: string[]; id?: string; strokeWidth?: number }) {
+  const id = `obi-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0.3">
+          <Stop offset="0" stopColor={colors[0]} />
+          <Stop offset="1" stopColor={colors[colors.length - 1]} />
+        </LinearGradient>
+      </Defs>
+      <Path d="M3 5.5Q3 3 5.5 3H18Q21 3 21 6V15Q21 18 18 18H11L6 21V18Q3 18 3 15Z M8 9L11.5 12.5L16 8" stroke={`url(#${id})`} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" />
+    </Svg>
+  );
+}
