@@ -64,6 +64,8 @@ t("d: birincil eylem sırası — işleme al > fatura kes > gönderi oluştur > 
   assert.equal(m.primaryAction({ ...b, canShip: true, canPrint: true }), "ship");
   assert.equal(m.primaryAction({ ...b, canPrint: true }), "print");
   assert.equal(m.primaryAction(b), null);
+  // T-0214: havale beklerken tek birincil düğme banttadır; fatura, gönderi ve yazdırma ikincil kalır.
+  assert.equal(m.primaryAction({ ...b, transferPending: true, canInvoice: true, canShip: true, canPrint: true }), null);
   assert.equal(m.primaryAction({ ...b, canPrint: true, closed: true }), null);
 });
 

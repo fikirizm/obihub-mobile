@@ -3,13 +3,13 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Platform, RefreshControl, StyleSheet, Text, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import * as Haptics from "expo-haptics";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { getIntegrations, getOrdersPage, getOrderStats, type OrderStats } from "../../src/api";
 import { groupCount, ORDER_GROUPS, orderQuery, orderReportLink, type OrderGroupKey } from "../../src/order-filters";
-import { bulkDeleteOrders, canCreateHepsiJetShipment } from "../../src/api-siparis";
+import { bulkDeleteOrders, canCreateHepsiJetShipment, takeOrdersChanged } from "../../src/api-siparis";
 import { createHepsiJetShipment } from "../../src/api";
 import { canAccess, canManage } from "../../src/auth/permissions";
 import { Button } from "../../src/ui/Button";
@@ -267,6 +267,14 @@ export default function OrdersScreen() {
   useEffect(() => {
     loadStats();
   }, [loadStats]);
+  // Havale onayından dönüşte satır ve sekme sayıları eski kalmasın.
+  useFocusEffect(
+    useCallback(() => {
+      if (!takeOrdersChanged()) return;
+      loadStats();
+      fetchPage(1, "refresh");
+    }, [loadStats, fetchPage])
+  );
 
   // Web "Silinmişleri sil": yalnız "deleted" durumundaki siparişler kalıcı silinir; sunucu bir sonraki senkronda
   // yeniden içeri almaz (mezar kaydı). Ekranda yüklü olanlar silinir; liste sonra yeniden okunur.

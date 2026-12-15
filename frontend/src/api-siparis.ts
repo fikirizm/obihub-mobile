@@ -235,6 +235,17 @@ export function rememberedOrderRow(orderId: string): OrderFull | undefined {
   return rowCache.get(orderId);
 }
 
+// Ayrıntıda siparişin grubu değişince (havale onayı) sipariş listesi ekrana dönüşte bir kez tazelenir.
+let ordersChanged = false;
+export function markOrdersChanged() {
+  ordersChanged = true;
+}
+export function takeOrdersChanged(): boolean {
+  const was = ordersChanged;
+  ordersChanged = false;
+  return was;
+}
+
 // Detaydaki dolu alanlar esastır; detayda olmayan ya da boş gelen alanlar liste satırından alınır.
 export function mergeOrderDetail(detail: Order, row?: Order | null): OrderFull {
   if (!row) return detail as OrderFull;

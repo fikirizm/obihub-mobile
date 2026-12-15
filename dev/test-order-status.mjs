@@ -100,4 +100,11 @@ t("Amazon teslim: AFN, son teslim tarihi geçmiş ya da tarih yoksa sevkten 14 g
   assert.deepEqual([v.label, v.kind, v.group], ["Tamamlandı", "success", "delivered"]);
   assert.equal(m.orderStatusView({ status: "shipped", channel: "amazon", amazon_latest_delivery_date: "2099-01-01T00:00:00Z" }).label, "Kargoda");
 });
+t("T-0214 havale bekleyen web siparişi: 'Havale bekleniyor' (web getOrderStatusMeta); diğer ödeme bekleyenler değişmez", () => {
+  const v = (o) => { const x = m.orderStatusView(o); return [x.label, x.kind, x.group]; };
+  assert.deepEqual(v({ channel: "website", status: "pending", payment_status: "awaiting_transfer" }), ["Havale bekleniyor", "warning", "pending"]);
+  assert.deepEqual(v({ channel: "website", status: "pending" }), ["Ödeme bekleniyor", "warning", "pending"]);
+  assert.deepEqual(v({ channel: "website", status: "processing", payment_status: "awaiting_transfer" }), ["Hazırlanıyor", "info", "ready_to_ship"]);
+  assert.deepEqual(v({ channel: "website", status: "cancelled", payment_status: "awaiting_transfer" }), ["İptal", "error", "cancelled"]);
+});
 console.log(`\n${n} test geçti`);

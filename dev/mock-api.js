@@ -453,7 +453,7 @@ http
     }
     if (url.pathname === "/__mode") {
       for (const k in remembered) delete remembered[k];
-      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal", "obiOff", "obiCap"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
+      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal", "obiOff", "obiCap", "transferExpired"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
       return send(res, 200, state);
     }
     console.log(req.method, path, JSON.stringify(state));
@@ -796,7 +796,12 @@ http
       });
       return;
     }
-    if (path.startsWith("/orders/")) return send(res, 200, orders.find((o) => path.endsWith("/" + o.id)) || orders[0]);
+    if (path.startsWith("/orders/")) {
+      // T-0213: transfer_expires_at yalnız ayrıntıda ve havale beklerken dolu (/__mode?transferExpired=1 → süresi dolmuş).
+      const o = orders.find((x) => path.endsWith("/" + x.id)) || orders[0];
+      const waits = o.channel === "website" && o.payment_status === "awaiting_transfer";
+      return send(res, 200, { ...o, transfer_expires_at: waits ? new Date(Date.now() + (state.transferExpired === "1" ? -1 : 48) * 3600000).toISOString() : null });
+    }
     if (path === "/company-profile" || path === "/company-profile/logo") {
       const reply = () => send(res, 200, { profile: companyProfile, sources: { title: "account", tax_number: "obihub" }, parasut: { connected: false }, logo: { has_logo: false, data_url: null } });
       if (req.method !== "PUT") return reply();

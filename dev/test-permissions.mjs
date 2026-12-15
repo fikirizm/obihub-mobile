@@ -36,6 +36,10 @@ t("yalnız firma sahibi işleri (abonelik, ekip, entegrasyon kimlik bilgisi)", (
   assert.equal(m.isOwner({ role: "member", is_owner: false }), false);
   assert.equal(m.isOwner({ role: "member", permissions: ["*"] }), false);
 });
+t("T-0214 havale onayı: sunucudaki owner() ile aynı — yalnız owner/admin, ekip üyesi ve diğer roller değil", () => {
+  for (const user of [{ role: "owner" }, { role: "admin" }, { role: "owner", is_owner: true }, {}]) assert.equal(m.canConfirmTransfer(user), true, JSON.stringify(user));
+  for (const user of [null, { role: "member", permissions: ["settings.manage"] }, { role: "manager" }, { role: "operator" }, { role: "accountant" }, { role: "owner", is_owner: false }]) assert.equal(m.canConfirmTransfer(user), false, JSON.stringify(user));
+});
 t("403 PERMISSION_DENIED: sunucu detail'i aynen", () => {
   assert.equal(m.permissionDeniedText({ status: 403, code: "PERMISSION_DENIED", message: "Satışlar modülünde düzenleme yetkiniz yok." }), "Satışlar modülünde düzenleme yetkiniz yok.");
   assert.equal(m.permissionDeniedText({ status: 403, code: "OTHER" }), null);

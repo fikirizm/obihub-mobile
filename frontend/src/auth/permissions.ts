@@ -81,6 +81,11 @@ export function isOwner(user: (User & { is_owner?: boolean }) | null | undefined
   return (user as any)?.is_owner !== false;
 }
 
+// T-0214: web havalesini onaylama (kasaya para yazar) — sunucu routers/website.owner ile aynı: yalnız owner/admin rolü.
+export function canConfirmTransfer(user: (User & { is_owner?: boolean }) | null | undefined): boolean {
+  return Boolean(user) && isOwner(user) && ["owner", "admin"].includes(String(user?.role || "owner").trim().toLowerCase());
+}
+
 // D-30 reddi: sunucunun Türkçe açıklaması olduğu gibi gösterilir.
 export function permissionDeniedText(e: any): string | null {
   if (Number(e?.status) !== 403 || e?.code !== "PERMISSION_DENIED") return null;

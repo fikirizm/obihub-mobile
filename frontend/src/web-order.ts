@@ -2,7 +2,7 @@
 // Sunucu: website_live_checkout.py (havale → status pending + payment_status awaiting_transfer; PayTR → paid), models.OrderDetail
 // (payment_status, payment_method, shipping_fee, invoice_details, shipping_address_details). Havale onayı yalnız firma sahibinde:
 // POST /settings/website/transfers/{sipariş id}/confirm (403; 409 ORDER_CANCELLED / TRANSFER_NOT_PENDING; tekrarında aynı sonuç).
-// Web: OrderDetailModal.jsx, WebsitePaymentsPanel.jsx.
+// Web: components/orders/TransferApproval.jsx, orderModel.isTransferAwaiting, WebsitePaymentsPanel.jsx. Kim onaylayabilir: auth/permissions canConfirmTransfer.
 
 type O = { channel?: string; integration_id?: string; provider?: string; integration_provider?: string; status?: string; payment_status?: string | null } | null | undefined;
 
@@ -15,13 +15,15 @@ export function isWebOrder(o: O) {
   return [o.provider, o.integration_provider].some((v) => String(v || "").toLowerCase() === "website");
 }
 
-const CANCELLED = new Set(["cancelled", "canceled", "deleted", "iptal"]);
-export const awaitingTransfer = (o: O) => isWebOrder(o) && o?.payment_status === "awaiting_transfer" && !CANCELLED.has(String(o?.status || "").toLowerCase());
+// İptalde payment_status "awaiting_transfer" kalır; kapanmış sipariş havale beklemez (T-0213).
+const CLOSED = new Set(["cancelled", "canceled", "deleted", "iptal", "returned", "refunded", "merged"]);
+export const awaitingTransfer = (o: O) => isWebOrder(o) && o?.payment_status === "awaiting_transfer" && !CLOSED.has(String(o?.status || "").trim().toLowerCase());
 
 const METHOD: Record<string, string> = { bank_transfer: "Havale / EFT", paytr: "Kredi / banka kartı (PayTR)" };
 export const paymentMethodText = (m: unknown) => METHOD[String(m || "")] || (m ? String(m) : "");
 
-const PSTATUS: Record<string, string> = { awaiting_transfer: "Havale bekleniyor", paid: "Ödendi", refunded: "İade edildi", failed: "Ödeme başarısız" };
+export const TRANSFER_LABEL = "Havale bekleniyor";
+const PSTATUS: Record<string, string> = { awaiting_transfer: TRANSFER_LABEL, paid: "Ödendi", refunded: "İade edildi", failed: "Ödeme başarısız" };
 export const paymentStatusText = (s: unknown) => PSTATUS[String(s || "")] || "";
 
 export function invoiceRows(d: any): [string, string][] {
@@ -49,16 +51,37 @@ export function shippingText(a: any) {
 }
 
 export const confirmPath = (orderId: string) => `/settings/website/transfers/${encodeURIComponent(orderId)}/confirm`;
-export const canConfirmTransfer = (o: O, owner: boolean) => owner && awaitingTransfer(o);
 
-export const CONFIRM_TEXT = "Banka hesabında bu tutarın geldiğini doğruladım. Onay, seçili banka hesabına gelir yazar ve stok düşer.";
+export const TRANSFER_NOTE =
+  "Banka hesabında bu tutarın geldiğini doğruladım. Onay, seçili banka hesabına tahsilat kaydı oluşturur. Hesap Paraşüt’ten aynalanıyorsa tahsilatı Paraşüt’e girin; ObiHub ayrıca kayıt yazmaz, siparişi ödendi yapar.";
+export const transferDoneText = (no: string) => `Havale doğrulandı. #${no} hazırlanıyor.`;
+const OWNER_ONLY = "Havaleyi yalnız firma sahibi doğrulayabilir.";
+
+// Son ödeme zamanı (GET /orders/{id} transfer_expires_at, ISO) İstanbul saatiyle: "17 Aralık 2026 23:30".
+const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+export function transferDeadline(iso: unknown): string {
+  const t = iso ? Date.parse(String(iso)) : NaN;
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t + 3 * 3600000); // Türkiye yıl boyu UTC+3
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
+}
+
+// Bandın metni ve düğmesi: süresi geçen havale onaylanamaz (sunucu 409 verir, sipariş kendiliğinden iptal edilir).
+export function transferBand(expiresAt: unknown, allowed: boolean, now = Date.now()): { text: string; canConfirm: boolean } {
+  const t = expiresAt ? Date.parse(String(expiresAt)) : NaN;
+  if (Number.isFinite(t) && t <= now) return { text: "Havale süresi doldu; sipariş otomatik iptal edilecek.", canConfirm: false };
+  if (!allowed) return { text: OWNER_ONLY, canConfirm: false };
+  const until = transferDeadline(expiresAt);
+  return { text: until ? `Son ödeme: ${until}` : "Tutar banka hesabınıza geçince doğrulayın.", canConfirm: true };
+}
 
 const ERR: Record<string, string> = {
   ORDER_CANCELLED: "İptal edilen sipariş için tahsilat onaylanamaz.",
   TRANSFER_NOT_PENDING: "Bekleyen havale bulunamadı veya süresi doldu.",
 };
 export function transferErrorText(e: { status?: number; code?: string; message?: string } | null | undefined) {
-  if (Number(e?.status) === 403) return "Havale onayını yalnız firma sahibi verebilir.";
+  if (Number(e?.status) === 403) return OWNER_ONLY;
   const m = typeof e?.message === "string" ? e.message.trim() : "";
   if (m && !/^Sunucu hatası/.test(m) && m !== e?.code) return m;
   return (e?.code && ERR[e.code]) || "Tahsilat doğrulanamadı. Yeniden deneyin.";

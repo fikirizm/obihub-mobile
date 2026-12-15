@@ -25,17 +25,19 @@ import {
   shareOrderInvoiceToStore,
   takeOrderInProcessing,
   getOrderDetailFull,
+  markOrdersChanged,
   mergeOrderDetail,
   rememberOrderRow,
   rememberedOrderRow,
   updateOrderStatus,
   type OrderFull,
 } from "../../src/api-siparis";
-import { canManage, isOwner } from "../../src/auth/permissions";
+import { canConfirmTransfer, canManage } from "../../src/auth/permissions";
+import { TransferApproval } from "../../src/components/orders/TransferApproval";
 import { YurticiCard } from "../../src/components/orders/YurticiCard";
 import { attentionText, canRetryParasutPayment, parasutPaymentPath, parasutPaymentResult, createResult, displayNumber, invoiceBadge, invoiceErrorText, openTarget, shareErrorText } from "../../src/order-invoice";
 import { request } from "../../src/api";
-import { canConfirmTransfer, CONFIRM_TEXT, confirmPath, invoiceRows, isWebOrder, paymentMethodText, paymentStatusText, shipWarning, transferErrorText } from "../../src/web-order";
+import { awaitingTransfer, invoiceRows, isWebOrder, paymentMethodText, paymentStatusText, shipWarning, TRANSFER_LABEL } from "../../src/web-order";
 import {
   displayOrderNo,
   displayOrderStatus,
@@ -204,27 +206,6 @@ export default function OrderDetail() {
   const scrollRef = useRef<ScrollView>(null);
   const customerY = useRef(0);
   const { toast, confirm } = useFeedback();
-  // Faz A M2c: web havalesini onayla (yalnız firma sahibi). Tekrarında sunucu aynı sonucu döner; çift dokunuş tek istek.
-  const [transferBusy, setTransferBusy] = useState(false);
-  const transferOp = useRef(false);
-  const confirmTransfer = async () => {
-    if (!token || !order || transferOp.current) return;
-    const ok = await confirm({ title: "Havale onaylansın mı?", message: `${CONFIRM_TEXT}\nTutar: ${formatTry((order as any).total_amount || 0)}`, confirmLabel: "Tahsilatı onayla" });
-    if (!ok || transferOp.current) return;
-    transferOp.current = true;
-    setTransferBusy(true);
-    try {
-      await request<any>(confirmPath(String(order.id)), { method: "POST", body: "{}" }, token);
-      toast("Havale onaylandı; sipariş hazırlanmaya alındı.", "success");
-      load(true);
-    } catch (e: any) {
-      toast(transferErrorText(e), "error");
-    } finally {
-      transferOp.current = false;
-      setTransferBusy(false);
-    }
-  };
-
   const load = async (silent = false) => {
     if (!token || !orderId) return;
     if (!silent) setLoading(true);
@@ -705,7 +686,9 @@ export default function OrderDetail() {
   const breakdown = amountBreakdown(order);
   const currentStatus = currentStatusOption(order.status, ORDER_STATUS_OPTIONS);
   // Ekranda tek birincil (mavi) eylem: işleme al > fatura kes > gönderi oluştur > yazdır.
+  const transferPending = awaitingTransfer(order as any);
   const primary = primaryAction({
+    transferPending,
     takeNeeded,
     canInvoice: canWriteOrder && inv.canCreate,
     canShip: canCreateShipment,
@@ -775,12 +758,32 @@ export default function OrderDetail() {
           badges={
             <>
               <StatusBadge label={displayOrderStatus(order, provider)} kind={kind} size="sm" plain />
+              {transferPending && displayOrderStatus(order, provider) !== TRANSFER_LABEL ? <StatusBadge label={TRANSFER_LABEL} kind="warning" size="sm" plain /> : null}
               {/* B2B: bayinin web siparişi (dealer_customer_id). */}
               {dealerOrderBadge(order) ? <StatusBadge label={dealerOrderBadge(order)!} kind="info" size="sm" plain /> : null}
             </>
           }
         />
         <StepStrip steps={orderSteps({ ...orderFlow(order, provider, integrations), group: orderGroupOf(order as any) })} />
+        {transferPending ? (
+          <TransferApproval
+            key={order.id}
+            order={order}
+            token={token}
+            expiresAt={(order as any).transfer_expires_at}
+            canConfirm={canConfirmTransfer(user)}
+            onConfirmed={() => {
+              setOrder((prev) => {
+                if (!prev) return prev;
+                const next = { ...prev, status: "processing", payment_status: "paid" } as OrderFull;
+                rememberOrderRow(next);
+                return next;
+              });
+              markOrdersChanged();
+              load(true);
+            }}
+          />
+        ) : null}
         {/* Durum standardı (30 Kas): kanal "teslim edilemedi" dediğinde sipariş Kargoda kalır, turuncu uyarı gösterilir. */}
         {isUndelivered(order as any) ? (
           <Notice testID="order-undelivered" tone="warn" style={styles.notice} title="Teslim edilemedi" text={UNDELIVERED_NOTE} />
@@ -815,10 +818,6 @@ export default function OrderDetail() {
           </SafeAnimatedView>
         ) : null}
 
-        {/* Faz A: havalesi onaylanmamış web siparişinde kargo/fatura eylemlerinin hemen üstünde uyarı. */}
-        {shipWarning(order as any) ? (
-          <Notice testID="web-order-warning" tone="warn" style={[styles.block, { marginTop: spacing.md }]} text={shipWarning(order as any)!} />
-        ) : null}
         {primary && primary !== "take" ? (
           <SafeAnimatedView entering={FadeInDown.delay(60).duration(380)}>
             {primary === "invoice" ? (
@@ -1010,17 +1009,14 @@ export default function OrderDetail() {
                 ));
               })()}
             </LineGroup>
-            {canConfirmTransfer(order as any, isOwner(user)) ? (
-              <View style={[styles.block, { marginTop: spacing.sm }]}>
-                <Button testID="web-transfer-confirm" label="Havaleyi doğrula" busy={transferBusy} disabled={transferBusy} onPress={confirmTransfer} />
-              </View>
-            ) : null}
           </SafeAnimatedView>
         ) : null}
 
         {showLabelCard ? (
           <SafeAnimatedView entering={FadeInDown.delay(80).duration(380)}>
             <SectionTitle title="Kargo ve etiket" />
+            {/* Faz A: havalesi onaylanmamış web siparişinde kargo/fatura eylemlerinin hemen üstünde uyarı. */}
+            {shipWarning(order as any) ? <Notice testID="web-order-warning" tone="warn" style={styles.block} text={shipWarning(order as any)!} /> : null}
             <LineGroup style={styles.block}>
               {parts.map((p, idx) => (
                 <React.Fragment key={p.barcode}>
@@ -1240,7 +1236,7 @@ export default function OrderDetail() {
           </SafeAnimatedView>
         ) : null}
 
-        <YurticiCard order={order} onChanged={() => load(true)} />
+        <YurticiCard order={order} onChanged={() => load(true)} secondary={transferPending} />
 
         <SafeAnimatedView entering={FadeInDown.delay(90).duration(380)}>
           <SectionTitle title="Fatura" />

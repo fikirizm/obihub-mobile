@@ -86,7 +86,9 @@ export function orderStatusView(o: O): { label: string; kind: StatusKind; group:
   const group = orderGroupOf(o);
   if (isAmazonDelivered(o)) return { label: "Tamamlandı", kind: "success", group, undelivered: false };
   if (isUndelivered(o)) return { label: "Teslim edilemedi", kind: "warning", group, undelivered: true };
-  if (isOpenNew(o)) return isPaymentAwaiting(o) ? { label: "Ödeme bekleniyor", kind: "warning", group, undelivered: false } : { label: "Hazırlanıyor", kind: "info", group, undelivered: false };
+  // Web mağaza havalesi (T-0213): parası beklenen siparişin adı "Havale bekleniyor".
+  const waiting = channelOf(o) === "website" && o?.payment_status === "awaiting_transfer" ? "Havale bekleniyor" : "Ödeme bekleniyor";
+  if (isOpenNew(o)) return isPaymentAwaiting(o) ? { label: waiting, kind: "warning", group, undelivered: false } : { label: "Hazırlanıyor", kind: "info", group, undelivered: false };
   const meta = META[st(o)];
   return meta ? { label: meta[0], kind: meta[1], group, undelivered: false } : { label: String(o?.status || "-"), kind: "neutral", group, undelivered: false };
 }

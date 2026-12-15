@@ -117,7 +117,9 @@ export function currentStatusOption(status: unknown, options: { value: string }[
 // ---- d) Ekranda tek birincil eylem ----
 export type PrimaryAction = "take" | "invoice" | "ship" | "print" | null;
 
-export function primaryAction(s: { takeNeeded: boolean; canInvoice: boolean; canShip: boolean; canPrint: boolean; closed: boolean }): PrimaryAction {
+// transferPending (T-0214): havale beklerken ekranın tek birincil düğmesi banttaki "Havaleyi doğrula"dır.
+export function primaryAction(s: { transferPending?: boolean; takeNeeded: boolean; canInvoice: boolean; canShip: boolean; canPrint: boolean; closed: boolean }): PrimaryAction {
+  if (s.transferPending) return null;
   if (s.takeNeeded) return "take";
   if (s.canInvoice) return "invoice";
   if (s.closed) return null;

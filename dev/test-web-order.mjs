@@ -31,6 +31,10 @@ t("havale bekleniyor: awaiting_transfer ve iptal edilmemiş", () => {
   assert.equal(w.awaitingTransfer({ channel: "website", status: "pending", payment_status: "awaiting_transfer" }), true);
   assert.equal(w.awaitingTransfer({ channel: "website", status: "cancelled", payment_status: "awaiting_transfer" }), false);
   assert.equal(w.awaitingTransfer({ channel: "website", status: "processing", payment_status: "paid" }), false);
+  // T-0213 web kuralı: kapanmış sipariş beklemez; elle "Hazırlanıyor" yapılan bekler.
+  for (const status of ["returned", "refunded", "merged", "deleted"]) assert.equal(w.awaitingTransfer({ channel: "website", status, payment_status: "awaiting_transfer" }), false, status);
+  assert.equal(w.awaitingTransfer({ channel: "website", status: "processing", payment_status: "awaiting_transfer" }), true);
+  assert.equal(w.awaitingTransfer({ channel: "trendyol", status: "pending", payment_status: "awaiting_transfer" }), false);
 });
 t("ödeme yöntemi ve durum metni", () => {
   assert.equal(w.paymentMethodText("bank_transfer"), "Havale / EFT");
@@ -53,15 +57,13 @@ t("teslimat adresi tek satır (mahalle, adres, ilçe, il, posta kodu)", () => {
     "Moda Mah., Bahariye Cad. No 1, Kadıköy, İstanbul, 34710");
   assert.equal(w.shippingText(null), "");
 });
-t("havale onayı: yol, yalnız firma sahibi, çift dokunuş", () => {
+t("havale onayı yolu", () => {
   assert.equal(w.confirmPath("ab/c"), "/settings/website/transfers/ab%2Fc/confirm");
-  assert.equal(w.canConfirmTransfer({ channel: "website", status: "pending", payment_status: "awaiting_transfer" }, true), true);
-  assert.equal(w.canConfirmTransfer({ channel: "website", status: "pending", payment_status: "awaiting_transfer" }, false), false);
-  assert.equal(w.canConfirmTransfer({ channel: "website", status: "processing", payment_status: "paid" }, true), false);
 });
 t("havale onay metni ve hata metinleri", () => {
-  assert.equal(w.CONFIRM_TEXT, "Banka hesabında bu tutarın geldiğini doğruladım. Onay, seçili banka hesabına gelir yazar ve stok düşer.");
-  assert.equal(w.transferErrorText({ status: 403 }), "Havale onayını yalnız firma sahibi verebilir.");
+  // Web TransferApproval.jsx TRANSFER_NOTE ile aynı.
+  assert.equal(w.TRANSFER_NOTE, "Banka hesabında bu tutarın geldiğini doğruladım. Onay, seçili banka hesabına tahsilat kaydı oluşturur. Hesap Paraşüt’ten aynalanıyorsa tahsilatı Paraşüt’e girin; ObiHub ayrıca kayıt yazmaz, siparişi ödendi yapar.");
+  assert.equal(w.transferErrorText({ status: 403 }), "Havaleyi yalnız firma sahibi doğrulayabilir.");
   assert.equal(w.transferErrorText({ status: 409, code: "ORDER_CANCELLED", message: "İptal edilen sipariş için tahsilat onaylanamaz." }), "İptal edilen sipariş için tahsilat onaylanamaz.");
   assert.equal(w.transferErrorText({ status: 409, code: "TRANSFER_NOT_PENDING" }), "Bekleyen havale bulunamadı veya süresi doldu.");
   assert.equal(w.transferErrorText({ status: 500, message: "Sunucu hatası (500)" }), "Tahsilat doğrulanamadı. Yeniden deneyin.");
@@ -69,5 +71,23 @@ t("havale onay metni ve hata metinleri", () => {
 t("havale bekleyen siparişte kargola/fatura uyarısı", () => {
   assert.equal(w.shipWarning({ channel: "website", status: "pending", payment_status: "awaiting_transfer" }), "Bu siparişin havalesi henüz onaylanmadı. Para gelmeden kargolamayın ya da fatura kesmeyin.");
   assert.equal(w.shipWarning({ channel: "website", payment_status: "paid" }), null);
+});
+t("bant (T-0214): metin ve düğme yalnız sahipte, süresi geçmemişken", () => {
+  const now = Date.parse("2026-12-15T12:00:00Z");
+  const later = "2026-12-17T20:30:00+00:00";
+  assert.deepEqual(w.transferBand(later, true, now), { text: "Son ödeme: 17 Aralık 2026 23:30", canConfirm: true });
+  assert.deepEqual(w.transferBand(null, true, now), { text: "Tutar banka hesabınıza geçince doğrulayın.", canConfirm: true });
+  assert.deepEqual(w.transferBand(later, false, now), { text: "Havaleyi yalnız firma sahibi doğrulayabilir.", canConfirm: false });
+  const expired = { text: "Havale süresi doldu; sipariş otomatik iptal edilecek.", canConfirm: false };
+  assert.deepEqual(w.transferBand("2026-12-15T11:59:00Z", true, now), expired);
+  assert.deepEqual(w.transferBand("2026-12-15T11:59:00Z", false, now), expired);
+});
+t("son ödeme zamanı İstanbul saatiyle; gün sınırı cihaz saatinden bağımsız", () => {
+  assert.equal(w.transferDeadline("2026-12-31T21:05:00Z"), "1 Ocak 2027 00:05");
+  assert.equal(w.transferDeadline(""), "");
+  assert.equal(w.transferDeadline("bozuk"), "");
+});
+t("başarı metni sipariş numarasıyla", () => {
+  assert.equal(w.transferDoneText("10245"), "Havale doğrulandı. #10245 hazırlanıyor.");
 });
 console.log(`${n} test geçti`);

@@ -9,7 +9,7 @@ import { rememberOrderRow } from "../api-siparis";
 import { returnBadge } from "../recurring";
 import { PressableScale } from "./KPICard";
 import { PlatformLogo } from "./PlatformLogo";
-import { awaitingTransfer, paymentStatusText } from "../web-order";
+import { awaitingTransfer, TRANSFER_LABEL } from "../web-order";
 import { StatusBadge } from "./StatusBadge";
 
 export function orderProvider(o: Order) {
@@ -21,8 +21,9 @@ export function orderProvider(o: Order) {
 export function OrderRow({ order, flagInvoice, last }: { order: Order; divider?: boolean; flagInvoice?: boolean; last?: boolean }) {
   const { colors } = useTheme();
   const provider = orderProvider(order);
-  const transfer = awaitingTransfer(order as any);
-  const status = transfer ? paymentStatusText("awaiting_transfer") : displayOrderStatus(order, provider);
+  const status = displayOrderStatus(order, provider);
+  // Elle ilerletilmiş ama parası gelmemiş web siparişi: durumun yanında ayrıca "Havale bekleniyor" (web liste rozeti).
+  const transfer = awaitingTransfer(order as any) && status !== TRANSFER_LABEL;
   const amount = formatTry(order.total_amount || 0);
   const kind = statusKindFromOrder(order, provider);
   // Dalga 5a: pazaryeri iade talebi işareti (sipariş durumu ve stok değişmez).
@@ -38,7 +39,7 @@ export function OrderRow({ order, flagInvoice, last }: { order: Order; divider?:
         router.push({ pathname: "/orders/[id]", params: { id: order.id, provider } });
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${providerLabel(provider)} siparişi ${displayOrderNo(order)}, ${order.customer_name || "müşteri"}, ${amount}, ${status}`}
+      accessibilityLabel={`${providerLabel(provider)} siparişi ${displayOrderNo(order)}, ${order.customer_name || "müşteri"}, ${amount}, ${status}${transfer ? `, ${TRANSFER_LABEL}` : ""}`}
     >
       {/* T-0144 Design Lab: ince çizgili satır; çerçeveli kanal logosu, sağda tutar ve noktalı durum. */}
       <View style={[styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: colors.border }]}>
@@ -58,8 +59,8 @@ export function OrderRow({ order, flagInvoice, last }: { order: Order; divider?:
             </Text>
             <View style={[styles.fixed, { flexDirection: "row", gap: 6, maxWidth: "68%" }]}>
               {ret ? <StatusBadge label={ret.label} kind={ret.kind} size="sm" plain /> : null}
-              {/* Faz A: parası gelmemiş web havalesi, durum yerine "Havale bekleniyor". */}
-              <StatusBadge label={status} kind={transfer ? "warning" : kind} size="sm" plain />
+              {transfer ? <StatusBadge label={TRANSFER_LABEL} kind="warning" size="sm" plain /> : null}
+              <StatusBadge label={status} kind={kind} size="sm" plain />
             </View>
           </View>
         </View>
