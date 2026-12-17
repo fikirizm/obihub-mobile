@@ -96,6 +96,14 @@ orders.unshift({ ...orders[1], return_request: null, id: "ow1", channel: "websit
 // 30 Kas: kartla 3 taksit ödenmiş web siparişi (vade farkı bilgi amaçlı, tutar değişmez).
 orders.splice(1, 0, { ...orders[0], id: "ow2", channel_order_id: "OWcard33", customer_name: "Mert Kaya", status: "processing", payment_status: "paid", payment_method: "paytr", payment_installment_count: 3, payment_installment_surcharge: 45.5 });
 orders[16].status = "deleted";
+// T-0226: teslim edilmiş web siparişinde iade talebi (sözleşme §5). /__mode?retNoContact=1 → teslim alacak kişi eksik.
+orders.splice(2, 0, { ...orders[0], id: "ow3", channel_order_id: "1042", customer_name: "Selin Arslan", status: "delivered", payment_status: "paid", payment_method: "paytr",
+  return_request: { provider: "website", claim_id: "ret1", state: "requested", label: "İade talebi", open: true } });
+const webReturn = { id: "ret1", number: "1042-1", order_id: "ow3", source: "member", status: "requested", status_text: "Talep alındı", created_at: "2026-12-16T09:00:00+00:00",
+  reason_label: "Ürün kusurlu ya da hasarlı", note: "Kapak kırık geldi.", photo_count: 2, items: [{ line: 0, product_name: "Jel 60 g", quantity: 1 }], reject_reason: null,
+  pickup: { method: null, date: null, place: "Moda, Kadıköy / İstanbul", error: null }, shipment: null, refund: { state: "none", at: null }, refund_due_at: null,
+  actions: { approve: true, reject: true, reschedule: false, receive: false, refunded: false } };
+let returnContact = true;
 // 30 Kas koli sözleşmesi: yeni sunucu sipariş ayrıntısında hb_parcel_count / trendyol_parcel_count alanlarını (null da olsa) döndürür.
 for (const o of orders) if (["hepsiburada", "trendyol"].includes(o.channel)) Object.assign(o, { hb_parcel_count: o.hb_parcel_count ?? null, trendyol_parcel_count: null });
 // Kendi kargo koli sözleşmesi: pazaryeri dışı siparişte total_parcels (null da olsa) gelir.
@@ -458,7 +466,7 @@ http
     }
     if (url.pathname === "/__mode") {
       for (const k in remembered) delete remembered[k];
-      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal", "obiOff", "obiCap", "transferExpired", "reviewConflict"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
+      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal", "obiOff", "obiCap", "transferExpired", "reviewConflict", "retNoContact"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
       return send(res, 200, state);
     }
     console.log(req.method, path, JSON.stringify(state));
@@ -587,6 +595,30 @@ http
       return send(res, 200, state.parasut === "1"
         ? { provider: "parasut", parasut: { connected: true, status: "connected" }, bizimhesap: null }
         : { provider: "bizimhesap", parasut: null, bizimhesap: { connected: true } });
+    if (path === "/website-returns") return send(res, 200, { items: url.searchParams.get("order_id") === "ow3" ? [webReturn] : [] });
+    if (path === "/website-returns/ret1/pickup-dates") return send(res, 200, state.retNoContact === "1" && returnContact
+      ? { available: false, dates: [], code: "RETURN_CONTACT_MISSING", message: "İadeyi teslim alacak kişinin adını ve telefonunu HepsiJet ayarlarına girin." }
+      : { available: true, dates: ["2026-12-18", "2026-12-19"], code: null, message: null });
+    if (path === "/website-returns/ret1/photos/0") return send(res, 200, { url: "https://example.com/foto.jpg" });
+    if (path === "/hepsijet/return-contact" && req.method === "POST") { returnContact = false; return send(res, 200, { success: true }); }
+    let rtm;
+    if (req.method === "POST" && (rtm = path.match(/^\/website-returns\/ret1\/(approve|reject|reschedule|receive|refunded)$/))) {
+      let raw = ""; req.on("data", (c) => (raw += c));
+      return req.on("end", () => {
+        console.log("WRITE", path, raw);
+        const b = JSON.parse(raw || "{}"), act = rtm[1];
+        const next = { approve: "approved", reject: "rejected", reschedule: "approved", receive: "received", refunded: "received" }[act];
+        Object.assign(webReturn, { status: next, status_text: { approved: "Kurye bekleniyor", rejected: "Reddedildi", received: "Teslim alındı" }[next] });
+        if (act === "approve" || act === "reschedule") Object.assign(webReturn, { pickup: { ...webReturn.pickup, method: b.method || "hepsijet", date: b.pickup_date },
+          shipment: b.method === "manual" ? null : { provider: "hepsijet", barcode: "FIKTEST0000001", status_text: "Kurye bekleniyor", events: [] } });
+        if (act === "reject") webReturn.reject_reason = b.reason;
+        if (act === "refunded") webReturn.refund = { state: "done", at: new Date().toISOString() };
+        webReturn.actions = { approve: false, reject: false, reschedule: act === "approve", receive: next === "approved", refunded: next === "received" && act !== "refunded" };
+        const o = orders.find((x) => x.id === "ow3");
+        o.return_request = { ...o.return_request, state: next === "received" ? "approved" : next, label: { approved: "İade onaylandı", rejected: "İade reddedildi", received: "İade teslim alındı" }[next], open: act !== "reject" && act !== "refunded" };
+        send(res, 200, { item: webReturn });
+      });
+    }
     if (path === "/orders") {
       const q = url.searchParams;
       const page = Number(q.get("page") || 1);
@@ -594,7 +626,7 @@ http
       const search = (q.get("search") || "").toLocaleLowerCase("tr-TR");
       let rows = orders.filter(
         (o) =>
-          (q.get("status") ? q.get("status").split(",").includes(o.status) : !q.get("status_group") || q.get("status_group") === "all" || orderGroup(o) === q.get("status_group")) &&
+          (q.get("status") ? q.get("status").split(",").includes(o.status) : !q.get("status_group") || q.get("status_group") === "all" || (q.get("status_group") === "return_requests" ? o.return_request?.open : orderGroup(o) === q.get("status_group"))) &&
           (!q.get("integration_id") || o.integration_id === q.get("integration_id")) &&
           (!search || o.customer_name.toLocaleLowerCase("tr-TR").includes(search) || o.channel_order_id.toLowerCase().includes(search))
       );
@@ -608,7 +640,7 @@ http
       const n = (st) => rows.filter((o) => o.status === st).length;
       return send(res, 200, {
         total: rows.length, pending: n("pending"), processing: n("processing"), shipped: n("shipped"),
-        delivered: n("delivered"), cancelled: n("cancelled"), deleted: n("deleted"), needs_invoice: 0,
+        delivered: n("delivered"), cancelled: n("cancelled"), deleted: n("deleted"), needs_invoice: 0, return_requests: rows.filter((o) => o.return_request?.open).length,
         groups: Object.fromEntries(["pending", "ready_to_ship", "shipped", "delivered", "cancelled", "returned", "deleted"].map((g) => [g, rows.filter((o) => orderGroup(o) === g).length]).concat([["all", rows.length]])),
       });
     }

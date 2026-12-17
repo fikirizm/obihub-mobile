@@ -8,7 +8,7 @@ import { useAuth } from "../../src/auth/AuthProvider";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { getIntegrations, getOrdersPage, getOrderStats, type OrderStats } from "../../src/api";
-import { groupCount, ORDER_GROUPS, orderQuery, orderReportLink, type OrderGroupKey } from "../../src/order-filters";
+import { groupCount, ORDER_GROUPS, orderQuery, orderReportLink, visibleGroups, type OrderGroupKey } from "../../src/order-filters";
 import { bulkDeleteOrders, canCreateHepsiJetShipment, takeOrdersChanged } from "../../src/api-siparis";
 import { createHepsiJetShipment } from "../../src/api";
 import { canAccess, canManage } from "../../src/auth/permissions";
@@ -421,7 +421,7 @@ export default function OrdersScreen() {
         }}
         items={[
           ...(special ? [{ key: "__special", label: openListTitle(openOnly, staleOnly), testID: staleOnly ? "orders-filter-stale" : "orders-filter-open" }] : []),
-          ...FILTERS.map((f) => ({ key: f.key, label: f.label, count: groupCount(stats, f.key), testID: `orders-filter-${f.key}` })),
+          ...visibleGroups(stats, filter).map((f) => ({ key: f.key, label: f.label, count: groupCount(stats, f.key), testID: `orders-filter-${f.key}` })),
         ]}
       />
 
