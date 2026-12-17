@@ -918,6 +918,8 @@ http
       const kasa = b.obihub_kasa_id;
       if (kasa) { const a = accounts.find((x) => x.id === kasa); if (!a) return send(res, 404, { code: "ACCOUNT_NOT_FOUND", detail: "Hesap bulunamadı." });
         if (a.currency !== "TRY") return send(res, 422, { code: "CURRENCY_MISMATCH", detail: "TL hesap seçin." }); if (a.is_active === false) return send(res, 409, { code: "ACCOUNT_INACTIVE", detail: "Hesap pasif." }); }
+      // T-0146: etiket türü kökte saklanır.
+      if ("label_template" in b) { state[`label_${ism[1]}`] = b.label_template; console.log("WRITE integration label_template", ism[1], b.label_template); return send(res, 200, { success: true }); }
       integInvoice[ism[1]] = { ...(integInvoice[ism[1]] || {}), ...b }; console.log("WRITE integration settings", ism[1], JSON.stringify(b));
       return send(res, 200, { success: true, invoice_settings: integInvoice[ism[1]] });
     }); }
@@ -926,10 +928,10 @@ http
       first_sync_review_count: Number(state.amzApproved) ? 0 : 3, first_sync_sending_count: Number(state.amzApproved) ? 3 : 0 });
     if (path === "/amazon/i4/stock-push/approve-first-sync" && req.method === "POST") { state.amzApproved = 1; console.log("WRITE amazon approve-first-sync i4"); return send(res, 200, { pending: 3 }); }
     if (path === "/integrations") return send(res, 200, [
-      { id: "i1", name: "Deneme Mağaza", provider: "woocommerce", kind: "store", status: "success", last_sync_error: "WooCommerce geçici olarak yanıt vermedi", last_sync_error_kind: "transient", credentials: { invoice_settings: { auto_create_invoice: false, invoice_statuses: ["processing"] } } },
+      { id: "i1", name: "Deneme Mağaza", provider: "woocommerce", kind: "store", status: "success", label_template: state.label_i1 || "original", label_template_options: ["original", "product"], last_sync_error: "WooCommerce geçici olarak yanıt vermedi", last_sync_error_kind: "transient", credentials: { invoice_settings: { auto_create_invoice: false, invoice_statuses: ["processing"] } } },
       { id: "i2", name: "Trendyol", provider: "trendyol", kind: "marketplace", status: "success", sync_running: Boolean(state.job && state.job.state === "running"),
         credentials: { api_key: "••••1234", invoice_settings: integInvoice.i2 } },
-      { id: "i3", name: "Hepsiburada", provider: "hepsiburada", kind: "marketplace", status: "success", auto_sync_status: "auth_failed", last_sync_error_kind: "auth" },
+      { id: "i3", name: "Hepsiburada", provider: "hepsiburada", kind: "marketplace", status: "success", label_template: state.label_i3 || "product", label_template_options: ["product", "marketplace"], auto_sync_status: "auth_failed", last_sync_error_kind: "auth" },
       { id: "i4", name: "Amazon TR", provider: "amazon", kind: "marketplace", status: "success", stock_push_block: amazonBlock() },
     ]);
     // BizimHesap Yayın B: fatura listesi yok, dürüst supported:false.

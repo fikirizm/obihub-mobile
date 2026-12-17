@@ -19,6 +19,7 @@ import { emptyCopy, emptyKind, WEB_INTEGRATIONS_URL } from "../../src/empty-kind
 import { isConnectionProblem } from "../../src/integration-sync";
 import { PressableScale } from "../../src/components/KPICard";
 import { printOrderLabel } from "../../src/labels";
+import { orderLabelChoice } from "../../src/label-options";
 import { useFeedback } from "../../src/ui/Feedback";
 import { EmptyState } from "../../src/components/EmptyState";
 import { OrderRow, orderProvider } from "../../src/components/OrderRow";
@@ -156,8 +157,12 @@ export default function OrdersScreen() {
       setPrintingId(order.id);
       toast("Etiket hazırlanıyor…");
       try {
-        // Kanalın varsayılan şablonu (web ile aynı); n11/Idefix kargo kodu ön koşulu satırdan denetlenir.
-        const { printed, notice } = await printOrderLabel(token, order.id, orderProvider(order), { order });
+        // Mağaza ayarındaki etiket türü (her basışta taze okunur; okunamazsa eldeki liste); n11/Idefix ön koşulu satırdan.
+        const stores = await getIntegrations(token).catch(() => integrations);
+        const stored = stores.find((i) => i.id === order.integration_id)?.label_template;
+        const provider = orderProvider(order);
+        const { main } = orderLabelChoice(provider || String(order.channel || ""), (order as any).cargo_provider, stored);
+        const { printed, notice } = await printOrderLabel(token, order.id, provider, { order, template: main.template });
         if (notice) toast(notice);
         if (printed) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       } catch (e: any) {
@@ -166,7 +171,7 @@ export default function OrdersScreen() {
         setPrintingId(null);
       }
     },
-    [token, printingId, toast]
+    [token, printingId, toast, integrations]
   );
 
   // Panel'deki kısayollar süzgeçle gelir (ör. bekleyen siparişler).

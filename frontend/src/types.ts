@@ -23,6 +23,9 @@ export type Integration = {
   status: string;
   // Sunucudaki tür: store, marketplace, cargo, accounting.
   kind?: string;
+  // T-0146: mağazanın kargo etiketi türü (etkin) ve kanalın seçenekleri.
+  label_template?: string | null;
+  label_template_options?: string[];
 };
 
 export type Order = {

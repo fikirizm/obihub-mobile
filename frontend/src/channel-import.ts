@@ -20,17 +20,20 @@ export const channelLabel = (p: unknown) => {
 };
 const nf = (v: unknown) => (Number(v) || 0).toLocaleString("tr-TR");
 
-// Kanal ayarları ekranında hangi kart görünür (ürün aktarımı, sipariş faturası, Amazon stok gönderimi).
+// Kanal ayarları ekranında hangi kart görünür (ürün aktarımı, sipariş faturası, Amazon stok gönderimi, kargo etiketi).
 // Hiçbiri yoksa dişli simgesi gizlenir. İzin kuralları kartların kendi kurallarıdır.
 export const INVOICE_PROVIDERS = ["trendyol", "hepsiburada", "woocommerce", "amazon", "idefix", "pazarama"];
+// T-0146: birden çok etiket türü olan kanallar (sunucu label_templates.py ile aynı).
+const LABEL_PROVIDERS = ["hepsiburada", "idefix", "woocommerce", "amazon", "shopify", "ikas", "shopier", "opencart", "ciceksepeti", "pttavm"];
 export function channelCards(provider: unknown, can: { manageCatalog: boolean; integrations: boolean; inventory: boolean; settings: boolean }) {
   const p = String(provider || "").toLowerCase();
   const cards = {
     import: can.manageCatalog && PROVIDERS.includes(p),
     invoice: can.integrations && INVOICE_PROVIDERS.includes(p),
     amazon: p === "amazon" && (can.inventory || can.settings),
+    label: can.integrations && LABEL_PROVIDERS.includes(p),
   };
-  return { ...cards, any: cards.import || cards.invoice || cards.amazon };
+  return { ...cards, any: cards.import || cards.invoice || cards.amazon || cards.label };
 }
 
 export function importableIntegrations(list: any[]) {

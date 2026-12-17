@@ -1,5 +1,5 @@
 // Kanal ayarları: kanal ekranının (siparişler) sağ üstündeki Ayarlar simgesinden açılır (T-0093).
-// Ürün aktarımı, sipariş faturası (tahsilat kasası, otomatik resmileştirme) ve Amazon stok gönderimi.
+// Ürün aktarımı, sipariş faturası (tahsilat kasası, otomatik resmileştirme), kargo etiketi ve Amazon stok gönderimi.
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -8,6 +8,7 @@ import { channelPerms } from "../src/auth/channel-perms";
 import { getIntegrations } from "../src/api";
 import { channelCards } from "../src/channel-import";
 import { InvoiceSettingsCard } from "../src/components/integrations/InvoiceSettingsCard";
+import { LabelTemplateCard } from "../src/components/integrations/LabelTemplateCard";
 import { AmazonStockPushCard } from "../src/components/integrations/AmazonStockPushCard";
 import { EmptyState } from "../src/components/EmptyState";
 import { DownloadIcon, InboxIcon, SettingsIcon } from "../src/components/Icons";
@@ -95,6 +96,7 @@ export default function ChannelSettings() {
               </>
             ) : null}
             <InvoiceSettingsCard integration={integration} onSaved={load} />
+            {cards.label ? <LabelTemplateCard integration={integration} onSaved={load} /> : null}
             <AmazonStockPushCard integration={integration} />
           </>
         )}

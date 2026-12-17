@@ -54,3 +54,23 @@ export function labelOptionsFor(provider: string, cargoProvider?: string | null)
     }
   }
 }
+
+// T-0146: "Etiketi yazdır" mağazanın seçtiği türü (GET /integrations → label_template) basar; ayar yoksa ya da siparişe
+// uymuyorsa ilk seçenek. HepsiJet kanallarında sunucunun "product" değeri mobilde "cargo" şablonudur.
+function templateOf(options: LabelOption[], value: unknown): LabelOption | undefined {
+  return options.find((o) => o.template === value) || (value === "product" ? options.find((o) => o.template === "cargo") : undefined);
+}
+
+export function orderLabelChoice(provider: string, cargoProvider?: string | null, stored?: unknown): { main: LabelOption; other: LabelOption | null } {
+  const options = labelOptionsFor(provider, cargoProvider);
+  const main = templateOf(options, stored) || options[0];
+  return { main, other: options.find((o) => o !== main) || null };
+}
+
+// Mağaza ayarındaki "Kargo etiketi" seçenekleri sunucudan gelir (label_template_options); tek seçenekte kart çizilmez.
+export function labelSettingOptions(integration: { provider?: string; label_template_options?: string[] } | null | undefined): { value: string; label: string }[] {
+  const values = integration?.label_template_options || [];
+  if (values.length < 2) return [];
+  const options = labelOptionsFor(String(integration?.provider || ""));
+  return values.map((value) => ({ value, label: templateOf(options, value)?.label || value }));
+}

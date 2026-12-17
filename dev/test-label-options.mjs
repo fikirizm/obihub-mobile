@@ -45,4 +45,30 @@ t("Yurtiçi (ya da başka kargo) takipli siparişte Orijinal HepsiJet etiketi yo
   assert.deepEqual(m.labelOptionsFor("website").map((o) => o.template), ["original", "cargo"]);
   assert.deepEqual(m.labelOptionsFor("idefix", "yurtici").map((o) => o.template), ["shared", "product"]);
 });
+const choice = (p, cargo, stored) => {
+  const c = m.orderLabelChoice(p, cargo, stored);
+  return [c.main.template, c.other?.template ?? null];
+};
+t("T-0146: mağaza ayarı ana türü belirler; diğer tür ikinci seçenek", () => {
+  assert.deepEqual(choice("hepsiburada", null, "marketplace"), ["marketplace", "product"]);
+  assert.deepEqual(choice("idefix", null, "product"), ["product", "shared"]);
+  assert.deepEqual(choice("woocommerce", "hepsijet", "product"), ["cargo", "original"]); // sunucu "product" = mobil "cargo"
+  assert.deepEqual(choice("woocommerce", null, "original"), ["original", "cargo"]);
+  assert.deepEqual(choice("trendyol", null, "product"), ["product", null]);
+});
+t("T-0146: ayar yoksa, bilinmiyorsa ya da siparişe uymuyorsa ilk seçenek", () => {
+  assert.deepEqual(choice("hepsiburada"), ["product", "marketplace"]);
+  assert.deepEqual(choice("woocommerce", null, "bozuk"), ["original", "cargo"]);
+  assert.deepEqual(choice("woocommerce", "yurtici", "original"), ["cargo", null]);
+});
+t("T-0146: mağaza ayarı seçenekleri sunucudan; tek seçenekte boş", () => {
+  const opts = (provider, list) => m.labelSettingOptions({ provider, label_template_options: list });
+  assert.deepEqual(opts("shopify", ["original", "product"]), [
+    { value: "original", label: "Orijinal HepsiJet etiketi" },
+    { value: "product", label: "Ürünlü etiket" },
+  ]);
+  assert.deepEqual(opts("idefix", ["shared", "product"]).map((o) => o.label), ["HepsiJet ortak etiketi", "Idefix ürünlü etiketi"]);
+  assert.deepEqual(opts("trendyol", []), []);
+  assert.deepEqual(m.labelSettingOptions({ provider: "amazon" }), []);
+});
 console.log(`\n${n} test geçti`);

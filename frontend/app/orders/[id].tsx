@@ -1,8 +1,8 @@
 import { UNDELIVERED_NOTE, isUndelivered, orderGroupOf } from "../../src/order-status";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Clipboard, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { printOrShare, shareFile } from "../../src/pdf";
 import { defaultParcels, parcelHint, parcelSupported, showParcelPicker } from "../../src/parcels";
 import { HbParcelCard, ParcelStepper } from "../../src/components/orders/Parcels";
@@ -101,8 +101,10 @@ import { Button, ButtonGroup } from "../../src/ui/Button";
 import { remotePrintReady } from "../../src/remote-print";
 import { PressableScale } from "../../src/components/KPICard";
 import { useFeedback } from "../../src/ui/Feedback";
-import { fetchOrderLabelFile, labelOptionsFor, orderDisplayCodes, orderHasPrintableLabel, type LabelTemplate } from "../../src/labels";
+import { fetchOrderLabelFile, orderDisplayCodes, orderHasPrintableLabel, type LabelTemplate } from "../../src/labels";
 import { getIntegrations } from "../../src/api";
+import { orderLabelChoice } from "../../src/label-options";
+import { ActionSheet } from "../../src/ui/Sheet";
 import { StackHeader } from "../../src/ui/Header";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import { MerchThumb, Notice } from "../../src/ui/Studio";
@@ -168,9 +170,18 @@ export default function OrderDetail() {
   const [order, setOrder] = useState<OrderFull | null>(() => rememberedOrderRow(orderId) || null);
   // Adım şeridinde fatura adımının yeri kanal ayarından okunur; okunamazsa not yazılmaz.
   const [integrations, setIntegrations] = useState<any[]>([]);
-  useEffect(() => {
-    if (token) getIntegrations(token).then((l) => setIntegrations(Array.isArray(l) ? l : [])).catch(() => {});
-  }, [token]);
+  // T-0146: mağazanın etiket ayarı gelmeden yazdırma açılmaz (yanlış tür basılmasın); okunamazsa ilk seçenek.
+  const [integrationsReady, setIntegrationsReady] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (token)
+        getIntegrations(token)
+          .then((l) => setIntegrations(Array.isArray(l) ? l : []))
+          .catch(() => {})
+          .finally(() => setIntegrationsReady(true));
+    }, [token])
+  );
   const [loading, setLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -270,8 +281,9 @@ export default function OrderDetail() {
   const provider = providerHint || (order ? String(order.integration_provider || order.provider || order.channel || "") : "");
 
   const channel = channelKeyOf(provider || order?.channel);
-  // Web CargoLabelSidebar: ilk seçenek varsayılan şablon; Hepsiburada ve Idefix'te ikinci şablon aynı ekranda seçilir.
-  const labelOptions = labelOptionsFor(provider || String(order?.channel || ""), order?.cargo_provider);
+  // Tek "Etiketi yazdır": mağaza ayarındaki tür; diğeri "Diğer işlemler" içinde.
+  const storeTemplate = integrations.find((i) => i.id === order?.integration_id)?.label_template;
+  const label = orderLabelChoice(provider || String(order?.channel || ""), order?.cargo_provider, storeTemplate);
   const parcels = parcelPick ?? defaultParcels(order);
 
   const handlePrint = async (template: LabelTemplate) => {
@@ -534,10 +546,10 @@ export default function OrderDetail() {
 
   // Tek kolinin etiketi (kanalın varsayılan şablonu, o barkodla). Web: /hepsijet/label/{barkod} ya da ürünlü etiket ?barcode=.
   const handlePrintPart = async (barcode: string) => {
-    if (!token || !order || partPrintBusy || printBusy) return;
+    if (!token || !order || partPrintBusy || printBusy || !integrationsReady) return;
     setPartPrintBusy(barcode);
     try {
-      const file = await fetchOrderLabelFile(token, order.id, provider, { template: labelOptions[0]?.template, order, barcode });
+      const file = await fetchOrderLabelFile(token, order.id, provider, { template: label.main.template, order, barcode });
       if (file.notice) toast(file.notice);
       await printOrShare(file.path);
     } catch (e: any) {
@@ -565,7 +577,7 @@ export default function OrderDetail() {
         setNewOpen(false);
         setNewPick(null);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        const go = await confirm({ title: "Etiket yazdırılsın mı?", message: `${res.barcode} barkodlu yeni gönderinin etiketini şimdi yazdırabilirsiniz.`, confirmLabel: "Yazdır" });
+        const go = await confirm({ title: "Etiket yazdırılsın mı?", message: `${res.barcode} barkodlu yeni gönderinin etiketini şimdi yazdırabilirsiniz.`, confirmLabel: "Etiketi yazdır" });
         if (go) await handlePrintPart(res.barcode);
       }
     } catch (e: any) {
@@ -702,9 +714,9 @@ export default function OrderDetail() {
     closed: closedOrder,
   });
   const shipLabel = channel === "n11" ? "Etiketi hazırla" : "Gönderi oluştur";
-  const printOptions = primary === "print" ? labelOptions.slice(1) : labelOptions;
+  const printInCard = primary !== "print" && Boolean(cloudBarcodes || trackingNo);
   const showShipInCard = canCreateShipment && primary !== "ship";
-  const pickParcels = printOptions.some((o) => showParcelPicker(order, channel, o.template)) || (primary === "print" && showParcelPicker(order, channel, labelOptions[0]?.template || ""));
+  const pickParcels = [label.main, label.other].some((o) => o && showParcelPicker(order, channel, o.template));
   const showHbParcels = channel === "hepsiburada" && parcelSupported(order) && !closedOrder;
   // Gönderi yokken koli seçimi (Gönderi oluştur bu adedi kullanır); gönderi varken bilgi + "Koli adedini değiştir".
   const ownPickBeforeShip = ownSupported && canWriteOrder && canCreateShipment;
@@ -720,7 +732,7 @@ export default function OrderDetail() {
     ownPickBeforeShip ||
     ownInfo ||
     showHbParcels ||
-    parts.length > 0 || trackRows.length > 0 || printOptions.length > 0 || cloudInCard || showShipInCard || Boolean(printStatus) || cargoError;
+    parts.length > 0 || trackRows.length > 0 || printInCard || Boolean(label.other) || cloudInCard || showShipInCard || Boolean(printStatus) || cargoError;
   const goCustomerCard = () =>
     scrollRef.current?.scrollTo({
       y: Math.max(0, customerY.current - spacing.md),
@@ -863,12 +875,12 @@ export default function OrderDetail() {
               <ButtonGroup style={styles.primaryBtn}>
                 <Button
                   testID="print-btn"
-                  label={labelOptions.length > 1 ? `Yazdır · ${labelOptions[0].label}` : "Etiketi yazdır"}
+                  label="Etiketi yazdır"
                   variant={primaryVariant}
                 icon={<PrinterIcon size={18} color={primaryIcon} />}
-                  busy={printBusy === labelOptions[0].template}
-                  disabled={Boolean(printBusy)}
-                  onPress={() => handlePrint(labelOptions[0].template)}
+                  busy={printBusy === label.main.template}
+                  disabled={Boolean(printBusy) || !integrationsReady}
+                  onPress={() => handlePrint(label.main.template)}
                 />
                 {showCloud ? cloudButton("md") : null}
               </ButtonGroup>
@@ -1060,14 +1072,14 @@ export default function OrderDetail() {
                         testID={`part-print-${p.barcode}`}
                         onPress={partPrintBusy ? undefined : () => handlePrintPart(p.barcode)}
                         accessibilityRole="button"
-                        accessibilityLabel={`${p.title} etiketini yazdır`}
+                        accessibilityLabel={`Etiketi yazdır · ${p.title}`}
                         hitSlop={6}
                         style={[styles.pillBtn, { borderColor: colors.border, opacity: partPrintBusy && partPrintBusy !== p.barcode ? 0.5 : 1 }]}
                       >
                         {partPrintBusy === p.barcode ? (
                           <ActivityIndicator size="small" color={colors.primary} />
                         ) : (
-                          <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Yazdır</Text>
+                          <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Etiketi yazdır</Text>
                         )}
                       </PressableScale>
                       {canWriteOrder ? (
@@ -1207,7 +1219,7 @@ export default function OrderDetail() {
                   <ParcelStepper testID="parcel-stepper" value={parcels} onChange={(fn) => setParcelPick((cur) => fn(cur ?? defaultParcels(order)))} />
                 </View>
               ) : null}
-              {printOptions.length > 0 || cloudInCard || showShipInCard ? (
+              {printInCard || label.other || cloudInCard || showShipInCard ? (
                 <ButtonGroup
                   keepOrder
                   style={[
@@ -1218,19 +1230,18 @@ export default function OrderDetail() {
                     },
                   ]}
                 >
-                  {printOptions.map((opt, i) => (
+                  {printInCard ? (
                     <Button
-                      key={opt.template}
-                      testID={i === 0 && primary !== "print" ? "print-btn" : `print-${opt.template}-btn`}
+                      testID="print-btn"
                       size="sm"
                       variant="secondary"
-                      label={labelOptions.length > 1 ? opt.label : "Yazdır"}
+                      label="Etiketi yazdır"
                       icon={<PrinterIcon size={14} color={colors.primary} />}
-                      busy={printBusy === opt.template}
-                      disabled={Boolean(printBusy)}
-                      onPress={() => handlePrint(opt.template)}
+                      busy={printBusy === label.main.template}
+                      disabled={Boolean(printBusy) || !integrationsReady}
+                      onPress={() => handlePrint(label.main.template)}
                     />
-                  ))}
+                  ) : null}
                   {cloudInCard ? cloudButton("sm") : null}
                   {showShipInCard ? (
                     <Button
@@ -1241,6 +1252,17 @@ export default function OrderDetail() {
                       icon={<TruckIcon size={14} color={colors.primary} />}
                       busy={shipBusy}
                       onPress={handleCreateShipment}
+                    />
+                  ) : null}
+                  {label.other ? (
+                    <Button
+                      testID="label-more-btn"
+                      size="sm"
+                      label="Diğer işlemler"
+                      variant="secondary"
+                      busy={printBusy === label.other.template}
+                      disabled={Boolean(printBusy) || !integrationsReady}
+                      onPress={() => setMoreOpen(true)}
                     />
                   ) : null}
                 </ButtonGroup>
@@ -1473,6 +1495,15 @@ export default function OrderDetail() {
           </LineGroup>
         </SafeAnimatedView>
       </ScrollView>
+      <ActionSheet
+        testID="label-more-sheet"
+        visible={moreOpen}
+        title="Diğer işlemler"
+        onClose={() => setMoreOpen(false)}
+        actions={label.other ? [{ key: "other-label", testID: "print-other-label-btn", label: "Diğer etiket türüyle yazdır", onPress: () => handlePrint(label.other!.template) }] : []}
+      >
+        {label.other ? <Text style={[type.footnote, { color: colors.textSecondary }]}>{`Basılacak tür: ${label.other.label}`}</Text> : null}
+      </ActionSheet>
     </View>
   );
 }

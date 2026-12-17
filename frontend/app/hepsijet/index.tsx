@@ -322,7 +322,7 @@ export default function HepsiJetScreen() {
         </Text>
         <View style={styles.shipmentActions}>
           <IconAction testID={`hepsijet-track-${x.id}`} label={`${code} gönderi durumunu güncelle`} busy={trackBusyId === x.id} onPress={() => refreshShipmentStatus(x.id)} tone="neutral" renderIcon={(c) => <RefreshIcon size={18} color={c} strokeWidth={2.2} />} />
-          <IconAction testID={`hepsijet-print-${x.id}`} label={`${code} etiketini yazdır`} busy={labelBusyId === x.id} onPress={() => printLabel(x)} tone="primary" renderIcon={(c) => <PrinterIcon size={18} color={c} strokeWidth={2.2} />} />
+          <IconAction testID={`hepsijet-print-${x.id}`} label={`Etiketi yazdır · ${code}`} busy={labelBusyId === x.id} onPress={() => printLabel(x)} tone="primary" renderIcon={(c) => <PrinterIcon size={18} color={c} strokeWidth={2.2} />} />
           <IconAction testID={`hepsijet-cloud-${x.id}`} label={`${code} etiketini bulut yazdırmaya gönder`} busy={cloudBusyId === x.id} onPress={() => cloudPrintLabel(x)} tone="primary" renderIcon={(c) => <CloudIcon size={18} color={c} strokeWidth={2.2} />} />
           <IconAction testID={`hepsijet-delete-${x.id}`} label={`${code} etiketini sil`} busy={deleteBusyId === x.id} onPress={() => deleteShipment(x.id)} tone="error" renderIcon={(c) => <TrashIcon size={18} color={c} />} />
         </View>

@@ -96,9 +96,11 @@ t("ürün kartında kanal ayrıntıları", () => {
 t("kanal ayarı kartları: hiçbiri uymuyorsa ayar yok", () => {
   const all = { manageCatalog: true, integrations: true, inventory: true, settings: true };
   const none = { manageCatalog: false, integrations: false, inventory: false, settings: false };
-  assert.deepEqual(m.channelCards("Amazon", all), { import: true, invoice: true, amazon: true, any: true });
-  assert.deepEqual(m.channelCards("n11", all), { import: true, invoice: false, amazon: false, any: true });
+  assert.deepEqual(m.channelCards("Amazon", all), { import: true, invoice: true, amazon: true, label: true, any: true });
+  assert.deepEqual(m.channelCards("n11", all), { import: true, invoice: false, amazon: false, label: false, any: true });
   assert.equal(m.channelCards("website", all).any, false);
+  assert.equal(m.channelCards("shopify", all).any, true); // T-0146: yalnız kargo etiketi kartı
+  assert.equal(m.channelCards("shopify", none).any, false);
   assert.equal(m.channelCards("trendyol", none).any, false);
   assert.equal(m.channelCards("amazon", { ...none, inventory: true }).any, true);
   assert.equal(m.channelCards("", all).any, false);
