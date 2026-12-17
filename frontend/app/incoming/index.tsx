@@ -19,6 +19,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useDebounce } from "../../src/hooks/useDebounce";
 import { usePagedList } from "../../src/hooks/usePagedList";
 import { openBase64Pdf } from "../../src/pdf";
+import { HtmlDocumentModal } from "../../src/components/HtmlDocumentModal";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../../src/theme/tokens";
 import { formatDate, formatMoney } from "../../src/utils";
@@ -56,6 +57,7 @@ export default function IncomingInvoicesScreen() {
   const [required, setRequired] = useState(false);
   const [unsupported, setUnsupported] = useState<Unsupported | null>(null);
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null);
+  const [htmlDoc, setHtmlDoc] = useState<string | null>(null);
   const [importOn, setImportOn] = useState(false);
   const [bulkImportOn, setBulkImportOn] = useState(false);
   const mayWrite = canManage(user, "billing");
@@ -142,9 +144,10 @@ export default function IncomingInvoicesScreen() {
     if (!token || !source || pdfBusyId) return;
     setPdfBusyId(inv.id);
     try {
-      const data = await getIncomingInvoicePdf(token, source, inv.pdf_id || inv.id);
-      if (!data) throw new Error("Fatura görüntüsü alınamadı.");
-      await openBase64Pdf(data, `gelen-fatura-${inv.invoice_no || inv.id}`);
+      const view = await getIncomingInvoicePdf(token, source, inv.pdf_id || inv.id);
+      if (!view) throw new Error("Fatura görüntüsü alınamadı.");
+      if (view.kind === "html") setHtmlDoc(view.html);
+      else await openBase64Pdf(view.data, `gelen-fatura-${inv.invoice_no || inv.id}`);
     } catch (e: any) {
       toast(e?.message || "Fatura açılamadı.", "error");
     } finally {
@@ -345,6 +348,7 @@ export default function IncomingInvoicesScreen() {
           />
         </>
       )}
+      <HtmlDocumentModal html={htmlDoc} onClose={() => setHtmlDoc(null)} />
     </View>
   );
 }

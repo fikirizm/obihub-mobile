@@ -12,6 +12,7 @@ import { warningOf } from "../../src/expense-kinds";
 import { getExpenseCopy } from "../../src/api-gider";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canManage } from "../../src/auth/permissions";
+import { CategoryPicker } from "../../src/components/CategoryPicker";
 import { newIdempotencyKey } from "../../src/api";
 import { fxFields, fxSummary, payAccountsFor, PURCHASE_CURRENCIES } from "../../src/manual-fx";
 import { cleanPayment, LEGACY_DUPLICATE, legacyAckValid, paymentMissing, paymentResultText, paymentStates } from "../../src/api-iceri-al";
@@ -602,12 +603,15 @@ export default function ManualExpenseScreen() {
           {categories === null ? (
             <Text style={[type.caption, styles.pad, { color: colors.textTertiary }]}>Kategoriler yüklenemedi; kategorisiz kaydedebilirsiniz.</Text>
           ) : (
-            <ChipRow>
-              <Chip testID="cat-none" label="Kategorisiz" selected={!f.categoryId} onPress={() => set({ categoryId: "" })} />
-              {categories.map((c) => (
-                <Chip key={c.id} testID={`cat-${c.id}`} label={c.name} selected={f.categoryId === c.id} onPress={() => set({ categoryId: c.id })} />
-              ))}
-            </ChipRow>
+            <CategoryPicker
+              token={token || ""}
+              testPrefix="cat"
+              categories={[{ id: null, name: "Kategorisiz" }, ...categories]}
+              selected={f.categoryId || null}
+              onSelect={(id) => set({ categoryId: id || "" })}
+              onAdded={(c) => setCategories((prev) => [...(prev || []), c as { id: string; name: string }])}
+              canCreate={mayWrite}
+            />
           )}
 
           <SectionTitle title="Kalemler" action={<Text style={[type.caption, tabular, { color: colors.textTertiary }]}>{`${f.lines.length} satır`}</Text>} />

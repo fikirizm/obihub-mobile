@@ -48,7 +48,7 @@ import { StackHeader } from "../../src/ui/Header";
 import { LineGroup, IconTile } from "../../src/ui/ListRow";
 import { SearchField } from "../../src/ui/SearchField";
 import type { HepsiJetManualCustomer, HepsiJetManualShipment } from "../../src/types";
-import type { StatusKind } from "../../src/utils";
+import { hepsiJetDone, hepsiJetStatusKind, hepsiJetStatusText } from "../../src/hepsijet-status";
 
 const initialsOf = (name: string) =>
   String(name || "?")
@@ -128,8 +128,7 @@ export default function HepsiJetScreen() {
       const active = shipments
         .filter((shipment) => Boolean(shipment.barcode))
         .filter((shipment) => {
-          const st = shipmentStage(shipment.status);
-          return !["delivered", "cancelled"].includes(st) && !String(shipment.status || "").toLocaleLowerCase("tr-TR").includes("iade");
+          return !hepsiJetDone(shipment.status);
         })
         .slice(0, 8);
       if (!active.length) return;
@@ -316,7 +315,7 @@ export default function HepsiJetScreen() {
           <Text style={[type.bodyStrong, tabular, styles.fill, { color: colors.textPrimary }]} numberOfLines={1}>
             #{code}
           </Text>
-          <StatusBadge label={shipmentStatusText(x.status)} kind={shipmentStatusKind(x.status)} />
+          <StatusBadge label={hepsiJetStatusText(x.status)} kind={hepsiJetStatusKind(x.status)} />
         </View>
         <Text style={[type.footnote, tabular, { color: colors.textSecondary, marginTop: spacing.xxs }]} numberOfLines={2}>
           {x.customer_name || x.customer?.full_name || "Alıcı"} · {x.total_parcels || 1} paket · {x.total_desi || x.desi || 1} desi
@@ -417,76 +416,6 @@ export default function HepsiJetScreen() {
 }
 
 // Durum metni HepsiJet'ten ham gelir; Türkçe harfler sadeleştirilip karşılaştırılır.
-function foldStatus(statusRaw?: string) {
-  return String(statusRaw || "")
-    .toLocaleLowerCase("tr-TR")
-    .replace(/\u0307/g, "")
-    .replace(/ı/g, "i")
-    .replace(/ğ/g, "g")
-    .replace(/ş/g, "s")
-    .replace(/ö/g, "o")
-    .replace(/ü/g, "u")
-    .replace(/ç/g, "c")
-    .trim();
-}
-
-type ShipmentStage = "failed" | "delivered" | "courier" | "branch" | "transit" | "pickup" | "cancelled" | "unknown";
-
-// Yalnızca "teslim edildi" teslim sayılır; "teslimat şubesinde", "teslim alınacak" ve
-// "teslim edilemedi" ayrı durumlardır (web paneliyle aynı eşleştirme).
-function shipmentStage(statusRaw?: string): ShipmentStage {
-  const s = foldStatus(statusRaw);
-  if (!s) return "unknown";
-  if (s.includes("teslim edilemedi") || s.includes("undelivered") || s.includes("not delivered")) return "failed";
-  if (s.includes("teslim edildi") || s.includes("delivered")) return "delivered";
-  if (s.includes("kurye") || s.includes("out_for_delivery") || s.includes("dagitima")) return "courier";
-  if (s.includes("sube") || s.includes("branch")) return "branch";
-  if (s.includes("teslim alinacak") || s.includes("pickup") || s.includes("accept") || s.includes("created")) return "pickup";
-  if (s.includes("cancel") || s.includes("iptal")) return "cancelled";
-  if (s.includes("transit") || s.includes("kargo") || s.includes("ship") || s.includes("transfer") || s.includes("yolda") || s.includes("dagitim")) return "transit";
-  return "unknown";
-}
-
-function shipmentStatusText(statusRaw?: string) {
-  switch (shipmentStage(statusRaw)) {
-    case "failed":
-      return "Teslim edilemedi";
-    case "delivered":
-      return "Teslim edildi";
-    case "courier":
-      return "Kurye dağıtıma çıktı";
-    case "branch":
-      return "Teslimat şubesinde";
-    case "transit":
-      return "Dağıtım sürecinde";
-    case "pickup":
-      return "Teslim alınacak";
-    case "cancelled":
-      return "İptal";
-    default:
-      return String(statusRaw || "").trim() || "Bilinmiyor";
-  }
-}
-
-// Rozet rengi, durum metniyle aynı eşleştirmeyi kullanır.
-function shipmentStatusKind(statusRaw?: string): StatusKind {
-  switch (shipmentStage(statusRaw)) {
-    case "delivered":
-      return "success";
-    case "courier":
-    case "branch":
-    case "transit":
-      return "info";
-    case "pickup":
-      return "warning";
-    case "failed":
-    case "cancelled":
-      return "error";
-    default:
-      return "neutral";
-  }
-}
-
 function IconAction({
   label,
   onPress,

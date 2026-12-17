@@ -75,6 +75,7 @@ export default function NewPartyScreen() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const [taxNo, setTaxNo] = useState("");
   const [taxOffice, setTaxOffice] = useState("");
   const [address, setAddress] = useState("");
@@ -114,6 +115,7 @@ export default function NewPartyScreen() {
         setName(String(c?.name || ""));
         setPhone(String(c?.phone || ""));
         setEmail(String(c?.email || ""));
+        setCode(String(c?.code || ""));
         setTaxNo(String(c?.tax_no || ""));
         setTaxOffice(String(c?.tax_office || ""));
         setAddress(String(c?.address || ""));
@@ -205,6 +207,7 @@ export default function NewPartyScreen() {
           contact_role: role,
           customer_type: kind,
           name,
+          code,
           phone,
           email,
           tax_no: taxNo,
@@ -224,6 +227,7 @@ export default function NewPartyScreen() {
         contact_role: role,
         customer_type: kind,
         name,
+        code,
         phone,
         email,
         tax_no: taxNo,
@@ -386,6 +390,7 @@ export default function NewPartyScreen() {
               autoCapitalize="words"
               error={errors.name}
             />
+            <FormField testID="party-code" label="Cari kodu" hint="İsteğe bağlı" value={code} onChangeText={setCode} placeholder="ör. C-001" maxLength={50} autoCapitalize="characters" />
             <FormField
               testID="party-tax-no"
               label={

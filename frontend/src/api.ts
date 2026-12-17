@@ -1,7 +1,8 @@
 import { isPasswordReject } from "./account-deletion";
 import { INACTIVE_TEXT, mentionsSubscription, safeServerText, SUBSCRIPTION_LOCK_PREFIX } from "./store-safe";
 import Constants from "expo-constants";
-import { boxRows, inboxListPath, incomingSources, pdfPath } from "./incoming-source";
+import { archivedIds } from "./archived-products";
+import { boxRows, inboxListPath, incomingSources, incomingView, pdfPath } from "./incoming-source";
 // Premium ObiHub API client targeting api.obihub.app/api by default.
 // Override via EXPO_PUBLIC_OBIHUB_API_URL env if needed.
 
@@ -659,7 +660,7 @@ function escapeSearch(text: string) {
 
 // Ürün listesi: stok ve fiyat iki ayrı uçtan gelir, ürün kimliğiyle birleştirilir.
 // Adına rağmen bu uçlar yerel ürün verisini okur; Paraşüt bağlantısı gerekmez.
-export async function getCatalog(
+async function getCatalogRaw(
   token: string,
   options: { page?: number; perPage?: number; search?: string } = {}
 ): Promise<{ products: CatalogProduct[]; channels: ChannelRef[]; total: number; page: number; perPage: number }> {
@@ -714,6 +715,31 @@ export async function getCatalog(
     stockPushWarning: i.stock_push_warning ? String(i.stock_push_warning) : null,
   }));
   return { products, channels, total: Number(stock?.total ?? products.length), page, perPage };
+}
+
+// T-0229 / T-0170: arşivli ürünler listede ve seçicide görünmez. `total` görünen sayı, `rawTotal` sunucu sayfalaması içindir.
+const archivedCache = new Map<string, Set<string>>();
+export async function getCatalog(token: string, options: { page?: number; perPage?: number; search?: string; includeArchived?: boolean } = {}) {
+  const search = (options.search || "").trim();
+  const key = `${token}|${search}`;
+  let page = Math.max(1, options.page ?? 1);
+  // İlk sayfa arşiv kümesini yeniden okur; sonraki sayfalar aynı kümeyi kullanır. Okunamazsa liste süzülmeden açılır.
+  const cached = page > 1 ? archivedCache.get(key) : undefined;
+  const readArchived = options.includeArchived
+    ? Promise.resolve(new Set<string>())
+    : cached
+      ? Promise.resolve(cached)
+      : archivedIds((path) => request<unknown>(path, { method: "GET" }, token), search)
+          .then((ids) => (archivedCache.set(key, ids), ids))
+          .catch(() => new Set<string>());
+  let [res, archived] = await Promise.all([getCatalogRaw(token, options), readArchived]);
+  let visible = res.products.filter((p) => !archived.has(p.id));
+  // Sayfanın tamamı arşivliyse sonraki sayfaya geçilir (boş sayfa listeyi durdurmasın).
+  while (!visible.length && res.products.length && page * res.perPage < res.total) {
+    res = await getCatalogRaw(token, { ...options, page: ++page });
+    visible = res.products.filter((p) => !archived.has(p.id));
+  }
+  return { ...res, products: visible, total: Math.max(visible.length, res.total - archived.size), rawTotal: res.total };
 }
 
 // Sunucu boş `sync_targets` listesini "bağlı tüm kanallar" sayar. Hiçbir kanala gönderilmemesi
@@ -1124,8 +1150,9 @@ export async function getIncomingInvoices(token: string, source: IncomingSource,
 export async function getIncomingInvoicePdf(token: string, source: string, id: string) {
   const path = pdfPath(source, id);
   if (!path) throw new Error("Bu kaynakta fatura görüntüsü yok.");
-  const d = await request<{ data_base64?: string; data?: string }>(path, { method: "GET" }, token);
-  return d?.data_base64 || d?.data || "";
+  const d = await request<{ data_base64?: string; data?: string; html?: string }>(path, { method: "GET" }, token);
+  // T-0229 / T-0111: PDF yoksa sunucu UBL'den HTML görünümü döndürür.
+  return incomingView(d);
 }
 
 // ---------------------------------------------------------------------------

@@ -74,6 +74,12 @@ export function monitorRows(resp: any): MonitorRow[] {
 export const publicationText = (s: any) =>
   s?.is_published ? "Mağaza yayında; müşteriler ürünleri görüp sipariş verebilir." : `Mağaza kapalı; ziyaretçiler "${s?.message || "Yakında buradayız"}" sayfasını görür.`;
 
+// T-0229 / T-0220: yayın kapalıyken eksik zorunlu şirket bilgisi (web companyMissingText); yayındaki mağaza kapatılabilir kalır.
+export const companyMissingText = (s: any): string => {
+  const missing: any[] = !s?.is_published && Array.isArray(s?.company_missing) ? s.company_missing : [];
+  return missing.length ? `Yayına almak için zorunlu şirket bilgileri eksik: ${missing.map((m) => m.label).join(", ")}. Web panelinde doldurup taslağı kaydedin.` : "";
+};
+
 export function reservationText(s: any) {
   if (!s?.enabled) return s?.server_ready ? "Kapalı" : "Kapalı · mağaza sepet bağlantısı hazır değil";
   const parts = [`Açık · sepetteki ürün ${Number(s.reservation_minutes) || 15} dakika ayrılır`];

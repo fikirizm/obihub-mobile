@@ -84,6 +84,8 @@ function alertTarget(alert: SmartAlert, user: User | null): (() => void) | undef
   }
   const stock = stockAlertParams(path);
   if (stock && (canAccess(user, "catalog") || canAccess(user, "inventory"))) return () => router.push({ pathname: "/products", params: stock });
+  // T-0229 / T-0171: "stok turu tamamlanamadı" uyarısı (Bağlantıyı kontrol et).
+  if (path === "/ayarlar/muhasebe" && canAccess(user, "integrations")) return () => router.push("/(tabs)/integrations");
   if (path === "/entegrasyon-isleri" && canAccess(user, "catalog")) return () => router.push("/jobs");
   return undefined;
 }

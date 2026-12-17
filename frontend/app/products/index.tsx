@@ -160,7 +160,7 @@ export default function ProductsScreen() {
           const all = [...first.products];
           const pages = Math.min(
             SCAN_MAX_PAGES,
-            Math.ceil(first.total / SCAN_PER_PAGE),
+            Math.ceil(first.rawTotal / SCAN_PER_PAGE),
           );
           for (let p = 2; p <= pages; p += SCAN_PARALLEL) {
             const batch = [];
@@ -182,7 +182,7 @@ export default function ProductsScreen() {
           setTotal(low.length);
           setPage(1);
           setScanLimit(
-            first.total > pages * SCAN_PER_PAGE ? pages * SCAN_PER_PAGE : null,
+            first.rawTotal > pages * SCAN_PER_PAGE ? pages * SCAN_PER_PAGE : null,
           );
           setError(null);
           return;
@@ -203,7 +203,7 @@ export default function ProductsScreen() {
           return [...prev, ...res.products.filter((p) => !known.has(p.id))];
         });
         setTotal(res.total);
-        setPage(nextPage);
+        setPage(res.page);
         setScanLimit(null);
         setError(null);
       } catch (e: any) {
