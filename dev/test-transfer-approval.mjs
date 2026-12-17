@@ -130,7 +130,7 @@ await t("ekran bağları: ayrıntıda bant, listede rozet, onaydan sonra liste t
   const detail = read("app/orders/[id].tsx"), list = read("app/(tabs)/orders.tsx"), row = read("src/components/OrderRow.tsx");
   assert.match(detail, /<TransferApproval[\s\S]*?canConfirm=\{canConfirmTransfer\(user\)\}/);
   assert.match(detail, /primaryAction\(\{\s*transferPending/);
-  assert.match(detail, /<YurticiCard[^\n]*secondary=\{transferPending\}/, "havale beklerken ikinci dolu düğme yok");
+  assert.match(detail, /<YurticiCard[^\n]*secondary=\{transferPending \|\| returnWaiting\}/, "havale beklerken ikinci dolu düğme yok");
   assert.match(detail, /markOrdersChanged\(\)/);
   assert.match(list, /useFocusEffect\([\s\S]*?takeOrdersChanged\(\)/);
   assert.match(row, /Havale bekleniyor|TRANSFER_LABEL/);

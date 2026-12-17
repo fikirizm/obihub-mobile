@@ -34,6 +34,8 @@ import {
 } from "../../src/api-siparis";
 import { canConfirmTransfer, canManage } from "../../src/auth/permissions";
 import { TransferApproval } from "../../src/components/orders/TransferApproval";
+import { OrderReturns } from "../../src/components/orders/OrderReturns";
+import { hasWebReturn } from "../../src/web-return";
 import { YurticiCard } from "../../src/components/orders/YurticiCard";
 import { attentionText, canRetryParasutPayment, parasutPaymentPath, parasutPaymentResult, createResult, displayNumber, invoiceBadge, invoiceErrorText, openTarget, shareErrorText } from "../../src/order-invoice";
 import { request } from "../../src/api";
@@ -687,6 +689,10 @@ export default function OrderDetail() {
   const currentStatus = currentStatusOption(order.status, ORDER_STATUS_OPTIONS);
   // Ekranda tek birincil (mavi) eylem: işleme al > fatura kes > gönderi oluştur > yazdır.
   const transferPending = awaitingTransfer(order as any);
+  // T-0226: iade kararı beklerken ekranın dolu düğmesi iade kartındadır.
+  const returnWaiting = hasWebReturn(order as any) && (order as any).return_request?.state === "requested";
+  const primaryVariant = returnWaiting ? "secondary" : "primary";
+  const primaryIcon = returnWaiting ? colors.primary : colors.onPrimary;
   const primary = primaryAction({
     transferPending,
     takeNeeded,
@@ -788,8 +794,21 @@ export default function OrderDetail() {
         {isUndelivered(order as any) ? (
           <Notice testID="order-undelivered" tone="warn" style={styles.notice} title="Teslim edilemedi" text={UNDELIVERED_NOTE} />
         ) : null}
+        {/* T-0226: web mağazası iade talebi — karar ve izleme burada (web OrderReturns). */}
+        {hasWebReturn(order as any) ? (
+          <OrderReturns
+            key={`iade-${order.id}`}
+            orderId={String(order.id)}
+            token={token}
+            canManage={canWriteOrder}
+            onDone={() => {
+              markOrdersChanged();
+              load(true);
+            }}
+          />
+        ) : null}
         {/* Dalga 5a: pazaryeri iade talebi — yalnız bilgi; stoğu geri alma web'deki öneriyle onaylanır, otomatik stok girişi yok. */}
-        {returnBadge(order as any) ? (
+        {returnBadge(order as any) && !hasWebReturn(order as any) ? (
           <Notice
             testID="order-return-request"
             tone="warn"
@@ -824,7 +843,8 @@ export default function OrderDetail() {
               <Button
                 testID="invoice-create-btn"
                 label={badge.action === "retry" ? "Faturayı tekrar dene" : "Faturalandır"}
-                icon={<FileTextIcon size={18} color={colors.onPrimary} />}
+                variant={primaryVariant}
+                icon={<FileTextIcon size={18} color={primaryIcon} />}
                 busy={invoiceBusy}
                 onPress={handleCreateInvoice}
                 style={styles.primaryBtn}
@@ -833,7 +853,8 @@ export default function OrderDetail() {
               <Button
                 testID="create-shipment-btn"
                 label={shipLabel}
-                icon={<TruckIcon size={18} color={colors.onPrimary} />}
+                variant={primaryVariant}
+                icon={<TruckIcon size={18} color={primaryIcon} />}
                 busy={shipBusy}
                 onPress={handleCreateShipment}
                 style={styles.primaryBtn}
@@ -843,7 +864,8 @@ export default function OrderDetail() {
                 <Button
                   testID="print-btn"
                   label={labelOptions.length > 1 ? `Yazdır · ${labelOptions[0].label}` : "Etiketi yazdır"}
-                  icon={<PrinterIcon size={18} color={colors.onPrimary} />}
+                  variant={primaryVariant}
+                icon={<PrinterIcon size={18} color={primaryIcon} />}
                   busy={printBusy === labelOptions[0].template}
                   disabled={Boolean(printBusy)}
                   onPress={() => handlePrint(labelOptions[0].template)}
@@ -1236,7 +1258,7 @@ export default function OrderDetail() {
           </SafeAnimatedView>
         ) : null}
 
-        <YurticiCard order={order} onChanged={() => load(true)} secondary={transferPending} />
+        <YurticiCard order={order} onChanged={() => load(true)} secondary={transferPending || returnWaiting} />
 
         <SafeAnimatedView entering={FadeInDown.delay(90).duration(380)}>
           <SectionTitle title="Fatura" />

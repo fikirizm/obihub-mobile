@@ -177,6 +177,7 @@ export async function getOrders(
 }
 
 export type OrderStats = {
+  return_requests?: number;
   total: number;
   pending: number;
   processing: number;

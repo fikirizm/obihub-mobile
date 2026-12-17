@@ -20,8 +20,8 @@ const g = (k) => m.ORDER_GROUPS.find((x) => x.key === k);
 
 // Sözleşme (13 Kas 2026, backend/order_status.py ORDER_STATUS_GROUPS): GET /orders?status_group=…, /orders/stats → groups.
 t("gruplar sunucu gruplarıyla bire bir: Tümü, Bekleyen, Gönderime hazır, Kargoda, Tamamlandı, İptal, İade, Silinmiş", () => {
-  assert.deepEqual(m.ORDER_GROUPS.map((x) => x.key), ["all", "pending", "ready_to_ship", "shipped", "delivered", "cancelled", "returned", "deleted"]);
-  assert.deepEqual(m.ORDER_GROUPS.map((x) => x.label), ["Tümü", "Bekleyen", "Gönderime hazır", "Kargoda", "Tamamlandı", "İptal", "İade", "Silinmiş"]);
+  assert.deepEqual(m.ORDER_GROUPS.map((x) => x.key), ["all", "pending", "ready_to_ship", "shipped", "delivered", "cancelled", "returned", "return_requests", "deleted"]);
+  assert.deepEqual(m.ORDER_GROUPS.map((x) => x.label), ["Tümü", "Bekleyen", "Gönderime hazır", "Kargoda", "Tamamlandı", "İptal", "İade", "İade talepleri", "Silinmiş"]);
 });
 t("çip sayıları stats.groups'tan; toplama yok; groups yoksa sayı yok", () => {
   const st = { total: 74, pending: 12, processing: 8, groups: { all: 74, pending: 20, ready_to_ship: 3, shipped: 18, delivered: 25, cancelled: 4, returned: 2, deleted: 2 } };
@@ -33,6 +33,15 @@ t("çip sayıları stats.groups'tan; toplama yok; groups yoksa sayı yok", () =>
   assert.equal(m.groupCount(null, "shipped"), undefined);
   assert.equal(m.groupCount({ total: 3, pending: 1, processing: 1 }, "pending"), undefined);
   assert.equal(m.groupCount({ groups: { all: 3 } }, "shipped"), 0);
+});
+t("İade talepleri durum grubu değil: sayı stats.return_requests; iş yokken sekme gizli, seçiliyse kalır (web)", () => {
+  assert.equal(m.groupCount({ return_requests: 3, groups: { all: 9 } }, "return_requests"), 3);
+  const keys = (stats, cur) => m.visibleGroups(stats, cur).map((x) => x.key).includes("return_requests");
+  assert.equal(keys({ return_requests: 0, groups: {} }, "all"), false);
+  assert.equal(keys(null, "all"), false);
+  assert.equal(keys({ return_requests: 2, groups: {} }, "all"), true);
+  assert.equal(keys({ return_requests: 0, groups: {} }, "return_requests"), true);
+  assert.equal(m.orderQuery({ group: "return_requests" }).statusGroup, "return_requests");
 });
 t("sunucu sorgusu status_group ile; Tümü'de grup gönderilmez; mağaza ve arama birlikte", () => {
   assert.deepEqual(m.orderQuery({ group: "returned", integrationId: "i1", search: "  ayşe " }), { statusGroup: "returned", integrationId: "i1", search: "ayşe" });
