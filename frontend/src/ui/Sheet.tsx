@@ -1,6 +1,6 @@
 // Alttan açılan sade pencere (T-0144 Design Lab dialog): başlık + kapat, içerik ince çizgili satırlar.
 import React from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeProvider";
 import { spacing } from "../theme/tokens";
@@ -13,7 +13,8 @@ export function Sheet({ visible, title, sub, onClose, children, testID }: { visi
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.root}>
+      {/* iOS: alandaki klavye pencereyi örtmesin (T-0228 yanıt alanı). */}
+      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} onPress={onClose} accessibilityLabel="Kapat" accessibilityRole="button" />
         <View testID={testID} style={[styles.panel, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.head}>
@@ -25,11 +26,11 @@ export function Sheet({ visible, title, sub, onClose, children, testID }: { visi
             </PressableScale>
           </View>
           {sub ? <Text style={[styles.sub, { color: colors.textSecondary }]}>{sub}</Text> : null}
-          <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ paddingHorizontal: spacing.lg }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }} contentContainerStyle={{ paddingHorizontal: spacing.lg }}>
             {children}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

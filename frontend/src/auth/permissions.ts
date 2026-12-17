@@ -65,6 +65,7 @@ const ROUTE_AREAS: Record<string, Area[]> = {
   // Netgsm SMS: GET /netgsm Ayarlar modülüyle açılır (team_access ("netgsm","mod",("settings",))).
   sms: ["settings"],
   "company-profile": ["settings"],
+  "web-reviews": ["settings", "customers"],
   "parasut-company": ["settings"],
   reports: ["reports"],
   "finance-reports": ["reports"],
@@ -85,6 +86,10 @@ export function isOwner(user: (User & { is_owner?: boolean }) | null | undefined
 export function canConfirmTransfer(user: (User & { is_owner?: boolean }) | null | undefined): boolean {
   return Boolean(user) && isOwner(user) && ["owner", "admin"].includes(String(user?.role || "owner").trim().toLowerCase());
 }
+
+// T-0228: web ürün yorumları (sunucu routers/website_reviews.can_read/can_write): Ayarlar ya da Cariler yetkisi.
+export const canSeeReviews = (user: User | null | undefined) => canAccess(user, "settings") || canAccess(user, "customers");
+export const canModerateReviews = (user: User | null | undefined) => canManage(user, "settings") || canManage(user, "customers");
 
 // D-30 reddi: sunucunun Türkçe açıklaması olduğu gibi gösterilir.
 export function permissionDeniedText(e: any): string | null {

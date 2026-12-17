@@ -83,6 +83,11 @@ if (undel) Object.assign(undel, { trendyol_status: "UnDelivered" });
 Object.assign(orders[4], { parasut_invoice_id: "inv1", invoice_number: "OBI2026000123" });
 orders[7].status = "deleted";
 // Faz A: ObiHub web mağaza siparişi (havale bekleniyor) en üstte; onay: POST /settings/website/transfers/{id}/confirm.
+const reviews = [
+  { id: "rv1", product_name: "Seramik Kupa", author_name: "Ayşe Yılmaz", rating: 5, title: "Çok beğendim", body: "Paketleme özenliydi, kupa beklediğimden kaliteli.", status: "pending", verified_buyer: true, created_at: "2026-12-16T09:30:00+00:00", reply: null, revision: 1 },
+  { id: "rv2", product_name: "Bambu Altlık", author_name: "Mehmet Kaya", rating: 3, title: "", body: "Rengi fotoğraftakinden bir ton koyu geldi.", status: "pending", verified_buyer: false, created_at: "2026-12-15T14:05:00+00:00", reply: null, revision: 1 },
+  { id: "rv3", product_name: "Seramik Kupa", author_name: "Zeynep Demir", rating: 4, title: "Güzel", body: "Hızlı geldi.", status: "published", verified_buyer: true, created_at: "2026-12-10T11:00:00+00:00", reply: { text: "Teşekkür ederiz!", created_at: "2026-12-11T08:00:00+00:00" }, revision: 2 },
+];
 orders.unshift({ ...orders[1], return_request: null, id: "ow1", channel: "website", integration_id: "website:u1", channel_order_id: "OWabc123", customer_name: "Ayşe Yılmaz", dealer_customer_id: "c1", dealer_group_id: "g1",
   status: "pending", payment_status: "awaiting_transfer", payment_method: "bank_transfer", shipping_fee: 49.9, total_amount: 1249.9,
   created_at: new Date().toISOString(), order_date: new Date().toISOString(),
@@ -453,7 +458,7 @@ http
     }
     if (url.pathname === "/__mode") {
       for (const k in remembered) delete remembered[k];
-      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal", "obiOff", "obiCap", "transferExpired"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
+      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal", "obiOff", "obiCap", "transferExpired", "reviewConflict"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
       return send(res, 200, state);
     }
     console.log(req.method, path, JSON.stringify(state));
@@ -465,6 +470,30 @@ http
         res.writeHead(E[0], { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Expose-Headers": "Retry-After", ...(E[0] === 429 ? { "Retry-After": "420" } : {}) });
         return res.end(JSON.stringify({ code: E[1], detail: E[2] }));
       }
+    }
+    // T-0228 ürün yorumları; /__mode?reviewConflict=1 → yazmalar 409.
+    if (path === "/settings/website/reviews" && req.method === "GET") {
+      const st = url.searchParams.get("status") || "all";
+      const list = reviews.filter((r) => st === "all" || r.status === st);
+      const counts = { pending: 0, published: 0, hidden: 0 };
+      reviews.forEach((r) => counts[r.status]++);
+      return send(res, 200, { items: list, counts, total: list.length, page: 1, pages: 1 });
+    }
+    const rv = path.match(/^\/settings\/website\/reviews\/([^/]+)\/(status|reply)$/);
+    if (rv && (req.method === "POST" || req.method === "PUT")) {
+      let rawRv = "";
+      req.on("data", (c) => (rawRv += c));
+      return req.on("end", () => {
+        const b = JSON.parse(rawRv || "{}");
+        const r = reviews.find((x) => x.id === rv[1]);
+        console.log("WRITE", path, rawRv);
+        if (!r) return send(res, 404, { code: "REVIEW_NOT_FOUND", detail: "Yorum bulunamadı." });
+        if ((state.reviewConflict && state.reviewConflict !== "0") || b.expected_revision !== r.revision) return send(res, 409, { code: "REVISION_CHANGED", detail: "Yorum değişti. Yeniden yükleyip deneyin." });
+        if (rv[2] === "status") r.status = b.status;
+        else r.reply = b.text ? { text: b.text, created_at: new Date().toISOString() } : null;
+        r.revision++;
+        send(res, 200, { review: r });
+      });
     }
     // Uzun oturum denemesi (/__mode?expire=1): giriş "acc-old" verir; bu anahtarla her istek 401 döner. /auth/refresh
     // geçerli yenileme anahtarıyla "acc-N" + yeni yenileme anahtarı verir (her kullanımda değişir); eski anahtar 401.

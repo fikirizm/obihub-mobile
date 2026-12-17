@@ -4,7 +4,7 @@
 
 export type AlertLike = { type: string; severity: string; title: string; desc?: string; action_path?: string };
 export type PendingOrders = { value: number; label?: string; hint?: string; params?: Record<string, string> } | null | undefined;
-export type AttentionGroup = "money" | "stock" | "orders" | "other";
+export type AttentionGroup = "money" | "stock" | "orders" | "reviews" | "other";
 export type AttentionItem = {
   key: string;
   group: AttentionGroup;
@@ -13,6 +13,7 @@ export type AttentionItem = {
   amount?: number;
   alert?: AlertLike;
   pending?: NonNullable<PendingOrders>;
+  count?: number;
 };
 
 const STOCK_PATHS = new Set(["/stok", "/urunler?filter=low", "/urunler?filter=out"]);
@@ -21,7 +22,7 @@ const isOrders = (a: AlertLike) => String(a.action_path || "") === "/siparisler"
 const sev = (a: AlertLike): "error" | "warning" => (a.severity === "error" ? "error" : "warning");
 const pos = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
 
-export function attentionItems(input: { overdueReceivable?: number; overduePayable?: number; alerts?: AlertLike[]; pendingOrders?: PendingOrders }): AttentionItem[] {
+export function attentionItems(input: { overdueReceivable?: number; overduePayable?: number; alerts?: AlertLike[]; pendingOrders?: PendingOrders; pendingReviews?: number }): AttentionItem[] {
   const out: AttentionItem[] = [];
   const rec = pos(input.overdueReceivable);
   const pay = pos(input.overduePayable);
@@ -35,6 +36,8 @@ export function attentionItems(input: { overdueReceivable?: number; overduePayab
   // Önce hata tonlu (ör. 3 gündür kargolanmadı), sonra bilgi (hacim düşüşü).
   orderAlerts.sort((x, y) => (sev(x.a) === sev(y.a) ? 0 : sev(x.a) === "error" ? -1 : 1));
   for (const { a, key } of orderAlerts) out.push({ key, group: "orders", severity: sev(a), alert: a });
+  const reviews = pos(input.pendingReviews);
+  if (reviews) out.push({ key: "reviews-pending", group: "reviews", severity: "warning", title: "Onay bekleyen yorum", count: reviews });
   for (const { a, key } of alerts) if (!isStock(a) && !isOrders(a)) out.push({ key, group: "other", severity: sev(a), alert: a });
   return out;
 }

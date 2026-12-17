@@ -14,7 +14,8 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { SearchField } from "../../src/ui/SearchField";
 import { loadCache, saveCache } from "../../src/offlineCache";
 import { favorites, groupMenu, pushRecent, RECENT_KEY, searchMenu, type MenuEntry } from "../../src/menu-items";
-import { canAccess, canManage, canSeeReceipts, canSell } from "../../src/auth/permissions";
+import { listPath as reviewsPath, pendingCount as reviewsPendingCount } from "../../src/web-reviews";
+import { canAccess, canManage, canSeeReceipts, canSeeReviews, canSell } from "../../src/auth/permissions";
 import { TabHeader } from "../../src/ui/Header";
 import { Button, ButtonGroup } from "../../src/ui/Button";
 import { useFeedback } from "../../src/ui/Feedback";
@@ -95,6 +96,21 @@ export default function MenuScreen() {
       };
     }, [token, canQuestions])
   );
+  // T-0228: onay bekleyen ürün yorumu rozeti; okunamazsa rozetsiz.
+  const [reviewsPending, setReviewsPending] = useState(0);
+  const canReviews = canSeeReviews(user);
+  useFocusEffect(
+    useCallback(() => {
+      if (!token || !canReviews) return setReviewsPending(0);
+      let alive = true;
+      request<any>(reviewsPath("pending", 1), { method: "GET" }, token)
+        .then((d) => alive && setReviewsPending(reviewsPendingCount(d)))
+        .catch(() => alive && setReviewsPending(0));
+      return () => {
+        alive = false;
+      };
+    }, [token, canReviews])
+  );
   const { colors, studio } = useTheme();
   const { unread } = useNotifications();
   const { confirm } = useFeedback();
@@ -124,6 +140,7 @@ export default function MenuScreen() {
     { key: "pos", group: "trade", title: "Hızlı satış", subtitle: "Barkod okut, sepete ekle, tahsil et", leading: ic(WalletIcon), route: "/pos", show: canSell(user) },
     { key: "pos-receipts", group: "trade", title: "Satış Fişleri", subtitle: "Mağaza satışları, fiş detayı ve fatura bağlantısı", leading: ic(ReceiptIcon), route: "/pos-receipts" as Href, show: canSeeReceipts(user) },
     { key: "web-store", group: "trade", title: "Web Mağaza", subtitle: "Yayın, sepet rezervasyonu ve ödemeler", leading: ic(SparkleIcon), route: "/website" as Href, show: canAccess(user, "settings") },
+    { key: "reviews", group: "trade", title: "Ürün yorumları", subtitle: "Onay, ret ve mağaza yanıtı", leading: ic(SparkleIcon), route: "/web-reviews" as Href, show: canReviews, trailing: pill(reviewsPending, false, "menu-reviews-badge") },
     { key: "returns", group: "trade", title: "İade talepleri", subtitle: "Pazaryeri iadeleri: onay, ret, stok önerisi", leading: ic(RefreshIcon), route: "/marketplace-returns" as Href, show: canAccess(user, "orders") },
     { key: "questions", group: "trade", title: "Müşteri Soruları", subtitle: "Pazaryeri soruları; cevabınız pazaryerine gider", leading: ic(MailIcon), route: "/marketplace-questions" as Href, show: canQuestions && questions.visible, trailing: questions.count > 0 ? <View testID="menu-questions-badge" style={[styles.countPill, { backgroundColor: questions.urgent ? colors.destructive : colors.primary }]}><Text style={[type.caption, { color: questions.urgent ? colors.onSolid : colors.onPrimary, fontWeight: "700" }]}>{badgeText(questions.count)}</Text></View> : undefined },
     { key: "dealers", group: "trade", title: "Web Bayileri", subtitle: "Bayi başvuruları, davetler ve bayi kartları", leading: ic(UserIcon), route: "/dealers" as Href, show: dealers.visible, trailing: pill(dealers.pending, false, "menu-dealers-badge") },
