@@ -1,20 +1,23 @@
-// Dalga B3 — ürün detayında görseller ve satış durumu.
-// Görsel: kamera / fotoğraflardan seçilir, POST /products/{id}/images (multipart) ile yüklenir. Ana görsel ve kaldırma
-// PATCH /products/{id} {images, image_url} ile (web ile aynı). Yüklenmiş görsel (uploaded_images) DELETE ile kaldırılır;
-// sunucu PATCH ile listeden çıkan yüklenmiş görseli de R2'den siler.
+// Dalga B3 / T-0227 — ürün detayında medya (görsel + kısa video) ve satış durumu.
+// Görsel: kamera / galeri, POST /products/{id}/images. Video: yalnız galeri, iOS'ta H.264 MP4'e dışa aktarılır
+// (kamera yolu .mov verir, sunucu reddeder), POST/DELETE /products/{id}/videos. Sıra: PATCH (görsel/ana görsel) +
+// PUT /products/{id}/media/order (videonun yeri); web ile aynı. Kurallar: ../product-media.
 // Satış durumu: POST /products/{id}/bulk-sales-status {open|close} — eşleşik tüm kanallarda.
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { makeMain, mediaItems, moveItem, orderFor, reorderPlan, videoMime, videoProblem, type MediaItem } from "../product-media";
 import { mainFromResponse, mediaError } from "../media-errors";
-import { deleteProductImage, patchProductImages, setProductSalesStatus, uploadProductImages, type ProductLinks, type UploadFile } from "../api-urun-stok";
+import { deleteProductImage, deleteProductVideo, getProductLinks, orderProductMedia, patchProductImages, setProductSalesStatus, uploadProductImages, uploadProductVideo, type ProductLinks, type UploadFile } from "../api-urun-stok";
 import { haptic } from "../haptics";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, spacing, type, palette } from "../theme/tokens";
 import { useFeedback } from "../ui/Feedback";
 import { Button, ButtonGroup } from "../ui/Button";
 import { LineGroup, SectionTitle } from "../ui/ListRow";
+import { ActionSheet } from "../ui/Sheet";
 import { AlertIcon, PlusIcon } from "./Icons";
 import { PressableScale } from "./KPICard";
 
@@ -31,6 +34,24 @@ const mimeOf = (a: ImagePicker.ImagePickerAsset) => {
 };
 
 // Faz A M5: hata metinleri ve yanıttaki ana görsel ../media-errors (saf, birim testli).
+
+// Sessiz döngü klip; altta poster kalır (yüklenene dek).
+function LoopVideo({ src, poster, fit }: { src: string; poster: string; fit: "cover" | "contain" }) {
+  const player = useVideoPlayer(src, (p) => {
+    p.loop = true;
+    p.muted = true;
+  });
+  // Görünüm bağlandıktan sonra: web'de kurulum anındaki play() boşa gider.
+  useEffect(() => {
+    player.play();
+  }, [player]);
+  return (
+    <View style={styles.img} pointerEvents="none">
+      {poster ? <ExpoImage source={{ uri: poster }} style={StyleSheet.absoluteFill} contentFit={fit} /> : null}
+      <VideoView player={player} style={styles.img} contentFit={fit} nativeControls={false} surfaceType="textureView" />
+    </View>
+  );
+}
 
 export function ProductMedia({
   token,
@@ -50,17 +71,23 @@ export function ProductMedia({
   const [busy, setBusy] = useState<string | null>(null);
   const images = links?.images || [];
   const main = links?.imageUrl || images[0] || "";
+  const videos = links?.videos || [];
+  const items = mediaItems(images, main, videos);
+  const [selected, setSelected] = useState<string | null>(null);
+  const selIndex = items.findIndex((m) => m.src === selected);
+  const sel: MediaItem | undefined = items[selIndex];
 
   const pick = async () => {
     if (busy) return;
     const source =
       Platform.OS === "web"
         ? "library"
-        : await choose<"camera" | "library">({
-            title: "Görsel ekle",
+        : await choose<"camera" | "library" | "video">({
+            title: "Medya ekle",
             options: [
               { value: "camera", label: "Fotoğraf çek" },
               { value: "library", label: "Fotoğraflardan seç" },
+              { value: "video", label: "Video seç" },
             ],
           });
     if (!source) return;
@@ -70,6 +97,7 @@ export function ProductMedia({
         toast(source === "camera" ? "Kamera izni verilmedi. Ayarlar'dan izin verebilirsiniz." : "Fotoğraflara erişim izni verilmedi. Ayarlar'dan izin verebilirsiniz.", "error");
         return;
       }
+      if (source === "video") return await addVideo();
       const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: source === "library", selectionLimit: MAX_FILES };
       const res = source === "camera" ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
       if (res.canceled || !res.assets?.length) return;
@@ -96,24 +124,71 @@ export function ProductMedia({
     }
   };
 
-  const act = async (url: string) => {
-    if (busy || !canEdit) return;
-    const action = await choose<"main" | "remove">({
-      title: "Görsel",
-      options: [...(url !== main ? [{ value: "main" as const, label: "Ana görsel yap" }] : []), { value: "remove" as const, label: "Kaldır" }],
-    });
-    if (!action) return;
-    if (action === "remove") {
-      const ok = await confirm({ title: "Görsel kaldırılsın mı?", message: "Görsel üründen kaldırılır.", confirmLabel: "Kaldır", destructive: true });
-      if (!ok) return;
+  // Galeriden video (web'de dosya seçici). Sunucunun hata metni olduğu gibi gösterilir.
+  const addVideo = async () => {
+    try {
+      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], videoExportPreset: ImagePicker.VideoExportPreset.H264_960x540 });
+      const a = res.canceled ? undefined : res.assets?.[0];
+      if (!a) return;
+      const problem = videoProblem(a, videos.length);
+      if (problem) {
+        toast(problem, "error");
+        return;
+      }
+      const type = videoMime(a);
+      setBusy("upload");
+      await uploadProductVideo(token, productId, { uri: a.uri, type, name: `urun-${Date.now()}.${type === "video/webm" ? "webm" : "mp4"}` });
+      toast("Video eklendi.", "success");
+      onChanged(main || null);
+    } catch (e: any) {
+      toast(e?.message || "Video yüklenemedi.", "error");
     }
+  };
+
+  // Sıralama / ana görsel: önce görsel sırası (PATCH), sonra videonun yeri (PUT).
+  const rearrange = async (after: MediaItem[]) => {
+    if (busy || !sel) return;
+    const { patch, order } = reorderPlan(items, after);
+    setSelected(null);
+    setBusy(sel.src);
+    try {
+      let nextMain = main || null;
+      let serverImages = items.filter((m) => m.type === "image").map((m) => m.src);
+      if (patch) {
+        // Dış adres ana görsel yapılınca sunucu onu R2'ye (WebP) alır: yanıttaki adres esas.
+        const r = await patchProductImages(token, productId, patch.images, patch.image_url || null);
+        nextMain = mainFromResponse(r, patch.image_url || null);
+        if (order) serverImages = (await getProductLinks(token, productId)).mediaImages;
+      }
+      if (order) await orderProductMedia(token, productId, orderFor(after, serverImages));
+      haptic.success();
+      onChanged(nextMain);
+    } catch (e: any) {
+      toast(sel.type === "video" || order ? e?.message || "Sıra kaydedilemedi." : mediaError(e).text, "error");
+      onChanged(main || null);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const remove = async () => {
+    if (busy || !sel) return;
+    const target = sel;
+    setSelected(null);
+    const video = target.type === "video";
+    const ok = await confirm({
+      title: video ? "Video kaldırılsın mı?" : "Görsel kaldırılsın mı?",
+      message: video ? "Video üründen silinir." : "Görsel üründen kaldırılır.",
+      confirmLabel: "Kaldır",
+      destructive: true,
+    });
+    if (!ok) return;
+    const url = target.src;
     setBusy(url);
     try {
-      if (action === "main") {
-        // Dış adres ana görsel yapılınca sunucu onu R2'ye (WebP) alır: yanıttaki adres esas.
-        const r = await patchProductImages(token, productId, images, url);
-        haptic.success();
-        onChanged(mainFromResponse(r, url));
+      if (target.type === "video") {
+        await deleteProductVideo(token, productId, target.videoId);
+        onChanged(main || null);
       } else {
         // Yüklenmiş görselin kimliği sunucudan (uploaded_images) ya da bu oturumdaki yüklemeden; yoksa PATCH (sunucu R2'den de siler).
         const id = uploadedIds.get(url) || links?.uploadedImages.find((u) => u.url === url)?.id;
@@ -127,10 +202,10 @@ export function ProductMedia({
           const r = await patchProductImages(token, productId, rest, nextMain);
           onChanged(mainFromResponse(r, nextMain));
         }
-        toast("Görsel kaldırıldı.", "success");
       }
+      toast(video ? "Video kaldırıldı." : "Görsel kaldırıldı.", "success");
     } catch (e: any) {
-      const err = mediaError(e);
+      const err = video ? { text: e?.message || "Video silinemedi.", reload: false } : mediaError(e);
       toast(err.text, "error");
       if (err.reload) onChanged(main || null);
     } finally {
@@ -140,25 +215,32 @@ export function ProductMedia({
 
   return (
     <View testID="product-media">
-      <SectionTitle title="Görseller" action={<Text style={[type.caption, { color: colors.textTertiary }]}>{images.length ? `${images.length} görsel` : ""}</Text>} />
+      <SectionTitle
+        title="Görseller ve video"
+        action={
+          <Text style={[type.caption, { color: colors.textTertiary }]}>
+            {[images.length ? `${images.length} görsel` : "", videos.length ? `${videos.length} video` : ""].filter(Boolean).join(" · ")}
+          </Text>
+        }
+      />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
-        {images.map((u, i) => (
+        {items.map((m, i) => (
           <PressableScale
-            key={u}
+            key={m.src}
             testID={`media-${i}`}
-            onPress={() => act(u)}
-            disabled={!canEdit}
+            onPress={() => setSelected(m.src)}
+            disabled={!canEdit && m.type === "image"}
             accessibilityRole="button"
-            accessibilityLabel={u === main ? "Ana görsel" : "Görsel"}
-            style={[styles.thumb, { borderColor: u === main ? colors.primary : colors.borderSubtle, backgroundColor: studio.merch }]}
+            accessibilityLabel={m.type === "video" ? "Video" : m.main ? "Ana görsel" : "Görsel"}
+            style={[styles.thumb, { borderColor: m.type === "image" && m.main ? colors.primary : colors.borderSubtle, backgroundColor: studio.merch }]}
           >
-            <ExpoImage source={{ uri: u }} style={styles.img} contentFit="cover" transition={150} />
-            {u === main ? (
-              <View style={[styles.mainTag, { backgroundColor: colors.primary }]}>
-                <Text style={styles.mainText}>Ana</Text>
+            {m.type === "video" ? <LoopVideo src={m.src} poster={m.poster} fit="cover" /> : <ExpoImage source={{ uri: m.src }} style={styles.img} contentFit="cover" transition={150} />}
+            {m.type === "video" || m.main ? (
+              <View style={[styles.mainTag, { backgroundColor: m.type === "video" ? palette.light.overlay : colors.primary }]}>
+                <Text style={styles.mainText}>{m.type === "video" ? "Video" : "Ana"}</Text>
               </View>
             ) : null}
-            {busy === u ? (
+            {busy === m.src ? (
               <View style={styles.busy}>
                 <ActivityIndicator color={palette.light.onSolid} />
               </View>
@@ -170,15 +252,38 @@ export function ProductMedia({
             testID="media-add"
             onPress={pick}
             accessibilityRole="button"
-            accessibilityLabel="Görsel ekle"
+            accessibilityLabel="Fotoğraf ya da video ekle"
             style={[styles.thumb, styles.add, { borderColor: colors.border }]}
           >
             {busy === "upload" ? <ActivityIndicator color={colors.primary} /> : <PlusIcon size={22} color={colors.primary} />}
             <Text style={[type.caption, { color: colors.primary, fontWeight: "600" }]}>{busy === "upload" ? "Yükleniyor" : "Ekle"}</Text>
           </PressableScale>
         ) : null}
-        {!images.length && !canEdit ? <Text style={[type.footnote, { color: colors.textTertiary }]}>Bu üründe görsel yok.</Text> : null}
+        {!items.length && !canEdit ? <Text style={[type.footnote, { color: colors.textTertiary }]}>Bu üründe görsel yok.</Text> : null}
       </ScrollView>
+      <ActionSheet
+        testID="media-sheet"
+        visible={Boolean(sel)}
+        title={sel?.type === "video" ? "Video" : "Görsel"}
+        sub={sel ? `${selIndex + 1} / ${items.length}. sırada` : undefined}
+        onClose={() => setSelected(null)}
+        actions={
+          canEdit && sel
+            ? [
+                ...(sel.type === "image" && !sel.main ? [{ key: "main", testID: "media-main", label: "Ana görsel yap", onPress: () => rearrange(makeMain(items, selIndex)) }] : []),
+                ...(selIndex > 0 ? [{ key: "left", testID: "media-left", label: "Öne al", onPress: () => rearrange(moveItem(items, selIndex, selIndex - 1)) }] : []),
+                ...(selIndex < items.length - 1 ? [{ key: "right", testID: "media-right", label: "Geriye al", onPress: () => rearrange(moveItem(items, selIndex, selIndex + 1)) }] : []),
+              ]
+            : []
+        }
+        risky={canEdit && sel ? [{ key: "remove", testID: "media-remove", label: "Kaldır", onPress: remove }] : []}
+      >
+        {sel ? (
+          <View style={[styles.preview, { backgroundColor: studio.merch }]}>
+            {sel.type === "video" ? <LoopVideo key={sel.src} src={sel.src} poster={sel.poster} fit="contain" /> : <ExpoImage source={{ uri: sel.src }} style={styles.img} contentFit="contain" />}
+          </View>
+        ) : null}
+      </ActionSheet>
     </View>
   );
 }
@@ -261,6 +366,7 @@ const styles = StyleSheet.create({
   strip: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center", minHeight: 96 },
   thumb: { width: 88, height: 88, borderRadius: radius.md, borderWidth: 2, overflow: "hidden" },
   img: { width: "100%", height: "100%" },
+  preview: { height: 260, borderRadius: radius.md, overflow: "hidden" },
   add: { borderStyle: "dashed", borderWidth: 1.5, alignItems: "center", justifyContent: "center", gap: 2 },
   mainTag: { position: "absolute", left: 4, top: 4, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill },
   mainText: { color: palette.light.onSolid, fontSize: 11, fontWeight: "700" },

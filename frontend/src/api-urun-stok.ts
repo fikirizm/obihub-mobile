@@ -199,6 +199,9 @@ export type ProductLinks = {
   imageUrl: string;
   // Aşama 4 sonrası sunucu: ObiHub'a yüklenmiş görsellerin kimlikleri (silmede R2'den de kaldırılır).
   uploadedImages: { id: string; url: string }[];
+  // T-0227: kısa videolar ve sunucunun birleşik sırasındaki görsel adresleri.
+  videos: import("./product-media").ProductVideo[];
+  mediaImages: string[];
   salesStatus: Record<string, string>;
   barcode: string;
   sku: string;
@@ -230,6 +233,10 @@ export async function getProductLinks(token: string, productId: string): Promise
     uploadedImages: (Array.isArray(p?.uploaded_images) ? p.uploaded_images : [])
       .map((x: any) => ({ id: String(x?.id || ""), url: String(x?.url || "") }))
       .filter((x: { id: string; url: string }) => x.id && x.url),
+    videos: (Array.isArray(p?.videos) ? p.videos : [])
+      .map((v: any) => ({ id: String(v?.id || ""), src: String(v?.src || ""), poster: String(v?.poster || ""), position: Number(v?.position) || 0 }))
+      .filter((v: { id: string; src: string }) => v.id && v.src),
+    mediaImages: (Array.isArray(p?.media) ? p.media : []).filter((m: any) => m?.type === "image").map((m: any) => String(m.src)),
     salesStatus: obj(p?.channel_sales_status) as Record<string, string>,
     barcode: String(p?.barcode || ""),
     sku: String(p?.sku || ""),
@@ -397,6 +404,21 @@ export async function deleteProductImage(token: string, productId: string, image
     { method: "DELETE" },
     token
   );
+}
+
+// T-0227 (web T-0160): POST /products/{id}/videos (multipart `file`). Tür/süre/boyut hatası metni sunucudan gelir.
+export async function uploadProductVideo(token: string, productId: string, file: UploadFile) {
+  const form = new FormData();
+  form.append("file", { uri: file.uri, name: file.name, type: file.type } as any);
+  return request<any>(`/products/${encodeURIComponent(productId)}/videos`, { method: "POST", body: form }, token);
+}
+
+export async function deleteProductVideo(token: string, productId: string, videoId: string) {
+  return request<any>(`/products/${encodeURIComponent(productId)}/videos/${encodeURIComponent(videoId)}`, { method: "DELETE" }, token);
+}
+
+export async function orderProductMedia(token: string, productId: string, order: string[]) {
+  return request<any>(`/products/${encodeURIComponent(productId)}/media/order`, { method: "PUT", body: JSON.stringify({ order }) }, token);
 }
 
 // Görsel listesi / birincil görsel (web: PATCH /products/{id} {image_url, images}).
