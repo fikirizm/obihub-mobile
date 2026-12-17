@@ -53,6 +53,13 @@ export function pdfPath(p: string, id: string): string | null {
   return null;
 }
 
+// T-0229 / T-0111: PDF ucu {data_base64} ya da (PDF yoksa) {html} döner.
+export function incomingView(d: { data_base64?: string; data?: string; html?: string } | null | undefined): { kind: "html"; html: string } | { kind: "pdf"; data: string } | null {
+  if (typeof d?.html === "string" && d.html) return { kind: "html", html: d.html };
+  const data = d?.data_base64 || d?.data;
+  return data ? { kind: "pdf", data } : null;
+}
+
 export const BENIMPOS_TEXT =
   "BenimPOS alış kayıtları gelen e-fatura kaynağı değildir. Gelen e-faturalar için Turkcell, Trendyol E-Faturam, EDM e-Fatura veya Paraşüt e-fatura bağlantısını kullanın.";
 export const BIZIMHESAP_TEXT =

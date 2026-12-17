@@ -6,7 +6,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Switch, Text
 import { useAuth } from "../../src/auth/AuthProvider";
 import { isOwner } from "../../src/auth/permissions";
 import { request } from "../../src/api";
-import { monitorRows, publicationBody, publicationText, reservationBody, reservationText, storeError, type MonitorRow } from "../../src/web-store";
+import { monitorRows, publicationBody, companyMissingText, publicationText, reservationBody, reservationText, storeError, type MonitorRow } from "../../src/web-store";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, tabular, type } from "../../src/theme/tokens";
 import { formatDate, formatTry } from "../../src/utils";
@@ -88,8 +88,9 @@ export default function WebStoreScreen() {
         <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.primary} />
       </View>
     );
+  const missingText = companyMissingText(pub);
   const sw = (testID: string, value: boolean, kind: "pub" | "res") => (
-    <Switch testID={testID} value={value} disabled={!owner || !!busy} onValueChange={(v) => toggle(kind, v)} trackColor={{ true: colors.primary, false: colors.border }} />
+    <Switch testID={testID} value={value} disabled={!owner || !!busy || (kind === "pub" && !!missingText)} onValueChange={(v) => toggle(kind, v)} trackColor={{ true: colors.primary, false: colors.border }} />
   );
   return (
     <View style={[styles.wrap, { backgroundColor: colors.background }]} testID="web-store-screen">
@@ -105,6 +106,7 @@ export default function WebStoreScreen() {
           <LineGroup style={styles.block}>
             <ListRow title="Mağazayı yayınla" subtitle={publicationText(pub)} trailing={sw("web-store-publish", pub?.is_published === true, "pub")} />
           </LineGroup>
+          {missingText ? <Text testID="web-store-company-missing" style={[type.footnote, styles.block, { color: colors.amber }]}>{missingText}</Text> : null}
           <SectionTitle title="Sepet rezervasyonu" />
           <LineGroup style={styles.block}>
             <ListRow title="Sepetteki ürünü ayır" subtitle={reservationText(res)} trailing={sw("web-store-reserve", res?.enabled === true, "res")} />

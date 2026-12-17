@@ -9,6 +9,7 @@ import { isUncertainWrite } from "../../src/api-finans";
 import { channelDetails } from "../../src/channel-import";
 import { channelLinkFor, channelPushBadge, getProductLinks, updateProductPricing, type ChannelPush, type ProductLinks, type PushBadge } from "../../src/api-urun-stok";
 import { WebStoreProductCard } from "../../src/components/WebStoreProductCard";
+import { ProductSeoCard } from "../../src/components/ProductSeoCard";
 import { StockPushWarnings } from "../../src/components/StockPushWarnings";
 import { AMAZON_PRICE_NOTE, channelPriceEditable, isFbaStock, linkMissingBadge, linkRetryUnavailable, linkRetryView, pushForPrice, pushForStock, stockPushBadge } from "../../src/amazon-stock-push";
 import { discountView, priceEditPlan, resolveDiscount, type Discount } from "../../src/product-discount";
@@ -271,7 +272,7 @@ export default function ProductDetailScreen() {
       try {
         const search = product.barcode || product.sku || product.name;
         for (let page = 1; page <= RELOAD_MAX_PAGES && !fresh; page += 1) {
-          const res = await getCatalog(token, { search, page, perPage: 100 });
+          const res = await getCatalog(token, { search, page, perPage: 100, includeArchived: true });
           rememberCatalog(res.products, res.channels);
           if (res.channels.length > 0) setChannels(res.channels);
           fresh = res.products.find((p) => p.id === product.id) || null;
@@ -777,6 +778,7 @@ export default function ProductDetailScreen() {
         {token ? (
           <SafeAnimatedView entering={FadeInDown.delay(55).duration(380)}>
             <WebStoreProductCard token={token} productId={product.id} canPush={canEditInfo} />
+            <ProductSeoCard token={token} productId={product.id} />
           </SafeAnimatedView>
         ) : null}
 

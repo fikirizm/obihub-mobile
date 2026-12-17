@@ -56,6 +56,8 @@ import {
   type LineChoice,
 } from "../../src/api-iceri-al";
 import { openBase64Pdf } from "../../src/pdf";
+import { HtmlDocumentModal } from "../../src/components/HtmlDocumentModal";
+import { CategoryPicker } from "../../src/components/CategoryPicker";
 import { haptic } from "../../src/haptics";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
@@ -150,6 +152,7 @@ export default function IncomingImportScreen() {
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [pollExpired, setPollExpired] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [htmlDoc, setHtmlDoc] = useState<string | null>(null);
   const seq = useRef(0);
   const committed = useRef<ImportArgs | null>(null);
   // Son başarılı isteğin "kullanıcı depo kararı verdi" bilgisi; başarısız denemede bununla birlikte geri alınır.
@@ -498,9 +501,10 @@ export default function IncomingImportScreen() {
     if (!token || pdfBusy) return;
     setPdfBusy(true);
     try {
-      const data = await getIncomingInvoicePdf(token, String(provider), String(params.pdf || id));
-      if (!data) throw new Error("Fatura görüntüsü alınamadı.");
-      await openBase64Pdf(data, `gelen-fatura-${doc.number || id}`);
+      const view = await getIncomingInvoicePdf(token, String(provider), String(params.pdf || id));
+      if (!view) throw new Error("Fatura görüntüsü alınamadı.");
+      if (view.kind === "html") setHtmlDoc(view.html);
+      else await openBase64Pdf(view.data, `gelen-fatura-${doc.number || id}`);
     } catch (e: any) {
       toast(e?.message || "Fatura açılamadı.", "error");
     } finally {
@@ -509,7 +513,10 @@ export default function IncomingImportScreen() {
   };
   const pdfButton =
     pdfPath(String(provider), String(params.pdf || id)) ? (
-      <Button testID="import-pdf" size="sm" variant="secondary" label="Faturayı görüntüle" icon={<DownloadIcon size={16} color={colors.textPrimary} />} busy={pdfBusy} onPress={openPdf} />
+      <>
+        <Button testID="import-pdf" size="sm" variant="secondary" label="Faturayı görüntüle" icon={<DownloadIcon size={16} color={colors.textPrimary} />} busy={pdfBusy} onPress={openPdf} />
+        <HtmlDocumentModal html={htmlDoc} onClose={() => setHtmlDoc(null)} />
+      </>
     ) : null;
 
   // İçeri Al 2 kabul kapısı: önizleme 409 kodu ya da gelen kutusu satırının import_block'u.
@@ -984,11 +991,15 @@ export default function IncomingImportScreen() {
             {categories && categories.length ? (
               <>
                 <SectionTitle title="Gider kategorisi" />
-                <ChipRow>
-                  {categories.map((c) => (
-                    <Chip key={c.id || "system"} testID={`import-cat-${c.id || "system"}`} label={c.name} selected={(args.form.expense_category_id || null) === c.id} onPress={() => chooseCategory(c.id)} />
-                  ))}
-                </ChipRow>
+                <CategoryPicker
+                  token={token || ""}
+                  testPrefix="import-cat"
+                  categories={categories}
+                  selected={args.form.expense_category_id || null}
+                  onSelect={chooseCategory}
+                  onAdded={(c) => setCategories((prev) => [...(prev || []), c])}
+                  canCreate={mayWrite}
+                />
               </>
             ) : null}
           </SafeAnimatedView>

@@ -114,6 +114,7 @@ export type PartyCreateInput = {
   contact_role: ContactRole;
   customer_type: "individual" | "company";
   name: string;
+  code?: string;
   tax_no?: string;
   tax_office?: string;
   email?: string;
@@ -135,6 +136,7 @@ export async function createParty(token: string, input: PartyCreateInput, extra:
     customer_type: input.customer_type,
     name: input.name.trim(),
     short_name: "",
+    code: t(input.code),
     tax_no: t(input.tax_no),
     tax_office: t(input.tax_office),
     email: t(input.email),
@@ -250,6 +252,7 @@ export async function updateParty(token: string, id: string, input: Omit<PartyCr
     contact_role: input.contact_role,
     customer_type: input.customer_type,
     name: input.name.trim(),
+    code: t(input.code),
     tax_no: t(input.tax_no),
     tax_office: t(input.tax_office),
     email: t(input.email),
