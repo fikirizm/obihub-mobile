@@ -77,7 +77,9 @@ export const publicationText = (s: any) =>
 // T-0229 / T-0220: yayın kapalıyken eksik zorunlu şirket bilgisi (web companyMissingText); yayındaki mağaza kapatılabilir kalır.
 export const companyMissingText = (s: any): string => {
   const missing: any[] = !s?.is_published && Array.isArray(s?.company_missing) ? s.company_missing : [];
-  return missing.length ? `Yayına almak için zorunlu şirket bilgileri eksik: ${missing.map((m) => m.label).join(", ")}. Web panelinde doldurup taslağı kaydedin.` : "";
+  if (!missing.length) return "";
+  const names = missing.map((m) => (typeof m === "string" ? m : m?.label || m?.key)).filter(Boolean).join(", ");
+  return `Yayına almak için zorunlu şirket bilgileri eksik${names ? `: ${names}` : ""}. Web panelinde doldurup taslağı kaydedin.`;
 };
 
 export function reservationText(s: any) {

@@ -718,29 +718,54 @@ async function getCatalogRaw(
   return { products, channels, total: Number(stock?.total ?? products.length), page, perPage };
 }
 
-// T-0229 / T-0170: arşivli ürünler listede ve seçicide görünmez. `total` görünen sayı, `rawTotal` sunucu sayfalaması içindir.
+// T-0229 / T-0170: arşivli ürünler listede ve seçicide görünmez. `total` görünen sayı; `rawTotal` ve `hasMore` sunucu sayfalamasıdır.
 const archivedCache = new Map<string, Set<string>>();
+const hiddenCache = new Map<string, Set<string>>();
 export async function getCatalog(token: string, options: { page?: number; perPage?: number; search?: string; includeArchived?: boolean } = {}) {
   const search = (options.search || "").trim();
   const key = `${token}|${search}`;
   let page = Math.max(1, options.page ?? 1);
   // İlk sayfa arşiv kümesini yeniden okur; sonraki sayfalar aynı kümeyi kullanır. Okunamazsa liste süzülmeden açılır.
   const cached = page > 1 ? archivedCache.get(key) : undefined;
+  if (page === 1) hiddenCache.delete(key);
+  let archiveFilterFailed = false;
   const readArchived = options.includeArchived
     ? Promise.resolve(new Set<string>())
     : cached
       ? Promise.resolve(cached)
       : archivedIds((path) => request<unknown>(path, { method: "GET" }, token), search)
           .then((ids) => (archivedCache.set(key, ids), ids))
-          .catch(() => new Set<string>());
+          .catch((e: any) => {
+            // Liste eksilmeden açılır; arıza kayda düşer.
+            archiveFilterFailed = true;
+            console.warn("Arşivli ürünler süzülemedi:", e?.message || e);
+            return new Set<string>();
+          });
   let [res, archived] = await Promise.all([getCatalogRaw(token, options), readArchived]);
-  let visible = res.products.filter((p) => !archived.has(p.id));
+  const hidden = hiddenCache.get(key) || new Set<string>();
+  hiddenCache.set(key, hidden);
+  const show = (rows: CatalogProduct[]) =>
+    rows.filter((p) => {
+      if (!archived.has(p.id)) return true;
+      if (!options.includeArchived) hidden.add(p.id);
+      return false;
+    });
+  let visible = show(res.products);
   // Sayfanın tamamı arşivliyse sonraki sayfaya geçilir (boş sayfa listeyi durdurmasın).
   while (!visible.length && res.products.length && page * res.perPage < res.total) {
     res = await getCatalogRaw(token, { ...options, page: ++page });
-    visible = res.products.filter((p) => !archived.has(p.id));
+    visible = show(res.products);
   }
-  return { ...res, products: visible, total: Math.max(visible.length, res.total - archived.size), rawTotal: res.total };
+  // Arşiv ucunun araması daha geniş eşleşir: aramada yalnız listede gerçekten gizlenen satır sayıdan düşer.
+  const removed = options.includeArchived ? 0 : search ? hidden.size : archived.size;
+  return {
+    ...res,
+    products: visible,
+    total: Math.max(visible.length, res.total - removed),
+    rawTotal: res.total,
+    hasMore: page * res.perPage < res.total,
+    archiveFilterFailed,
+  };
 }
 
 // Sunucu boş `sync_targets` listesini "bağlı tüm kanallar" sayar. Hiçbir kanala gönderilmemesi

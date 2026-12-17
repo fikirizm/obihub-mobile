@@ -80,6 +80,12 @@ export function returnRows(row: Partial<WebReturn>): [string, string][] {
   return rows;
 }
 
+// Yazma yanıtındaki güncel talep; kartı çizmeye yetmiyorsa null (çağıran sunucudan yeniden yükler).
+export function freshItem(out: { item?: WebReturn | null } | null | undefined, id: string): WebReturn | null {
+  const item = out?.item;
+  return item && item.id === id && Array.isArray(item.items) ? item : null;
+}
+
 export const DONE_TEXT: Record<ReturnAction, string> = {
   approve: "İade onaylandı. Müşteriye e-posta gönderiliyor.",
   reject: "İade reddedildi. Gerekçe müşteriye e-postayla gönderiliyor.",

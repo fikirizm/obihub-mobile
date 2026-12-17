@@ -13,7 +13,8 @@ export const TABS = [
   { id: "all", label: "Tümü" },
 ] as const;
 
-export const listPath = (status: string, page: number) => `${BASE}?status=${encodeURIComponent(status)}&page=${page}`;
+export const listPath = (status: string, page: number, productId?: string) =>
+  `${BASE}?status=${encodeURIComponent(status)}&page=${page}${productId ? `&product_id=${encodeURIComponent(productId)}` : ""}`;
 export const statusPath = (id: string) => `${BASE}/${encodeURIComponent(id)}/status`;
 export const replyPath = (id: string) => `${BASE}/${encodeURIComponent(id)}/reply`;
 
@@ -48,6 +49,23 @@ export function errorText(e: any, fallback: string) {
   if (isConflict(e)) return "Yorum siz işlem yapmadan önce değişti. Güncel hali yüklendi; kontrol edip yeniden deneyin.";
   return (typeof e?.message === "string" && e.message) || fallback;
 }
+
+// 409 sonrası güncel yorum: tek yorum ucu yok; ürününün yorumları sayfa sayfa okunur. Bulunamazsa ya da okunamazsa null.
+const FIND_MAX_PAGES = 10;
+export async function findReview(get: (path: string) => Promise<any>, review: { id: string; product_id?: string | null }): Promise<any> {
+  try {
+    for (let page = 1; page <= FIND_MAX_PAGES; page += 1) {
+      const data = await get(listPath("all", page, review.product_id || undefined));
+      const found = (data?.items || []).find((x: any) => x.id === review.id);
+      if (found) return found;
+      if (page >= num(data?.pages)) break;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+export const CONFLICT_CLOSED = "Yorum siz işlem yapmadan önce değişti. Liste yenilendi; yorumu yeniden açıp kontrol edin.";
 
 export const stars = (rating: unknown) => {
   const r = Math.max(0, Math.min(5, Math.round(num(rating))));

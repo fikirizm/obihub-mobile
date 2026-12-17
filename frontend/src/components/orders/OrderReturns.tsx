@@ -13,7 +13,7 @@ import { Sheet } from "../../ui/Sheet";
 import { Notice } from "../../ui/Studio";
 import { StatusBadge } from "../StatusBadge";
 import {
-  allowedActions, defaultChoice, DONE_TEXT, errorText, formatDay, MANUAL, photoPath, pickupBody, REFUND_NOTE, returnPath, returnRows,
+  allowedActions, defaultChoice, DONE_TEXT, errorText, formatDay, freshItem, MANUAL, photoPath, pickupBody, REFUND_NOTE, returnPath, returnRows,
   returnsPath, statusBadge, type PickupDates, type ReturnAction, type WebReturn,
 } from "../../web-return";
 
@@ -113,7 +113,9 @@ function RejectForm({ busy, error, onSubmit, onClose }: { busy: boolean; error: 
   );
 }
 
-function ReturnCard({ row, token, canManage, onUpdated }: { row: WebReturn; token: string; canManage: boolean; onUpdated: (item: WebReturn) => void }) {
+function ReturnCard({ row, token, canManage, onUpdated, onReload }: {
+  row: WebReturn; token: string; canManage: boolean; onUpdated: (item: WebReturn) => void; onReload: () => void;
+}) {
   const { colors } = useTheme();
   const { toast, confirm } = useFeedback();
   const [mode, setMode] = useState<Mode>("");
@@ -139,10 +141,15 @@ function ReturnCard({ row, token, canManage, onUpdated }: { row: WebReturn; toke
       const out = await request<{ item?: WebReturn }>(returnPath(row.id, action), { method: "POST", body: JSON.stringify(body) }, token);
       setMode("");
       toast(DONE_TEXT[action], "success");
-      if (out?.item) onUpdated(out.item);
+      const item = freshItem(out, row.id);
+      if (item) onUpdated(item);
+      else onReload();
     } catch (e: any) {
       setError(errorText(e));
-      if (!mode) toast(errorText(e), "error");
+      // Talep artık bu işleme uygun değilse pencerede kalacak bir şey yoktur.
+      if (e?.code === "RETURN_LOCKED") setMode("");
+      if (!mode || e?.code === "RETURN_LOCKED") toast(errorText(e), "error");
+      if (e?.status === 409) onReload();
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -173,7 +180,7 @@ function ReturnCard({ row, token, canManage, onUpdated }: { row: WebReturn; toke
           <ListRow key={k} divider title={k} trailing={<Text selectable style={[type.callout, styles.value, { color: colors.textPrimary }]}>{v}</Text>}
             onPress={k.startsWith("İade gönderisi") ? () => copy(v) : undefined} />
         ))}
-        {row.items.map((i) => (
+        {(row.items || []).map((i) => (
           <ListRow key={`item-${i.line}`} divider title={i.product_name} trailing={<Text style={[type.callout, { color: colors.textSecondary }]}>{`× ${i.quantity}`}</Text>} />
         ))}
       </LineGroup>
@@ -237,6 +244,10 @@ export function OrderReturns({ orderId, token, canManage, onDone }: { orderId: s
       <View style={styles.list}>
         {(rows || []).map((r) => (
           <ReturnCard key={r.id} row={r} token={token} canManage={canManage}
+            onReload={() => {
+              load();
+              onDone();
+            }}
             onUpdated={(item) => {
               setRows((cur) => (cur || []).map((x) => (x.id === item.id ? item : x)));
               onDone();

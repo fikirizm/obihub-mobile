@@ -3,6 +3,7 @@ import React from "react";
 import { Modal, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
+import { allowDocumentRequest, safeDocumentHtml } from "../html-document";
 import { spacing } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeProvider";
 import { Button } from "../ui/Button";
@@ -17,13 +18,17 @@ export function HtmlDocumentModal({ html, onClose }: { html: string | null; onCl
           <Button testID="html-document-close" size="sm" variant="secondary" label="Kapat" onPress={onClose} />
         </View>
         {html === null ? null : Platform.OS === "web" ? (
-          React.createElement("iframe", { title: "Fatura belgesi", sandbox: "", srcDoc: html, style: { flex: 1, border: 0 } })
+          React.createElement("iframe", { title: "Fatura belgesi", sandbox: "", srcDoc: safeDocumentHtml(html), style: { flex: 1, border: 0 } })
         ) : (
+          // originWhitelist her adresi içeri alır: listede olmayan adresi kütüphane denetime sormadan dış tarayıcıda açar.
+          // Kararı yalnız onShouldStartLoadWithRequest verir ve belge dışındaki her gezinmeyi sessizce engeller.
           <WebView
-            source={{ html }}
+            source={{ html: safeDocumentHtml(html) }}
             javaScriptEnabled={false}
-            originWhitelist={["about:*"]}
-            onShouldStartLoadWithRequest={(r) => r.url.startsWith("about:")}
+            originWhitelist={["*"]}
+            onShouldStartLoadWithRequest={(r) => allowDocumentRequest(r.url)}
+            setSupportMultipleWindows={false}
+            allowsLinkPreview={false}
             style={styles.wrap}
           />
         )}

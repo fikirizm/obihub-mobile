@@ -7,9 +7,11 @@ import { useAuth } from "../../src/auth/AuthProvider";
 import { canModerateReviews } from "../../src/auth/permissions";
 import { request } from "../../src/api";
 import {
+  CONFLICT_CLOSED,
   dateText,
   DONE,
   errorText,
+  findReview,
   isConflict,
   listPath,
   REPLY_MAX,
@@ -99,15 +101,15 @@ export default function WebReviewsScreen() {
     if (!lock.current) setOpen(null);
   };
 
-  // 409: yorum başka yerde değişti. Durumu değişmiş olabileceğinden güncel hali "Tümü" listesinde aranır; yazılan yanıt korunur.
-  const refreshOpen = async (id: string) => {
-    try {
-      const all = await request<any>(listPath("all", 1), { method: "GET" }, token!);
-      const fresh = (all?.items || []).find((x: any) => x.id === id);
-      if (fresh) setOpen(fresh);
-    } catch {
-      // Liste aşağıda yine yenilenir.
+  // 409: yorum başka yerde değişti. Güncel hali bulunursa pencere tazelenir (yazılan yanıt korunur), bulunamazsa kapanır.
+  const refreshOpen = async (review: any) => {
+    const fresh = await findReview((path) => request<any>(path, { method: "GET" }, token!), review);
+    if (fresh) {
+      setOpen(fresh);
+      return;
     }
+    setOpen(null);
+    toast(CONFLICT_CLOSED, "error");
   };
 
   const write = async (key: string, run: () => Promise<any>, done: string, fallback: string) => {
@@ -126,7 +128,7 @@ export default function WebReviewsScreen() {
       await load(1);
     } catch (e: any) {
       setWriteError(errorText(e, fallback));
-      if (isConflict(e)) await refreshOpen(open.id);
+      if (isConflict(e)) await refreshOpen(open);
       await load(1);
     } finally {
       lock.current = false;

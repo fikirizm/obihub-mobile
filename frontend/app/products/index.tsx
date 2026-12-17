@@ -101,6 +101,7 @@ export default function ProductsScreen() {
   const debounced = useDebounce(search.trim(), 350);
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -180,6 +181,7 @@ export default function ProductsScreen() {
             .sort((a, b) => a.stock - b.stock);
           setProducts(low);
           setTotal(low.length);
+          setHasMore(false);
           setPage(1);
           setScanLimit(
             first.rawTotal > pages * SCAN_PER_PAGE ? pages * SCAN_PER_PAGE : null,
@@ -203,6 +205,7 @@ export default function ProductsScreen() {
           return [...prev, ...res.products.filter((p) => !known.has(p.id))];
         });
         setTotal(res.total);
+        setHasMore(res.hasMore);
         setPage(res.page);
         setScanLimit(null);
         setError(null);
@@ -271,7 +274,6 @@ export default function ProductsScreen() {
     }, [readLowIds]),
   );
 
-  const hasMore = products.length < total;
 
   return (
     <View
