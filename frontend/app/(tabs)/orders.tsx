@@ -19,7 +19,7 @@ import { emptyCopy, emptyKind, WEB_INTEGRATIONS_URL } from "../../src/empty-kind
 import { isConnectionProblem } from "../../src/integration-sync";
 import { PressableScale } from "../../src/components/KPICard";
 import { printOrderLabel } from "../../src/labels";
-import { orderLabelChoice } from "../../src/label-options";
+import { labelSettingUnread, labelUnreadNotice, orderLabelChoice } from "../../src/label-options";
 import { useFeedback } from "../../src/ui/Feedback";
 import { EmptyState } from "../../src/components/EmptyState";
 import { OrderRow, orderProvider } from "../../src/components/OrderRow";
@@ -73,7 +73,7 @@ function OrdersSkeleton() {
 }
 
 // Sipariş satırını sola kaydırınca "Etiket" eylemi açılır (yalnızca cihazda).
-function SwipeableOrder({ order, divider, onPrint, busy, flagInvoice }: { order: Order; divider: boolean; flagInvoice: boolean; onPrint: (o: Order) => void; busy: boolean }) {
+function SwipeableOrder({ order, divider, onPrint, busy, flagInvoice, unreadType }: { order: Order; divider: boolean; flagInvoice: boolean; onPrint: (o: Order) => void; busy: boolean; unreadType?: string }) {
   const { colors } = useTheme();
   const ref = useRef<SwipeableMethods>(null);
   if (Platform.OS === "web") return <OrderRow order={order} divider={divider} flagInvoice={flagInvoice} />;
@@ -87,7 +87,7 @@ function SwipeableOrder({ order, divider, onPrint, busy, flagInvoice }: { order:
         <PressableScale
           testID={`order-print-${order.id}`}
           accessibilityRole="button"
-          accessibilityLabel="Etiketi yazdır"
+          accessibilityLabel={unreadType ? `Etiketi yazdır: ${unreadType}` : "Etiketi yazdır"}
           disabled={busy}
           onPress={() => {
             ref.current?.close();
@@ -96,7 +96,7 @@ function SwipeableOrder({ order, divider, onPrint, busy, flagInvoice }: { order:
           style={[styles.swipeAction, { backgroundColor: colors.primary }]}
         >
           {busy ? <ActivityIndicator color={colors.onPrimary} /> : <PrinterIcon size={20} color={colors.onPrimary} />}
-          <Text style={[styles.swipeText, { color: colors.onPrimary }]}>Etiket</Text>
+          <Text numberOfLines={3} style={[styles.swipeText, { color: colors.onPrimary, textAlign: "center" }]}>{unreadType || "Etiket"}</Text>
         </PressableScale>
       )}
     >
@@ -122,6 +122,8 @@ export default function OrdersScreen() {
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   // T-0142 madde 6: boş liste ayrımı için mağaza listesi okundu mu (okunamazsa "bağlı değil" denmez).
   const [storesKnown, setStoresKnown] = useState(false);
+  // Yüklenirken değil, yalnız istek düşünce: kaydırma düğmesi türü söyler.
+  const [storesFailed, setStoresFailed] = useState(false);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search.trim(), 350);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -147,6 +149,11 @@ export default function OrdersScreen() {
     return i ? i.name || providerLabel(String(i.provider || "")) : "";
   };
 
+  const unreadLabelType = (order: Order) => {
+    const choice = orderLabelChoice(orderProvider(order) || String(order.channel || ""), (order as any).cargo_provider);
+    return labelSettingUnread(storesFailed, integrations, order.integration_id, choice) ? choice.main.label : undefined;
+  };
+
   const printLabel = useCallback(
     async (order: Order) => {
       if (!token) return;
@@ -158,10 +165,13 @@ export default function OrdersScreen() {
       toast("Etiket hazırlanıyor…");
       try {
         // Mağaza ayarındaki etiket türü (her basışta taze okunur; okunamazsa eldeki liste); n11/Idefix ön koşulu satırdan.
-        const stores = await getIntegrations(token).catch(() => integrations);
+        let readFailed = false;
+        const stores = await getIntegrations(token).catch(() => ((readFailed = true), integrations));
         const stored = stores.find((i) => i.id === order.integration_id)?.label_template;
         const provider = orderProvider(order);
-        const { main } = orderLabelChoice(provider || String(order.channel || ""), (order as any).cargo_provider, stored);
+        const choice = orderLabelChoice(provider || String(order.channel || ""), (order as any).cargo_provider, stored);
+        const { main } = choice;
+        if (labelSettingUnread(readFailed, stores, order.integration_id, choice)) toast(labelUnreadNotice(main), "info");
         const { printed, notice } = await printOrderLabel(token, order.id, provider, { order, template: main.template });
         if (notice) toast(notice);
         if (printed) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -193,7 +203,7 @@ export default function OrdersScreen() {
         setIntegrations((Array.isArray(list) ? list : []).filter(isStoreIntegration));
         setStoresKnown(Array.isArray(list));
       })
-      .catch(() => setStoresKnown(false));
+      .catch(() => (setStoresKnown(false), setStoresFailed(true)));
   }, [token]);
 
   const fetchPage = useCallback(
@@ -509,7 +519,7 @@ export default function OrdersScreen() {
                   );
                 })()
               ) : (
-                <SwipeableOrder order={item} divider={!first} flagInvoice={grouped} onPrint={printLabel} busy={printingId === item.id} />
+                <SwipeableOrder order={item} divider={!first} flagInvoice={grouped} onPrint={printLabel} busy={printingId === item.id} unreadType={unreadLabelType(item)} />
               )}
             </View>
             </>

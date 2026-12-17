@@ -103,7 +103,7 @@ import { PressableScale } from "../../src/components/KPICard";
 import { useFeedback } from "../../src/ui/Feedback";
 import { fetchOrderLabelFile, orderDisplayCodes, orderHasPrintableLabel, type LabelTemplate } from "../../src/labels";
 import { getIntegrations } from "../../src/api";
-import { orderLabelChoice } from "../../src/label-options";
+import { labelSettingUnread, labelUnreadNotice, orderLabelChoice } from "../../src/label-options";
 import { ActionSheet } from "../../src/ui/Sheet";
 import { StackHeader } from "../../src/ui/Header";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
@@ -172,13 +172,14 @@ export default function OrderDetail() {
   const [integrations, setIntegrations] = useState<any[]>([]);
   // T-0146: mağazanın etiket ayarı gelmeden yazdırma açılmaz (yanlış tür basılmasın); okunamazsa ilk seçenek.
   const [integrationsReady, setIntegrationsReady] = useState(false);
+  const [integrationsFailed, setIntegrationsFailed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   useFocusEffect(
     useCallback(() => {
       if (token)
         getIntegrations(token)
-          .then((l) => setIntegrations(Array.isArray(l) ? l : []))
-          .catch(() => {})
+          .then((l) => (setIntegrations(Array.isArray(l) ? l : []), setIntegrationsFailed(false)))
+          .catch(() => setIntegrationsFailed(true))
           .finally(() => setIntegrationsReady(true));
     }, [token])
   );
@@ -285,10 +286,13 @@ export default function OrderDetail() {
   const storeTemplate = integrations.find((i) => i.id === order?.integration_id)?.label_template;
   const label = orderLabelChoice(provider || String(order?.channel || ""), order?.cargo_provider, storeTemplate);
   const parcels = parcelPick ?? defaultParcels(order);
+  const settingUnread = labelSettingUnread(integrationsFailed, integrations, order?.integration_id, label);
+  const printLabelText = settingUnread ? `Yazdır: ${label.main.label}` : "Etiketi yazdır";
 
   const handlePrint = async (template: LabelTemplate) => {
     if (!token || !order || printBusy) return;
     setPrintBusy(template);
+    if (settingUnread && template === label.main.template) toast(labelUnreadNotice(label.main), "info");
     try {
       setPrintStatus("Etiket alınıyor...");
       let file: { path: string; notice?: string; kind?: "pdf" | "zpl" };
@@ -549,6 +553,7 @@ export default function OrderDetail() {
     if (!token || !order || partPrintBusy || printBusy || !integrationsReady) return;
     setPartPrintBusy(barcode);
     try {
+      if (settingUnread) toast(labelUnreadNotice(label.main), "info");
       const file = await fetchOrderLabelFile(token, order.id, provider, { template: label.main.template, order, barcode });
       if (file.notice) toast(file.notice);
       await printOrShare(file.path);
@@ -716,6 +721,8 @@ export default function OrderDetail() {
   const shipLabel = channel === "n11" ? "Etiketi hazırla" : "Gönderi oluştur";
   const printInCard = primary !== "print" && Boolean(cloudBarcodes || trackingNo);
   const showShipInCard = canCreateShipment && primary !== "ship";
+  // Diğer tür de ana düğme gibi takip no / barkod ister.
+  const otherLabel = cloudBarcodes || trackingNo ? label.other : null;
   const pickParcels = [label.main, label.other].some((o) => o && showParcelPicker(order, channel, o.template));
   const showHbParcels = channel === "hepsiburada" && parcelSupported(order) && !closedOrder;
   // Gönderi yokken koli seçimi (Gönderi oluştur bu adedi kullanır); gönderi varken bilgi + "Koli adedini değiştir".
@@ -732,7 +739,7 @@ export default function OrderDetail() {
     ownPickBeforeShip ||
     ownInfo ||
     showHbParcels ||
-    parts.length > 0 || trackRows.length > 0 || printInCard || Boolean(label.other) || cloudInCard || showShipInCard || Boolean(printStatus) || cargoError;
+    parts.length > 0 || trackRows.length > 0 || printInCard || Boolean(otherLabel) || cloudInCard || showShipInCard || Boolean(printStatus) || cargoError;
   const goCustomerCard = () =>
     scrollRef.current?.scrollTo({
       y: Math.max(0, customerY.current - spacing.md),
@@ -875,7 +882,7 @@ export default function OrderDetail() {
               <ButtonGroup style={styles.primaryBtn}>
                 <Button
                   testID="print-btn"
-                  label="Etiketi yazdır"
+                  label={printLabelText}
                   variant={primaryVariant}
                 icon={<PrinterIcon size={18} color={primaryIcon} />}
                   busy={printBusy === label.main.template}
@@ -1079,7 +1086,7 @@ export default function OrderDetail() {
                         {partPrintBusy === p.barcode ? (
                           <ActivityIndicator size="small" color={colors.primary} />
                         ) : (
-                          <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Etiketi yazdır</Text>
+                          <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>{printLabelText}</Text>
                         )}
                       </PressableScale>
                       {canWriteOrder ? (
@@ -1219,7 +1226,7 @@ export default function OrderDetail() {
                   <ParcelStepper testID="parcel-stepper" value={parcels} onChange={(fn) => setParcelPick((cur) => fn(cur ?? defaultParcels(order)))} />
                 </View>
               ) : null}
-              {printInCard || label.other || cloudInCard || showShipInCard ? (
+              {printInCard || otherLabel || cloudInCard || showShipInCard ? (
                 <ButtonGroup
                   keepOrder
                   style={[
@@ -1235,7 +1242,7 @@ export default function OrderDetail() {
                       testID="print-btn"
                       size="sm"
                       variant="secondary"
-                      label="Etiketi yazdır"
+                      label={printLabelText}
                       icon={<PrinterIcon size={14} color={colors.primary} />}
                       busy={printBusy === label.main.template}
                       disabled={Boolean(printBusy) || !integrationsReady}
@@ -1254,13 +1261,13 @@ export default function OrderDetail() {
                       onPress={handleCreateShipment}
                     />
                   ) : null}
-                  {label.other ? (
+                  {otherLabel ? (
                     <Button
                       testID="label-more-btn"
                       size="sm"
                       label="Diğer işlemler"
                       variant="secondary"
-                      busy={printBusy === label.other.template}
+                      busy={printBusy === otherLabel.template}
                       disabled={Boolean(printBusy) || !integrationsReady}
                       onPress={() => setMoreOpen(true)}
                     />

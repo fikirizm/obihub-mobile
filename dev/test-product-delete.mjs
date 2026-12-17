@@ -186,4 +186,83 @@ await t("arşiv satırı ürün satırına çevrilir", () => {
   assert.deepEqual(p, { id: "a1", name: "Eski", sku: "S1", barcode: undefined, image_url: undefined, stock: 3, price: 12.5, channelStocks: [], channelPrices: [] });
 });
 
+await t("T-0242: arşiv görünümünde geçmişli ürün: 'arşivlensin mi' sorulmaz, silinemez bilgisi", async () => {
+  const d = deps({ answers: [true], reply: { "DELETE /products/p1": { __error: { status: 409, code: "PRODUCT_IN_USE" } } } });
+  const r = await m.deleteProducts(d, { ids: ["p1"], locked: [], archived: true });
+  assert.equal(d.asks.length, 1);
+  assert.equal(d.calls.length, 1);
+  assert.equal(r.message, "Bu ürün geçmiş kaydı olduğu için silinemez; arşivde kalır.");
+  assert.equal(r.kind, "info");
+  assert.equal(r.gone, false);
+  assert.deepEqual(r.remaining, []);
+});
+
+await t("T-0242: arşivde toplu: geçmişliler kalır, diğerleri silinir", async () => {
+  let k = 0;
+  const d = deps({ reply: { [BULK]: (b) => (++k === 1 ? { __error: { status: 409, code: "PRODUCT_IN_USE", data: { product_ids: ["p2"] } } } : { deleted_count: b.product_ids.length }) } });
+  const r = await m.deleteProducts(d, { ids: ids(3), locked: [], archived: true });
+  assert.equal(d.asks.length, 1);
+  assert.deepEqual(d.calls[1][2], { product_ids: ["p1", "p3"] });
+  assert.equal(r.message, "2 ürün silindi. 1 ürün geçmiş kaydı olduğu için silinemez; arşivde kalır.");
+});
+
+await t("T-0242: arşivde sunucu 'arşivlendi' dese de silinemez bilgisi verilir", async () => {
+  const one = await m.deleteProducts(deps({ reply: { "DELETE /products/p1": { archived: true } } }), { ids: ["p1"], locked: [], archived: true });
+  assert.equal(one.message, "Bu ürün geçmiş kaydı olduğu için silinemez; arşivde kalır.");
+  const many = await m.deleteProducts(deps({ reply: { [BULK]: { archived_count: 2 } } }), { ids: ids(2), locked: ids(2), archived: true });
+  assert.equal(many.message, "2 ürün geçmiş kaydı olduğu için silinemez; arşivde kalır.");
+});
+
+await t("T-0242: 404 veren parça (zaten silinmiş) atlanır, sonraki parçalar gönderilir", async () => {
+  for (const locked of [true, false]) {
+    let k = 0;
+    const d = deps({ reply: { [BULK]: (b) => (++k === 1 ? { __error: { status: 404, message: "Silinecek ürün bulunamadı" } } : { deleted_count: b.product_ids.length }) } });
+    const r = await m.deleteProducts(d, { ids: ids(1100), locked: locked ? ids(1100) : [] });
+    assert.equal(d.calls.length, 3);
+    assert.equal(r.message, "600 ürün silindi. 500 ürün zaten silinmişti.");
+    assert.deepEqual(r.remaining, []);
+    assert.equal(r.kind, "success");
+  }
+});
+
+await t("T-0242: hepsi zaten silinmişse (toplu ve tekil) seçim boşalır", async () => {
+  const gone = { __error: { status: 404, message: "Silinecek ürün bulunamadı" } };
+  const many = await m.deleteProducts(deps({ reply: { [BULK]: gone } }), { ids: ids(2), locked: [] });
+  assert.equal(many.message, "2 ürün zaten silinmişti.");
+  assert.equal(many.changed, true);
+  assert.deepEqual(many.remaining, []);
+  const one = await m.deleteProducts(deps({ reply: { "DELETE /products/p1": gone } }), { ids: ["p1"], locked: [] });
+  assert.equal(one.message, "Ürün zaten silinmiş.");
+  assert.equal(one.gone, true);
+});
+
+await t("T-0242: ekranlar arşiv görünümünü bildirir", () => {
+  const read = (f) => readFileSync(join(here, "../frontend", f), "utf8");
+  assert.match(read("app/products/index.tsx"), /archived: archivedView,/);
+  assert.match(read("app/products/[id].tsx"), /archived: links\?\.archived/);
+});
+
+await t("T-0242: çift dokunuş (yeniden çizim olmadan) ikinci silmeyi başlatmaz", async () => {
+  const hook = ts.transpileModule(readFileSync(join(here, "../frontend/src/useProductDelete.ts"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+  let started = 0, release;
+  const stubs = {
+    react: { useState: (v) => [v, () => {}], useRef: (v) => ({ current: v }) },
+    "./api": { request: async () => ({}) },
+    "./catalogCache": { forgetProducts: () => {}, markCatalogDirty: () => {} },
+    "./product-delete": { lockedIds: async () => [], deleteProducts: () => { started++; return new Promise((res) => (release = () => res({ changed: false, message: "", remaining: [] }))); } },
+    "./ui/Feedback": { useFeedback: () => ({ confirm: async () => true, toast: () => {} }) },
+  };
+  const mod = { exports: {} };
+  new Function("exports", "require", "module", hook)(mod.exports, (id) => stubs[id], mod);
+  const { remove } = mod.exports.useProductDelete("t");
+  const first = remove(["p1"], { locked: [] });
+  const second = remove(["p1"], { locked: [] });
+  assert.equal(await Promise.race([second, Promise.resolve("bekliyor")]), null);
+  assert.equal(started, 1);
+  release();
+  await first;
+  remove(["p1"], { locked: [] });
+  assert.equal(started, 2); // bitince kilit açılır
+});
+
 console.log(`\n${n} test geçti`);

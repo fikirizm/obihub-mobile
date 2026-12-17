@@ -310,7 +310,11 @@ export default function ProductsScreen() {
   const removeSelected = async () => {
     const ids = Array.from(selected || []);
     const only = ids.length === 1 ? products.find((p) => p.id === ids[0]) : null;
-    const result = await remove(ids, { name: only?.name, mayBeLocked: !accountingLoaded || accountingProgram === "parasut" });
+    const result = await remove(ids, {
+      name: only?.name,
+      mayBeLocked: !accountingLoaded || accountingProgram === "parasut",
+      archived: archivedView,
+    });
     if (!result?.changed) return;
     consumeCatalogDirty();
     // Parça hatasında işlenmeyen ürünler seçili kalır (yeniden denenebilir).

@@ -61,19 +61,26 @@ function detachAsk(total: number, locked: number, name?: string): Ask {
   };
 }
 
-type Tally = { deleted: number; archived: number; skipped: any[]; skippedCount: number };
-const emptyTally = (): Tally => ({ deleted: 0, archived: 0, skipped: [], skippedCount: 0 });
-const touched = (t: Tally) => t.deleted + t.archived + t.skippedCount > 0;
+// inArchive: Arşiv görünümünden silme (izli ürün silinemez, arşivde kalır). missing: sunucuda zaten yok (404 parça).
+type Tally = { deleted: number; archived: number; skipped: any[]; skippedCount: number; missing: number; inArchive: boolean };
+const emptyTally = (inArchive = false): Tally => ({ deleted: 0, archived: 0, skipped: [], skippedCount: 0, missing: 0, inArchive });
+const touched = (t: Tally) => t.deleted + t.archived + t.skippedCount + t.missing > 0;
+const KEPT_ONE = "Bu ürün geçmiş kaydı olduğu için silinemez; arşivde kalır.";
 
-function summary({ deleted, archived, skipped, skippedCount }: Tally): DeleteResult {
-  const parts = [deleted ? `${deleted} ürün silindi` : "", archived ? `${archived} ürün geçmiş kaydı olduğu için arşivlendi` : ""].filter(Boolean);
+function summary({ deleted, archived, skipped, skippedCount, missing, inArchive }: Tally): DeleteResult {
+  const gone = missing ? `${missing} ürün zaten silinmişti.` : "";
+  const parts = [
+    deleted ? `${deleted} ürün silindi` : "",
+    archived && !inArchive ? `${archived} ürün geçmiş kaydı olduğu için arşivlendi` : "",
+  ].filter(Boolean);
+  const kept = archived && inArchive ? `${archived} ürün geçmiş kaydı olduğu için silinemez; arşivde kalır.` : "";
   const why = [...new Set(skipped.map((x) => String(x?.detail || "")).filter(Boolean))].join(" ");
-  const text = [parts.length ? `${parts.join(", ")}.` : "", skippedCount ? `${skippedCount} ürün atlandı: ${why}`.trim() : ""].filter(Boolean).join(" ");
+  const text = [parts.length ? `${parts.join(", ")}.` : "", kept, gone, skippedCount ? `${skippedCount} ürün atlandı: ${why}`.trim() : ""].filter(Boolean).join(" ");
   return {
     changed: true,
-    gone: !archived && !skippedCount && deleted > 0,
+    gone: !archived && !skippedCount && deleted + missing > 0,
     message: text || "Ürün silinemedi.",
-    kind: !parts.length ? "error" : skippedCount ? "info" : "success",
+    kind: deleted || (archived && !inArchive) ? (skippedCount || kept ? "info" : "success") : kept || gone ? "info" : "error",
     remaining: [],
   };
 }
@@ -105,7 +112,12 @@ async function sendChunks(deps: DeleteDeps, ids: string[], detach: boolean, tall
       tally.archived += Number(r?.archived_count || 0);
       tally.skipped.push(...skipped);
       tally.skippedCount += Number(r?.skipped_count ?? skipped.length);
-    } catch (error) {
+    } catch (error: any) {
+      // 404: parçadaki ürünlerin hiçbiri yok (önceki istek yanıtsız ama işlenmiş olabilir); sonraki parçalar gönderilir.
+      if (error?.status === 404) {
+        tally.missing += product_ids.length;
+        continue;
+      }
       return { error, remaining: ids.slice(i) };
     }
   }
@@ -116,8 +128,9 @@ async function detachAndDelete(deps: DeleteDeps, ids: string[], name?: string, t
   const stop = await sendChunks(deps, ids, true, tally);
   if (stop) return failed(stop.error, tally, stop.remaining);
   const out = summary(tally);
-  if (ids.length > 1 || tally.deleted + tally.archived + tally.skippedCount > 1) return out;
+  if (ids.length > 1 || tally.deleted + tally.archived + tally.skippedCount > 1 || tally.missing) return out;
   if (tally.deleted) return { ...out, message: "Paraşüt bağlantısı kesildi, ürün silindi." };
+  if (tally.archived && tally.inArchive) return { ...out, message: "Paraşüt bağlantısı kesildi. " + KEPT_ONE };
   if (tally.archived) return { ...out, message: "Paraşüt bağlantısı kesildi; geçmiş kaydı olduğu için ürün arşivlendi." };
   return { ...out, message: tally.skipped[0]?.detail || `${name || "Ürün"} silinemedi.` };
 }
@@ -146,6 +159,15 @@ async function archiveInstead(deps: DeleteDeps, ids: string[], traced: string[],
   return tally.archived === 1 && !tally.deleted ? { ...out, message: "Ürün arşivlendi." } : out;
 }
 
+// Arşiv görünümünde izli ürün zaten arşivli: sorulmaz, kalanlar silinir.
+async function keepArchived(deps: DeleteDeps, ids: string[], traced: string[], tally: Tally): Promise<DeleteResult> {
+  const rest = ids.filter((id) => !traced.includes(id));
+  tally.archived += traced.length;
+  if (rest.length) return deletePlain(deps, rest, undefined, tally);
+  const out = summary(tally);
+  return tally.archived === 1 && !tally.deleted && !tally.missing && !tally.skippedCount ? { ...out, message: KEPT_ONE } : out;
+}
+
 // Düz toplu silme; sonraki parçada da izli ya da aynalı ürün çıkabilir: aynı pencereler yeniden açılır.
 async function deletePlain(deps: DeleteDeps, ids: string[], name: string | undefined, tally: Tally): Promise<DeleteResult> {
   const stop = await sendChunks(deps, ids, false, tally);
@@ -156,15 +178,18 @@ async function deletePlain(deps: DeleteDeps, ids: string[], name: string | undef
 async function recover(deps: DeleteDeps, e: any, ids: string[], name: string | undefined, tally: Tally): Promise<DeleteResult> {
   const named: string[] = Array.isArray(e?.data?.product_ids) ? e.data.product_ids.map(String) : [];
   const hit = ids.filter((id) => named.includes(id));
-  if (e?.code === "PRODUCT_IN_USE") return archiveInstead(deps, ids, hit.length ? hit : ids.slice(0, MAX_BULK), tally);
+  if (e?.code === "PRODUCT_IN_USE") return (tally.inArchive ? keepArchived : archiveInstead)(deps, ids, hit.length ? hit : ids.slice(0, MAX_BULK), tally);
   if (e?.code === "MIRROR_READ_ONLY")
     return (await deps.confirm(detachAsk(ids.length, hit.length || ids.length, name))) ? detachAndDelete(deps, ids, name, tally) : stopped(tally, ids);
   return failed(e, tally, ids);
 }
 
-export async function deleteProducts(deps: DeleteDeps, { ids, locked, name }: { ids: string[]; locked: string[]; name?: string }): Promise<DeleteResult> {
+export async function deleteProducts(
+  deps: DeleteDeps,
+  { ids, locked, name, archived = false }: { ids: string[]; locked: string[]; name?: string; archived?: boolean }
+): Promise<DeleteResult> {
   if (!ids.length) return CANCELLED;
-  if (locked.length) return (await deps.confirm(detachAsk(ids.length, locked.length, name))) ? detachAndDelete(deps, ids, name) : CANCELLED;
+  if (locked.length) return (await deps.confirm(detachAsk(ids.length, locked.length, name))) ? detachAndDelete(deps, ids, name, emptyTally(archived)) : CANCELLED;
   const single = ids.length === 1;
   const ok = await deps.confirm({
     title: single ? "Ürün silinsin mi?" : `${ids.length} ürün silinsin mi?`,
@@ -173,13 +198,15 @@ export async function deleteProducts(deps: DeleteDeps, { ids, locked, name }: { 
     destructive: true,
   });
   if (!ok) return CANCELLED;
-  if (!single) return deletePlain(deps, ids, name, emptyTally());
+  if (!single) return deletePlain(deps, ids, name, emptyTally(archived));
   try {
     const r = await deps.del(`/products/${ids[0]}`);
     // İz silme sırasında oluştuysa sunucu silmez, arşivler (200, archived:true).
+    if (r?.archived && archived) return { changed: true, gone: false, message: KEPT_ONE, kind: "info", remaining: [] };
     if (r?.archived) return { changed: true, gone: false, message: "Ürünün geçmiş kaydı olduğu için silinmedi, arşivlendi.", kind: "info", remaining: [] };
     return { changed: true, gone: true, message: "Ürün silindi.", kind: "success", remaining: [] };
   } catch (e: any) {
-    return recover(deps, e, ids, name, emptyTally());
+    if (e?.status === 404) return { changed: true, gone: true, message: "Ürün zaten silinmiş.", kind: "info", remaining: [] };
+    return recover(deps, e, ids, name, emptyTally(archived));
   }
 }

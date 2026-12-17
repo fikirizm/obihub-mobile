@@ -354,7 +354,7 @@ export default function ProductDetailScreen() {
   }
 
   const removeProduct = async () => {
-    const result = await remove([product.id], { name: product.name, locked: links?.parasutLocked ? [product.id] : [] });
+    const result = await remove([product.id], { name: product.name, locked: links?.parasutLocked ? [product.id] : [], archived: links?.archived });
     if (!result?.changed) return;
     if (!result.gone) {
       // Arşivlendi ya da atlandı: ekran kalır, durum sunucudan okunur (kayıt önbellekten düşmüştü).

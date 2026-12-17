@@ -67,6 +67,12 @@ export function orderLabelChoice(provider: string, cargoProvider?: string | null
   return { main, other: options.find((o) => o !== main) || null };
 }
 
+// T-0242: ayar okunamadıysa (istek düştü, mağaza eldeki listede yok) ve iki tür varsa basılan tür sessiz kalmaz.
+export function labelSettingUnread(readFailed: boolean, stores: { id?: string }[], integrationId: unknown, choice: { other: LabelOption | null }): boolean {
+  return readFailed && Boolean(choice.other) && !stores.some((s) => s.id === integrationId);
+}
+export const labelUnreadNotice = (option: LabelOption) => `Mağaza etiket ayarı okunamadı; "${option.label}" basılıyor.`;
+
 // Mağaza ayarındaki "Kargo etiketi" seçenekleri sunucudan gelir (label_template_options); tek seçenekte kart çizilmez.
 export function labelSettingOptions(integration: { provider?: string; label_template_options?: string[] } | null | undefined): { value: string; label: string }[] {
   const values = integration?.label_template_options || [];

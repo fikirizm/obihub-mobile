@@ -71,4 +71,23 @@ t("T-0146: mağaza ayarı seçenekleri sunucudan; tek seçenekte boş", () => {
   assert.deepEqual(opts("trendyol", []), []);
   assert.deepEqual(m.labelSettingOptions({ provider: "amazon" }), []);
 });
+t("T-0242: mağaza ayarı okunamazsa (istek düştü, mağaza eldeki listede yok, iki tür var) tür söylenir", () => {
+  const two = m.orderLabelChoice("hepsiburada");
+  assert.equal(m.labelSettingUnread(true, [], "s1", two), true);
+  assert.equal(m.labelSettingUnread(true, [{ id: "s1" }], "s1", two), false); // eski liste ayarı taşıyor
+  assert.equal(m.labelSettingUnread(false, [], "s1", two), false);
+  assert.equal(m.labelSettingUnread(true, [], "s1", m.orderLabelChoice("trendyol")), false); // tek tür
+  assert.equal(m.labelUnreadNotice(two.main), 'Mağaza etiket ayarı okunamadı; "Ürünlü etiket" basılıyor.');
+});
+t("T-0242: ekranlar kullanır — ayrıntı düğmesinde tür, listede bildirim; diğer tür takip no/barkod ister", () => {
+  const detail = readFileSync(join(here, "../frontend/app/orders/[id].tsx"), "utf8");
+  const list = readFileSync(join(here, "../frontend/app/(tabs)/orders.tsx"), "utf8");
+  for (const src of [detail, list]) {
+    assert.match(src, /labelSettingUnread\(/);
+    assert.match(src, /labelUnreadNotice\(/);
+  }
+  assert.equal(detail.match(/label=\{printLabelText\}/g)?.length, 2); // üst ana düğme + kart düğmesi
+  assert.match(detail, /const otherLabel = cloudBarcodes \|\| trackingNo \? label\.other : null;/);
+  assert.match(detail, /\{otherLabel \? \(\s*<Button\s+testID="label-more-btn"/);
+});
 console.log(`\n${n} test geçti`);
