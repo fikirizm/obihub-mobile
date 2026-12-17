@@ -1316,6 +1316,54 @@ http
     }
     if (path === "/products" && req.method === "GET" && url.searchParams.get("stock_state") === "zero") return send(res, 200, products.filter((p) => p.stock === 0).map((p) => ({ id: p.id })));
     if (path === "/products" && req.method === "GET" && url.searchParams.get("stock_state") === "low") return send(res, 200, products.slice(1, 2).map((p) => ({ id: p.id })));
+    // T-0239 (web T-0179): ürün silme, arşiv, Paraşüt aynası. p1/p4/p5 aynalı, p3 izli, p2 ödeme için ayrılmış.
+    const mirrorRow = (p) => (state.parasut === "1" && ["p1", "p4", "p5"].includes(p.id) && !p.detached ? { read_only: true, mirror: { provider: "parasut", state: "active" } } : {});
+    const traced = (id) => id === "p3";
+    const dropProducts = (ids) => ids.forEach((id) => { const i = products.findIndex((x) => x.id === id); if (i >= 0) products.splice(i, 1); });
+    if (path === "/products" && req.method === "GET" && !url.searchParams.get("stock_state")) {
+      const q = (url.searchParams.get("search") || "").toLowerCase();
+      const only = url.searchParams.get("archived") === "only";
+      return send(res, 200, products.filter((p) => (only ? p.archived : true) && (!q || p.name.toLowerCase().includes(q)))
+        .map((p) => ({ id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, stock: p.stock, price: p.price, archived: Boolean(p.archived), ...mirrorRow(p) })));
+    }
+    if (path === "/products/bulk-delete" && req.method === "POST") {
+      let rawD = "";
+      req.on("data", (c) => (rawD += c));
+      return req.on("end", () => {
+        const b = JSON.parse(rawD || "{}");
+        const ids = b.product_ids || [];
+        console.log("WRITE", path, rawD);
+        const locked = ids.filter((id) => mirrorRow(products.find((x) => x.id === id) || {}).read_only);
+        if (!b.detach_parasut) {
+          if (locked.length) return send(res, 409, { code: "MIRROR_READ_ONLY", detail: "Paraşüt'ten geliyor", product_ids: locked });
+          const t = ids.filter(traced);
+          if (t.length) return send(res, 409, { code: "PRODUCT_IN_USE", detail: "Bu ürün stok hareketlerinde ya da belgelerde kullanıldığı için silinemez.", product_ids: t });
+          dropProducts(ids);
+          return send(res, 200, { success: true, deleted_count: ids.length });
+        }
+        const skipped = ids.filter((id) => products.find((x) => x.id === id)?.web_reserved_quantity).map((id) => ({ product_id: id, code: "WEB_STOCK_RESERVED", detail: "Ödeme için ayrılmış ürün silinemez." }));
+        const todo = ids.filter((id) => !skipped.some((x) => x.product_id === id));
+        const archived = todo.filter(traced);
+        archived.forEach((id) => { const p = products.find((x) => x.id === id); p.archived = true; p.detached = true; });
+        const deleted = todo.filter((id) => !traced(id));
+        dropProducts(deleted);
+        return send(res, 200, { success: true, deleted_count: deleted.length, archived_count: archived.length, skipped_count: skipped.length, skipped });
+      });
+    }
+    const arc = path.match(/^\/products\/([^/]+)\/(archive|unarchive)$/);
+    if (arc && req.method === "POST") {
+      const p = products.find((x) => x.id === arc[1]);
+      if (p) p.archived = arc[2] === "archive";
+      console.log("WRITE", path);
+      return send(res, 200, { success: true });
+    }
+    const delOne = path.match(/^\/products\/([^/]+)$/);
+    if (delOne && req.method === "DELETE") {
+      console.log("WRITE DELETE", path);
+      if (traced(delOne[1])) return send(res, 409, { code: "PRODUCT_IN_USE", detail: "Bu ürün stok hareketlerinde ya da belgelerde kullanıldığı için silinemez." });
+      dropProducts([delOne[1]]);
+      return send(res, 200, { message: "Ürün silindi" });
+    }
     const prodMatch = path.match(/^\/products\/([^/]+)$/);
     if (prodMatch && (req.method === "GET" || req.method === "PATCH")) {
       const p = products.find((x) => x.id === decodeURIComponent(prodMatch[1]));
@@ -1328,7 +1376,7 @@ http
           : x.id === "p3"
           ? { i2: { provider: "trendyol", ok: null, state: "pending", at: new Date().toISOString(), code: null, detail: null } }
           : {};
-      const view = () => ({ is_low: p.stock > 0 && p.id === products[1]?.id, critical_stock: p.id === products[1]?.id ? { total: 15 } : {}, id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, stock: p.stock, price: p.price, regular_price: p.regular_price ?? p.price, short_description: p.short_description ?? "", description: p.description ?? "", channel_push: pushFor(p), channel_links: p.links, channel_details: p.details, images: p.images || [], image_url: p.image_url || null, videos: p.videos || [], media: mediaOf(p), channel_sales_status: p.sales || {} });
+      const view = () => ({ archived: Boolean(p.archived), ...mirrorRow(p), is_low: p.stock > 0 && p.id === products[1]?.id, critical_stock: p.id === products[1]?.id ? { total: 15 } : {}, id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, stock: p.stock, price: p.price, regular_price: p.regular_price ?? p.price, short_description: p.short_description ?? "", description: p.description ?? "", channel_push: pushFor(p), channel_links: p.links, channel_details: p.details, images: p.images || [], image_url: p.image_url || null, videos: p.videos || [], media: mediaOf(p), channel_sales_status: p.sales || {} });
       if (req.method === "GET") return send(res, 200, view());
       let raw = "";
       req.on("data", (c) => (raw += c));

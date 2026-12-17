@@ -10,14 +10,15 @@ import {
 } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { canAccess, canManage, canSell } from "../../src/auth/permissions";
 import { getCatalog, request } from "../../src/api";
-import { consumeCatalogDirty, recallProduct, rememberCatalog } from "../../src/catalogCache";
+import { consumeCatalogDirty, recallProduct, rememberCatalog, rememberIfMissing } from "../../src/catalogCache";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { radius, spacing, tabular, type } from "../../src/theme/tokens";
 import { formatTry } from "../../src/utils";
-import { PackageIcon, Path, SearchIcon, Svg, PlusIcon, WalletIcon, ChevronRightIcon } from "../../src/components/Icons";
+import { CheckIcon, PackageIcon, Path, SearchIcon, Svg, PlusIcon, WalletIcon, ChevronRightIcon } from "../../src/components/Icons";
 import { AccountingDifferences } from "../../src/components/AccountingDifferences";
 import { StockOverview } from "../../src/components/StockOverview";
 import { StockPushWarnings } from "../../src/components/StockPushWarnings";
@@ -40,8 +41,12 @@ import { emptyCopy, emptyKind } from "../../src/empty-kind";
 import { useFeedback } from "../../src/ui/Feedback";
 import type { CatalogProduct, ChannelRef } from "../../src/types";
 import { GroupedActions, GroupedCatalog } from "../../src/components/GroupedCatalog";
+import { archivedRow } from "../../src/product-delete";
+import { useProductDelete } from "../../src/useProductDelete";
 
 const PER_PAGE = 30;
+// Web ile aynı: arşiv görünümü ilk 500 kaydı gösterir.
+const ARCHIVED_LIMIT = 500;
 // Düşük stok / stok bitti görünümü: ürünler 100'erli sayfalarla taranır, sunucunun kümesiyle süzülür (src/low-stock.ts).
 const SCAN_PER_PAGE = 100;
 const SCAN_MAX_PAGES = 30;
@@ -89,14 +94,15 @@ export default function ProductsScreen() {
     t?: string;
     filter?: string;
   }>();
-  const { token, user } = useAuth();
+  const { token, user, accountingProgram, accountingLoaded } = useAuth();
   // Ürün kartı oluşturmak katalog yönetme izni ister.
   const canCreate = canManage(user, "catalog");
   // D1: hızlı satış girişi (PM kararı) fatura/kasa yönetme yetkisinde.
   const canPos = canSell(user);
   const tools = stockTools({ read: canAccess(user, "inventory"), manage: canManage(user, "inventory") });
-  const { choose } = useFeedback();
+  const { choose, toast } = useFeedback();
   const { colors, shadows } = useTheme();
+  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search.trim(), 350);
   const [products, setProducts] = useState<CatalogProduct[]>([]);
@@ -110,11 +116,23 @@ export default function ProductsScreen() {
   const [channels, setChannels] = useState<ChannelRef[]>([]);
   // Panel uyarısından gelindiğinde ilgili süzgeç açık gelir. "out" = web "Stok bitti" (sunucuda stock_state=zero).
   // T-0139: "grouped" = ana ürün altında varyantlar (GET /product-groups/catalog; GroupedCatalog kendi listesini okur).
-  const [filter, setFilter] = useState<"all" | "low" | "out" | "grouped">(
+  const [filter, setFilter] = useState<"all" | "low" | "out" | "grouped" | "archived">(
     params.filter === "low" || params.filter === "out" || params.filter === "grouped" ? params.filter : "all",
   );
   const grouped = filter === "grouped";
   const filtered = filter === "low" || filter === "out";
+  const archivedView = filter === "archived";
+  // T-0239: çoklu seçimle silme (web toplu çubuğu). null = seçim kapalı.
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const { remove, deleting } = useProductDelete(token);
+  const [groupKey, setGroupKey] = useState(0);
+  useEffect(() => setSelected(null), [filter, debounced]);
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev || []);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const readFilterIds = () => (filter === "out" ? lowStockIds((path) => request<unknown>(path, { method: "GET" }, token || undefined), "zero") : readLowIds());
   const readFilterIdsRef = useRef(readFilterIds);
   readFilterIdsRef.current = readFilterIds;
@@ -149,6 +167,20 @@ export default function ProductsScreen() {
       if (mode === "reset") setLoading(true);
       if (mode === "more") setLoadingMore(true);
       try {
+        if (archivedView) {
+          const qs = new URLSearchParams({ archived: "only", limit: String(ARCHIVED_LIMIT) });
+          if (debounced) qs.set("search", debounced);
+          const rows = await request<any[]>(`/products?${qs.toString()}`, { method: "GET" }, token);
+          if (id !== requestId.current) return;
+          const list = (Array.isArray(rows) ? rows : []).map(archivedRow);
+          setProducts(list);
+          setTotal(list.length);
+          setHasMore(false);
+          setPage(1);
+          setScanLimit(null);
+          setError(null);
+          return;
+        }
         if (filtered) {
           const ids = await readFilterIdsRef.current();
           const search = debounced || undefined;
@@ -213,7 +245,7 @@ export default function ProductsScreen() {
         if (id !== requestId.current) return;
         setError(e?.message || "Ürünler yüklenemedi.");
         // Eksik taramayla yanlış sayı gösterilmez; hata durumu "Tekrar dene" ile görünür.
-        if (filtered) {
+        if (filtered || archivedView) {
           setProducts([]);
           setTotal(0);
         }
@@ -227,7 +259,7 @@ export default function ProductsScreen() {
     },
     // "filter" ref üzerinden okunur ama bağımlılıkta kalmalı: düşük ↔ bitti geçişinde liste yeniden okunur.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [token, debounced, filter, filtered, grouped, readLowIds],
+    [token, debounced, filter, filtered, archivedView, grouped, readLowIds],
   );
 
   useEffect(() => {
@@ -246,6 +278,7 @@ export default function ProductsScreen() {
     useCallback(() => {
       // Yeni ürün eklendiyse liste baştan okunur.
       if (consumeCatalogDirty()) {
+        setGroupKey((k) => k + 1);
         fetchPageRef.current?.(1, "refresh");
         return;
       }
@@ -274,6 +307,26 @@ export default function ProductsScreen() {
     }, [readLowIds]),
   );
 
+  const removeSelected = async () => {
+    const ids = Array.from(selected || []);
+    const only = ids.length === 1 ? products.find((p) => p.id === ids[0]) : null;
+    const result = await remove(ids, { name: only?.name, mayBeLocked: !accountingLoaded || accountingProgram === "parasut" });
+    if (!result?.changed) return;
+    consumeCatalogDirty();
+    setSelected(null);
+    fetchPage(1, "refresh");
+  };
+
+  const unarchive = async (id: string) => {
+    if (!token) return;
+    try {
+      await request(`/products/${id}/unarchive`, { method: "POST", body: "{}" }, token);
+      toast("Ürün arşivden çıkarıldı", "success");
+      fetchPage(1, "refresh");
+    } catch (e: any) {
+      toast(e?.message || "Arşivden çıkarılamadı.", "error");
+    }
+  };
 
   return (
     <View
@@ -285,7 +338,9 @@ export default function ProductsScreen() {
         subtitle={
           loading
             ? undefined
-            : grouped
+            : archivedView
+              ? `${total} arşivli ürün`
+              : grouped
               ? "Ana ürün ve varyantlar"
               : filtered
                 ? `${total} ${filter === "out" ? "stoğu biten" : "düşük stoklu"} ürün`
@@ -344,10 +399,11 @@ export default function ProductsScreen() {
           { key: "low", label: "Kritik", count: !loading && filter === "low" ? total : undefined, testID: "products-filter-low" },
           { key: "out", label: "Tükendi", count: !loading && filter === "out" ? total : undefined, testID: "products-filter-out" },
           { key: "grouped", label: "Gruplu", testID: "products-filter-grouped" },
+          { key: "archived", label: "Arşiv", count: !loading && archivedView ? total : undefined, testID: "products-filter-archived" },
         ]}
       />
       {grouped && token ? (
-        <GroupedCatalog token={token} search={debounced} canManage={canCreate} header={canCreate ? <GroupedActions /> : undefined} />
+        <GroupedCatalog key={groupKey} token={token} search={debounced} canManage={canCreate} header={canCreate ? <GroupedActions /> : undefined} />
       ) : loading ? (
         <View
           style={{
@@ -382,16 +438,26 @@ export default function ProductsScreen() {
           }
           ListHeaderComponent={
             <>
+              {canCreate && !selected && products.length > 0 ? (
+                <PressableScale testID="products-select" onPress={() => setSelected(new Set())} accessibilityRole="button" style={styles.selectLink}>
+                  <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Seç</Text>
+                </PressableScale>
+              ) : null}
+              {archivedView && total >= ARCHIVED_LIMIT ? (
+                <Text testID="archived-truncated" style={[type.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
+                  İlk {ARCHIVED_LIMIT} arşivli ürün gösteriliyor; daha fazlası için arama yapın.
+                </Text>
+              ) : null}
               {/* Mağaza düzeyinde duran stok gönderimi (ör. Amazon Listings yetkisi yok). */}
               <StockPushWarnings channels={channels} style={styles.pushWarn} />
               {/* Muhasebe farkları yalnız tüm ürünler görünümünde; açık fark yoksa hiç görünmez. */}
-              {!filtered && !debounced ? (
+              {!filtered && !archivedView && !debounced ? (
                 <AccountingDifferences
                   onChanged={() => fetchPage(1, "refresh")}
                 />
               ) : null}
               {/* Web "Stok" sayfası: toplamlar ve son hareketler, yalnız tüm ürünler görünümünde. */}
-              {!filtered && !debounced ? <StockOverview onFilter={setFilter} /> : null}
+              {!filtered && !archivedView && !debounced ? <StockOverview onFilter={setFilter} /> : null}
               {filtered && products.length > 0 ? (
                 <View style={styles.resultHead}>
                   <SearchIcon size={14} color={colors.textTertiary} />
@@ -433,25 +499,31 @@ export default function ProductsScreen() {
               ) : null}
             </>
           }
-          extraData={lowIds}
+          extraData={[lowIds, selected]}
           renderItem={({ item, index }) => {
             const out = item.stock <= 0;
-            const low = !out && lowIds.has(item.id);
+            const low = !out && !archivedView && lowIds.has(item.id);
             const stockText = out ? (item.stock < 0 ? `Eksi stok · ${item.stock}` : "Tükendi") : low ? `Kritik · ${item.stock} satılabilir` : `${item.stock} satılabilir`;
             const row = (
               <PressableScale
                 testID={`product-${item.id}`}
-                onPress={() =>
-                  router.push({
-                    pathname: "/products/[id]",
-                    params: { id: item.id },
-                  })
-                }
-                accessibilityRole="button"
+                onPress={() => {
+                  if (selected) return toggle(item.id);
+                  // Arşiv satırı önbellekte yoktur; ayrıntı temel alanlarla açılır.
+                  rememberIfMissing(item);
+                  router.push({ pathname: "/products/[id]", params: { id: item.id } });
+                }}
+                accessibilityRole={selected ? "checkbox" : "button"}
+                accessibilityState={selected ? { checked: selected.has(item.id) } : undefined}
                 accessibilityLabel={`${item.name}, stok ${item.stock}, fiyat ${formatTry(item.price)}`}
                 style={[styles.row, { borderBottomColor: colors.border }]}
               >
                 {/* T-0144: küçük görsel; yoksa nötr yer tutucu (çizim değil). */}
+                {selected ? (
+                  <View testID={`select-${item.id}`} style={[styles.check, { borderColor: selected.has(item.id) ? colors.primary : colors.border }]}>
+                    {selected.has(item.id) ? <CheckIcon size={16} color={colors.primary} /> : null}
+                  </View>
+                ) : null}
                 <MerchThumb uri={item.image_url && /^https?:\/\//i.test(item.image_url) ? item.image_url : null} size={46} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={2}>
@@ -467,22 +539,35 @@ export default function ProductsScreen() {
                     {formatTry(item.price)}
                   </Text>
                 </View>
-                <ChevronRightIcon size={14} color={colors.textTertiary} />
+                {selected ? null : <ChevronRightIcon size={14} color={colors.textTertiary} />}
               </PressableScale>
             );
+            const content =
+              archivedView && canCreate && !selected ? (
+                <View>
+                  {row}
+                  <PressableScale testID={`unarchive-${item.id}`} onPress={() => unarchive(item.id)} accessibilityRole="button" accessibilityLabel={`${item.name} arşivden çıkar`} style={styles.unarchive}>
+                    <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Arşivden çıkar</Text>
+                  </PressableScale>
+                </View>
+              ) : (
+                row
+              );
             // İlk ekrandaki satırlar sırayla kayarak gelir; sonradan yüklenenler beklemeden görünür.
             return index < 10 ? (
               <SafeAnimatedView
                 entering={FadeInDown.delay(index * 35).duration(320)}
               >
-                {row}
+                {content}
               </SafeAnimatedView>
             ) : (
-              row
+              content
             );
           }}
           ListEmptyComponent={(() => {
             // T-0142 madde 6: hata / süzgeç-arama sonucu boş (Filtreleri temizle) / gerçekten ürün yok ayrımı.
+            if (archivedView && !error && !debounced)
+              return <EmptyState icon={<PackageIcon size={30} color={colors.primary} />} title="Arşivde ürün yok" description="Arşivlenen ürünler burada görünür." />;
             const kind = emptyKind({ error, filtersActive: filtered || Boolean(debounced) });
             const c = emptyCopy("products", kind, { error: error || undefined, canImport: canManage(user, "catalog"), canCreate });
             const desc = kind === "filtered" && filtered && scanLimit ? `${c.description} Yalnızca ilk ${scanLimit} ürün tarandı.` : c.description;
@@ -512,11 +597,31 @@ export default function ProductsScreen() {
           }
         />
       )}
+      {selected && !grouped ? (
+        <View testID="products-select-bar" style={[styles.selectBar, { borderTopColor: colors.border, backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+          <View style={styles.selectHead}>
+            <Text style={[type.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>{selected.size} ürün seçildi</Text>
+            <PressableScale testID="products-select-all" onPress={() => setSelected(new Set(products.map((p) => p.id)))} accessibilityRole="button" style={styles.selectLink}>
+              <Text style={[type.caption, { color: colors.primary, fontWeight: "700" }]}>Yüklenenlerin tümü ({products.length})</Text>
+            </PressableScale>
+            <PressableScale testID="products-select-cancel" onPress={() => setSelected(null)} accessibilityRole="button" style={styles.selectLink}>
+              <Text style={[type.caption, { color: colors.textSecondary, fontWeight: "700" }]}>Vazgeç</Text>
+            </PressableScale>
+          </View>
+          <Text accessibilityRole="header" style={[type.caption, { color: colors.textSecondary, fontWeight: "700" }]}>Riskli işlemler</Text>
+          <Button testID="products-delete-selected" variant="destructive" label="Sil" busy={deleting} disabled={selected.size === 0} onPress={removeSelected} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  selectLink: { alignSelf: "flex-end", minHeight: 36, justifyContent: "center", paddingHorizontal: spacing.xs },
+  selectBar: { borderTopWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs },
+  selectHead: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  check: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  unarchive: { alignSelf: "flex-end", minHeight: 36, justifyContent: "center", paddingHorizontal: spacing.xs },
   stockActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginHorizontal: spacing.lg, marginBottom: spacing.xs },
   pushWarn: { marginBottom: spacing.sm },
   actionRow: { flexDirection: "row", gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm },

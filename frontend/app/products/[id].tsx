@@ -15,7 +15,7 @@ import { AMAZON_PRICE_NOTE, channelPriceEditable, isFbaStock, linkMissingBadge, 
 import { discountView, priceEditPlan, resolveDiscount, type Discount } from "../../src/product-discount";
 import { getCatalog, retryChannelLink, setChannelPrice, setChannelStock, setProductPrice, setProductStock, SYNC_NONE } from "../../src/api";
 import { Button } from "../../src/ui/Button";
-import { recallChannels, recallProduct, rememberCatalog } from "../../src/catalogCache";
+import { markCatalogDirty, recallChannels, recallProduct, rememberCatalog } from "../../src/catalogCache";
 import { request } from "../../src/api";
 import { criticalText } from "../../src/low-stock";
 import { listPath } from "../../src/warehouses";
@@ -32,13 +32,14 @@ import { ProductMedia, ProductSalesStatus } from "../../src/components/ProductMe
 import { ProductInsightsCard } from "../../src/components/ProductInsightsCard";
 import { ProductNutritionCard } from "../../src/components/ProductNutritionCard";
 import { heroImageUrl, heroLeading, stockTools, stockTriple } from "../../src/product-screen";
-import { BigAmount, MerchThumb } from "../../src/ui/Studio";
+import { BigAmount, MerchThumb, Notice } from "../../src/ui/Studio";
 import { useFeedback } from "../../src/ui/Feedback";
 import { StackHeader } from "../../src/ui/Header";
 import { LineGroup, IconTile, ListRow, SectionTitle } from "../../src/ui/ListRow";
 import type { CatalogProduct, ChannelRef } from "../../src/types";
 import { VariantSection } from "../../src/components/VariantSection";
 import { consumeVariantChanged } from "../../src/api-varyant";
+import { useProductDelete } from "../../src/useProductDelete";
 
 // Koyu gradyan üzerinde okunabilen uyarı kırmızısı (koyu tema paletinden).
 
@@ -232,6 +233,9 @@ export default function ProductDetailScreen() {
   const canEdit = canManage(user, "inventory");
   // Ad / SKU / barkod ürün kartı bilgisidir: katalog yönetme izni ister.
   const canEditInfo = canManage(user, "catalog");
+  // T-0239: silme ve arşiv (web ürün kartı).
+  const { remove, deleting } = useProductDelete(token);
+  const [archiving, setArchiving] = useState(false);
   // Değişince "Stok hareketleri" bölümü yeniden okunur.
   const [movementsKey, setMovementsKey] = useState(0);
 
@@ -348,6 +352,32 @@ export default function ProductDetailScreen() {
       </View>
     );
   }
+
+  const removeProduct = async () => {
+    const result = await remove([product.id], { name: product.name, locked: links?.parasutLocked ? [product.id] : [] });
+    if (!result?.changed) return;
+    if (!result.gone) {
+      // Arşivlendi ya da atlandı: ekran kalır, durum sunucudan okunur (kayıt önbellekten düşmüştü).
+      rememberCatalog([product], []);
+      setPushKey((k) => k + 1);
+    } else if (router.canGoBack()) router.back();
+    else router.replace("/products");
+  };
+
+  const setArchived = async (on: boolean) => {
+    if (!token) return;
+    setArchiving(true);
+    try {
+      await request(`/products/${product.id}/${on ? "archive" : "unarchive"}`, { method: "POST", body: "{}" }, token);
+      setLinks((l) => (l ? { ...l, archived: on } : l));
+      markCatalogDirty();
+      toast(on ? "Ürün arşivlendi" : "Ürün arşivden çıkarıldı", "success");
+    } catch (e: any) {
+      toast(e?.message || (on ? "Arşivlenemedi." : "Arşivden çıkarılamadı."), "error");
+    } finally {
+      setArchiving(false);
+    }
+  };
 
   const editBaseStock = async () => {
     if (!token) return;
@@ -984,12 +1014,32 @@ export default function ProductDetailScreen() {
             onPress={() => router.push({ pathname: "/stock-history", params: { product_id: product.id, product_name: product.name || "" } } as any)}
           />
         </SafeAnimatedView>
+        {/* T-0239: arşiv ve silme; geri dönüşü zor işlem "Riskli işlemler" altında (T-0142 kuralı). */}
+        {canEditInfo && links ? (
+          <View style={styles.manage} testID="product-manage">
+            {links.archived ? <Notice testID="product-archived" text="Bu ürün arşivde: listede ve seçicilerde görünmez." /> : null}
+            <Button
+              testID={links.archived ? "product-unarchive" : "product-archive"}
+              variant="secondary"
+              label={links.archived ? "Arşivden çıkar" : "Arşivle"}
+              busy={archiving}
+              disabled={deleting}
+              onPress={() => setArchived(!links.archived)}
+            />
+            <View style={[styles.risky, { borderTopColor: colors.border }]}>
+              <Text accessibilityRole="header" style={[type.caption, { color: colors.textSecondary, fontWeight: "700" }]}>Riskli işlemler</Text>
+              <Button testID="product-delete" variant="destructive" label={links.parasutLocked ? "Bağlantıyı kes ve sil" : "Sil"} busy={deleting} disabled={archiving} onPress={removeProduct} />
+            </View>
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  manage: { marginHorizontal: spacing.lg, marginTop: spacing.xl, gap: spacing.sm },
+  risky: { gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth * 2 },
   wrap: { flex: 1 },
   block: { marginHorizontal: spacing.lg },
   hero: { flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: 18 },

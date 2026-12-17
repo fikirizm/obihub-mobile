@@ -14,6 +14,10 @@ export function recallProduct(id: string) {
   return items.get(id) || null;
 }
 
+export function forgetProducts(ids: string[]) {
+  ids.forEach((id) => items.delete(id));
+}
+
 export function recallChannels() {
   return channels;
 }

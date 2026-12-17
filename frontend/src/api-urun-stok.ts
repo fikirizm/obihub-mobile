@@ -1,5 +1,6 @@
 // Ürün kimlik bilgileri (ad / SKU / barkod) ve stok hareket geçmişi uçları.
 // Web karşılığı: frontend/src/pages/ProductDetailPage.js (handleSave, fetchStockMovements).
+import { isParasutLocked } from "./product-delete";
 import { request } from "./api";
 
 // GET /products/{id} yanıtından bu ekranların kullandığı alanlar.
@@ -190,6 +191,9 @@ export async function dismissReconciliation(token: string, itemIds: string[]) {
 // handleSourceMatchUnlink, fetchParasutProducts, handleParasutSaveMatch, handleParasutUnlink) ----
 
 export type ProductLinks = {
+  archived: boolean;
+  // T-0239: silerken "Bağlantıyı kes ve sil" gerektiren Paraşüt kalemi.
+  parasutLocked: boolean;
   name: string;
   // Faz A M4: satış (indirimli) fiyatı ve normal fiyat (regular_price > price → indirim).
   price: number;
@@ -226,6 +230,8 @@ export async function getProductLinks(token: string, productId: string): Promise
   for (const [k, v] of Object.entries(obj(p?.channel_links))) if (v != null && String(v).trim()) links[k.toLowerCase()] = String(v);
   return {
     name: String(p?.name || ""),
+    archived: p?.archived === true,
+    parasutLocked: isParasutLocked(p),
     price: Number(p?.price) || 0,
     regularPrice: Number(p?.regular_price) || 0,
     images: (Array.isArray(p?.images) ? p.images : []).map((x: any) => (typeof x === "string" ? x : String(x?.url || x?.src || ""))).filter((u: string) => /^https?:\/\//i.test(u)),
