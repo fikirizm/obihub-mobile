@@ -24,7 +24,7 @@ export function useProductDelete(token: string | null | undefined) {
         { ids, locked, name: options.name }
       );
       if (result.changed) {
-        forgetProducts(ids);
+        forgetProducts(ids.filter((id) => !result.remaining.includes(id)));
         markCatalogDirty();
       }
       if (result.message) toast(result.message, result.kind);

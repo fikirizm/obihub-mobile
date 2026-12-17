@@ -9,12 +9,13 @@ export type DeleteDeps = {
   post: (path: string, body: unknown) => Promise<any>;
   del: (path: string) => Promise<any>;
 };
-// changed: listeler yenilenmeli · gone: seçilenlerin hepsi silindi (ayrıntı ekranı kapanır).
-export type DeleteResult = { changed: boolean; gone: boolean; message: string; kind: "success" | "error" | "info" };
+// changed: listeler yenilenmeli · gone: seçilenlerin hepsi silindi (ayrıntı ekranı kapanır) · remaining: işlenmeyen kimlikler (seçim korunur).
+export type DeleteResult = { changed: boolean; gone: boolean; message: string; kind: "success" | "error" | "info"; remaining: string[] };
 
 const BULK = "/products/bulk-delete";
-const CANCELLED: DeleteResult = { changed: false, gone: false, message: "", kind: "info" };
-
+const MAX_BULK = 500; // sunucu sınırı (422 TOO_MANY_PRODUCTS); büyük seçim sırayla parçalanır
+const BUSY = "Paraşüt eşitlemesi sürüyor, birkaç dakika sonra yeniden deneyin.";
+const CANCELLED: DeleteResult = { changed: false, gone: false, message: "", kind: "info", remaining: [] };
 // Web lib/mirror.mirrorOf(row).readOnly ile aynı: ayrılmış kart artık ObiHub'ındır.
 export function isParasutLocked(row: any): boolean {
   const mirror = row?.mirror && typeof row.mirror === "object" ? row.mirror : null;
@@ -60,7 +61,11 @@ function detachAsk(total: number, locked: number, name?: string): Ask {
   };
 }
 
-function summary(deleted: number, archived: number, skipped: any[], skippedCount: number): DeleteResult {
+type Tally = { deleted: number; archived: number; skipped: any[]; skippedCount: number };
+const emptyTally = (): Tally => ({ deleted: 0, archived: 0, skipped: [], skippedCount: 0 });
+const touched = (t: Tally) => t.deleted + t.archived + t.skippedCount > 0;
+
+function summary({ deleted, archived, skipped, skippedCount }: Tally): DeleteResult {
   const parts = [deleted ? `${deleted} ürün silindi` : "", archived ? `${archived} ürün geçmiş kaydı olduğu için arşivlendi` : ""].filter(Boolean);
   const why = [...new Set(skipped.map((x) => String(x?.detail || "")).filter(Boolean))].join(" ");
   const text = [parts.length ? `${parts.join(", ")}.` : "", skippedCount ? `${skippedCount} ürün atlandı: ${why}`.trim() : ""].filter(Boolean).join(" ");
@@ -69,54 +74,92 @@ function summary(deleted: number, archived: number, skipped: any[], skippedCount
     gone: !archived && !skippedCount && deleted > 0,
     message: text || "Ürün silinemedi.",
     kind: !parts.length ? "error" : skippedCount ? "info" : "success",
+    remaining: [],
   };
 }
 
-const failed = (e: any): DeleteResult => ({
+function errorText(e: any): string {
+  if (e?.code === "MIRROR_BUSY") return BUSY;
   // Yanıt alınamadıysa istek işlenmiş olabilir: liste her durumda yeniden okunur.
-  changed: true, gone: false, kind: "error",
-  message: !e?.status || e.status >= 500 ? `${e?.message || "Ürün silinemedi."} İşlemin sonucu için listeyi kontrol edin.` : e?.message || "Ürün silinemedi.",
-});
-
-async function detachAndDelete(deps: DeleteDeps, ids: string[], name?: string): Promise<DeleteResult> {
-  try {
-    const r = await deps.post(BULK, { product_ids: ids, detach_parasut: true });
-    const skipped = Array.isArray(r?.skipped) ? r.skipped : [];
-    const out = summary(Number(r?.deleted_count || 0), Number(r?.archived_count || 0), skipped, Number(r?.skipped_count || 0));
-    if (ids.length > 1) return out;
-    if (r?.deleted_count) return { ...out, message: "Paraşüt bağlantısı kesildi, ürün silindi." };
-    if (r?.archived_count) return { ...out, message: "Paraşüt bağlantısı kesildi; geçmiş kaydı olduğu için ürün arşivlendi." };
-    return { ...out, message: skipped[0]?.detail || `${name || "Ürün"} silinemedi.` };
-  } catch (e) {
-    return failed(e);
-  }
+  if (!e?.status || e.status >= 500) return `${e?.message || "Ürün silinemedi."} İşlemin sonucu için listeyi kontrol edin.`;
+  return e?.message || "Ürün silinemedi.";
 }
 
-async function archiveInstead(deps: DeleteDeps, ids: string[], traced: string[]): Promise<DeleteResult> {
+// Hatada önceki parçaların özeti korunur.
+function failed(e: any, tally: Tally, remaining: string[]): DeleteResult {
+  const done = touched(tally) ? `${summary(tally).message} Kalan ${remaining.length} ürün silinemedi: ` : "";
+  return { changed: true, gone: false, kind: "error", message: done + errorText(e), remaining };
+}
+
+// İptal: daha önce yapılan iş varsa o bildirilir, kalanlar seçili kalır.
+const stopped = (tally: Tally, remaining: string[]): DeleteResult => (touched(tally) ? { ...summary(tally), gone: false, remaining } : CANCELLED);
+
+// Parçaları sırayla gönderir; ilk hatada durur ve hatalı parça ile sonrasını döndürür.
+async function sendChunks(deps: DeleteDeps, ids: string[], detach: boolean, tally: Tally): Promise<{ error: any; remaining: string[] } | null> {
+  for (let i = 0; i < ids.length; i += MAX_BULK) {
+    const product_ids = ids.slice(i, i + MAX_BULK);
+    try {
+      const r = await deps.post(BULK, detach ? { product_ids, detach_parasut: true } : { product_ids });
+      const skipped = Array.isArray(r?.skipped) ? r.skipped : [];
+      tally.deleted += Number(r?.deleted_count || 0);
+      tally.archived += Number(r?.archived_count || 0);
+      tally.skipped.push(...skipped);
+      tally.skippedCount += Number(r?.skipped_count ?? skipped.length);
+    } catch (error) {
+      return { error, remaining: ids.slice(i) };
+    }
+  }
+  return null;
+}
+
+async function detachAndDelete(deps: DeleteDeps, ids: string[], name?: string, tally = emptyTally()): Promise<DeleteResult> {
+  const stop = await sendChunks(deps, ids, true, tally);
+  if (stop) return failed(stop.error, tally, stop.remaining);
+  const out = summary(tally);
+  if (ids.length > 1 || tally.deleted + tally.archived + tally.skippedCount > 1) return out;
+  if (tally.deleted) return { ...out, message: "Paraşüt bağlantısı kesildi, ürün silindi." };
+  if (tally.archived) return { ...out, message: "Paraşüt bağlantısı kesildi; geçmiş kaydı olduğu için ürün arşivlendi." };
+  return { ...out, message: tally.skipped[0]?.detail || `${name || "Ürün"} silinemedi.` };
+}
+
+async function archiveInstead(deps: DeleteDeps, ids: string[], traced: string[], tally: Tally): Promise<DeleteResult> {
   const rest = ids.filter((id) => !traced.includes(id));
   const ok = await deps.confirm({
     title: "Silinemiyor, arşivlensin mi?",
     message:
-      (ids.length === 1 ? "Bu ürün stok hareketlerinde ya da belgelerde kullanılmış." : `${traced.length} ürün stok hareketlerinde ya da belgelerde kullanılmış.`) +
+      (traced.length === 1 ? "Bu ürün stok hareketlerinde ya da belgelerde kullanılmış." : `${traced.length} ürün stok hareketlerinde ya da belgelerde kullanılmış.`) +
       " Arşivlenen ürün listeden kalkar, geçmiş kayıtlar korunur." +
       (rest.length ? ` Kalan ${rest.length} ürün silinir.` : ""),
     confirmLabel: "Arşivle",
   });
-  if (!ok) return CANCELLED;
-  let archived = 0;
-  try {
-    for (const id of traced) {
+  if (!ok) return stopped(tally, ids);
+  for (const [i, id] of traced.entries()) {
+    try {
       await deps.post(`/products/${id}/archive`, {});
-      archived += 1;
+      tally.archived += 1;
+    } catch (e) {
+      return failed(e, tally, [...traced.slice(i), ...rest]);
     }
-    let deleted = 0;
-    if (rest.length) deleted = Number((await deps.post(BULK, { product_ids: rest }))?.deleted_count || 0);
-    if (ids.length === 1) return { changed: true, gone: false, message: "Ürün arşivlendi.", kind: "success" };
-    return summary(deleted, archived, [], 0);
-  } catch (e: any) {
-    const out = failed(e);
-    return archived ? { ...out, message: `${archived} ürün arşivlendi, işlem tamamlanamadı: ${out.message}` } : out;
   }
+  if (rest.length) return deletePlain(deps, rest, undefined, tally);
+  const out = summary(tally);
+  return tally.archived === 1 && !tally.deleted ? { ...out, message: "Ürün arşivlendi." } : out;
+}
+
+// Düz toplu silme; sonraki parçada da izli ya da aynalı ürün çıkabilir: aynı pencereler yeniden açılır.
+async function deletePlain(deps: DeleteDeps, ids: string[], name: string | undefined, tally: Tally): Promise<DeleteResult> {
+  const stop = await sendChunks(deps, ids, false, tally);
+  if (!stop) return summary(tally);
+  return recover(deps, stop.error, stop.remaining, name, tally);
+}
+
+async function recover(deps: DeleteDeps, e: any, ids: string[], name: string | undefined, tally: Tally): Promise<DeleteResult> {
+  const named: string[] = Array.isArray(e?.data?.product_ids) ? e.data.product_ids.map(String) : [];
+  const hit = ids.filter((id) => named.includes(id));
+  if (e?.code === "PRODUCT_IN_USE") return archiveInstead(deps, ids, hit.length ? hit : ids.slice(0, MAX_BULK), tally);
+  if (e?.code === "MIRROR_READ_ONLY")
+    return (await deps.confirm(detachAsk(ids.length, hit.length || ids.length, name))) ? detachAndDelete(deps, ids, name, tally) : stopped(tally, ids);
+  return failed(e, tally, ids);
 }
 
 export async function deleteProducts(deps: DeleteDeps, { ids, locked, name }: { ids: string[]; locked: string[]; name?: string }): Promise<DeleteResult> {
@@ -130,19 +173,13 @@ export async function deleteProducts(deps: DeleteDeps, { ids, locked, name }: { 
     destructive: true,
   });
   if (!ok) return CANCELLED;
+  if (!single) return deletePlain(deps, ids, name, emptyTally());
   try {
-    if (single) {
-      await deps.del(`/products/${ids[0]}`);
-      return { changed: true, gone: true, message: "Ürün silindi.", kind: "success" };
-    }
-    const r = await deps.post(BULK, { product_ids: ids });
-    return summary(Number(r?.deleted_count || ids.length), 0, [], 0);
+    const r = await deps.del(`/products/${ids[0]}`);
+    // İz silme sırasında oluştuysa sunucu silmez, arşivler (200, archived:true).
+    if (r?.archived) return { changed: true, gone: false, message: "Ürünün geçmiş kaydı olduğu için silinmedi, arşivlendi.", kind: "info", remaining: [] };
+    return { changed: true, gone: true, message: "Ürün silindi.", kind: "success", remaining: [] };
   } catch (e: any) {
-    const named: string[] = Array.isArray(e?.data?.product_ids) ? e.data.product_ids.map(String) : [];
-    const hit = ids.filter((id) => named.includes(id));
-    if (e?.code === "PRODUCT_IN_USE") return archiveInstead(deps, ids, hit.length ? hit : ids);
-    if (e?.code === "MIRROR_READ_ONLY")
-      return (await deps.confirm(detachAsk(ids.length, hit.length || ids.length, name))) ? detachAndDelete(deps, ids, name) : CANCELLED;
-    return failed(e);
+    return recover(deps, e, ids, name, emptyTally());
   }
 }

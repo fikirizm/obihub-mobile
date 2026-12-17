@@ -474,7 +474,7 @@ http
     }
     if (url.pathname === "/__mode") {
       for (const k in remembered) delete remembered[k];
-      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal", "obiOff", "obiCap", "transferExpired", "reviewConflict", "retNoContact"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
+      for (const k of ["session", "parasut", "stock409", "autoprint", "payFail", "posFail", "entryFail", "ieEmpty", "posAccts", "posPending", "colFail", "psFail", "psCaps", "curMismatch", "offerFail", "pwWeak", "demo", "loginErr", "hj", "ledgerBlock", "subDays", "subOld", "iaGate", "iaKurus", "iaOwner", "inbox", "expire", "otp", "member", "kasa", "receiptPending", "custFail", "probeFail", "smsUnknown", "smsOwner", "reportBig", "yurtici", "yurticiCancel", "officializer", "ppay", "counters", "ieFail", "amzBlock", "amzApproved", "nextPlan", "smsOn", "clsDeny", "listCap", "edm", "bh", "wooBag", "b2bMode", "trialBuy", "amtReview", "tyBal", "obiOff", "obiCap", "transferExpired", "reviewConflict", "retNoContact", "mirrorBusy", "lateTrace"]) if (url.searchParams.get(k)) state[k] = url.searchParams.get(k);
       return send(res, 200, state);
     }
     console.log(req.method, path, JSON.stringify(state));
@@ -1119,6 +1119,9 @@ http
       const d = posSales.map((x) => x.doc).find((x) => x && x.id === decodeURIComponent(rcm[1]));
       if (!d) return send(res, 404, { detail: "Satış fişi bulunamadı." });
       console.log("WRITE DELETE", path);
+      // /__mode?lateTrace=1 → iz silme sırasında oluştu: sunucu arşivler (200, archived:true).
+      if (state.mirrorBusy === "1") return send(res, 409, { code: "MIRROR_BUSY", detail: "Paraşüt verileri okunuyor" });
+      if (state.lateTrace === "1") { const p = products.find((x) => x.id === delOne[1]); if (p) p.archived = true; return send(res, 200, { message: "Arşivlendi", archived: true }); }
       if (d.invoice_id) return send(res, 409, { detail: "Faturaya bağlı satış fişi silinemez. Önce bağlı faturanın işlemlerini tamamlayın." });
       d.status = "cancelled"; d.receipt_delete_started = true;
       if (state.receiptPending === "1") { state.receiptPending = "0"; return send(res, 200, { deleted: false, pending: true, cash_status: "pending", warnings: [], already_cancelled: false }); }
@@ -1246,6 +1249,9 @@ http
       const p = products.find((x) => x.id === vm[1]);
       p.videos = (p.videos || []).filter((v) => v.id !== vm[2]);
       console.log("WRITE DELETE", path);
+      // /__mode?lateTrace=1 → iz silme sırasında oluştu: sunucu arşivler (200, archived:true).
+      if (state.mirrorBusy === "1") return send(res, 409, { code: "MIRROR_BUSY", detail: "Paraşüt verileri okunuyor" });
+      if (state.lateTrace === "1") { const p = products.find((x) => x.id === delOne[1]); if (p) p.archived = true; return send(res, 200, { message: "Arşivlendi", archived: true }); }
       return send(res, 200, { deleted: true, id: vm[2], media: mediaOf(p) });
     }
     if (req.method === "PUT" && (vm = path.match(/^\/products\/([^/]+)\/media\/order$/))) {
@@ -1333,6 +1339,9 @@ http
         const b = JSON.parse(rawD || "{}");
         const ids = b.product_ids || [];
         console.log("WRITE", path, rawD);
+        // T-0179: /__mode?mirrorBusy=1 → ayna turu sürüyor.
+        if (state.mirrorBusy === "1") return send(res, 409, { code: "MIRROR_BUSY", detail: "Paraşüt verileri okunuyor" });
+        if (ids.length > 500) return send(res, 422, { code: "TOO_MANY_PRODUCTS", detail: "Tek seferde en fazla 500 ürün silinebilir." });
         const locked = ids.filter((id) => mirrorRow(products.find((x) => x.id === id) || {}).read_only);
         if (!b.detach_parasut) {
           if (locked.length) return send(res, 409, { code: "MIRROR_READ_ONLY", detail: "Paraşüt'ten geliyor", product_ids: locked });
@@ -1360,6 +1369,9 @@ http
     const delOne = path.match(/^\/products\/([^/]+)$/);
     if (delOne && req.method === "DELETE") {
       console.log("WRITE DELETE", path);
+      // /__mode?lateTrace=1 → iz silme sırasında oluştu: sunucu arşivler (200, archived:true).
+      if (state.mirrorBusy === "1") return send(res, 409, { code: "MIRROR_BUSY", detail: "Paraşüt verileri okunuyor" });
+      if (state.lateTrace === "1") { const p = products.find((x) => x.id === delOne[1]); if (p) p.archived = true; return send(res, 200, { message: "Arşivlendi", archived: true }); }
       if (traced(delOne[1])) return send(res, 409, { code: "PRODUCT_IN_USE", detail: "Bu ürün stok hareketlerinde ya da belgelerde kullanıldığı için silinemez." });
       dropProducts([delOne[1]]);
       return send(res, 200, { message: "Ürün silindi" });
@@ -3097,6 +3109,9 @@ http
       if (!ex) return send(res, 404, { code: "PAYABLE_NOT_FOUND", detail: "Borç kaydı bulunamadı." });
       const pid = decodeURIComponent(gm[2]);
       console.log("WRITE DELETE", path);
+      // /__mode?lateTrace=1 → iz silme sırasında oluştu: sunucu arşivler (200, archived:true).
+      if (state.mirrorBusy === "1") return send(res, 409, { code: "MIRROR_BUSY", detail: "Paraşüt verileri okunuyor" });
+      if (state.lateTrace === "1") { const p = products.find((x) => x.id === delOne[1]); if (p) p.archived = true; return send(res, 200, { message: "Arşivlendi", archived: true }); }
       const done = (ex.voided || []).find((x) => x.id === pid);
       const p = ex.payments.find((x) => x.id === pid);
       if (!p && !done) return send(res, 404, { code: "PAYMENT_NOT_FOUND", detail: "Ödeme kaydı bulunamadı." });

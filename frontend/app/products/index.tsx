@@ -313,7 +313,8 @@ export default function ProductsScreen() {
     const result = await remove(ids, { name: only?.name, mayBeLocked: !accountingLoaded || accountingProgram === "parasut" });
     if (!result?.changed) return;
     consumeCatalogDirty();
-    setSelected(null);
+    // Parça hatasında işlenmeyen ürünler seçili kalır (yeniden denenebilir).
+    setSelected(result.remaining.length ? new Set(result.remaining) : null);
     fetchPage(1, "refresh");
   };
 

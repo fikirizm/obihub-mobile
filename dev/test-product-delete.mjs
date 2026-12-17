@@ -74,12 +74,65 @@ await t("tekil Paraşüt ürünü: silindi / arşivlendi / atlandı iletileri", 
   assert.equal(s.kind, "error");
 });
 
-await t("409 MIRROR_BUSY: sunucu iletisi, hata", async () => {
-  const msg = "Paraşüt verileri şu an okunuyor ya da aktarılıyor; birkaç dakika sonra yeniden deneyin";
-  const d = deps({ reply: { [BULK]: { __error: { status: 409, code: "MIRROR_BUSY", message: msg } } } });
-  const r = await m.deleteProducts(d, { ids: ids(2), locked: ids(2) });
-  assert.equal(r.message, msg);
+const BUSY = "Paraşüt eşitlemesi sürüyor, birkaç dakika sonra yeniden deneyin.";
+
+await t("409 MIRROR_BUSY (toplu, tekil Paraşüt, tekil DELETE): sabit Türkçe ileti, seçim kalır", async () => {
+  const err = { __error: { status: 409, code: "MIRROR_BUSY", message: "x" } };
+  const r = await m.deleteProducts(deps({ reply: { [BULK]: err } }), { ids: ids(2), locked: ids(2) });
+  assert.equal(r.message, BUSY);
   assert.equal(r.kind, "error");
+  assert.deepEqual(r.remaining, ids(2));
+  const r2 = await m.deleteProducts(deps({ reply: { "DELETE /products/p1": err } }), { ids: ["p1"], locked: [] });
+  assert.equal(r2.message, BUSY);
+});
+
+await t("1100 ürün: 500'lük parçalar sırayla, tek onay, özetler toplanır", async () => {
+  for (const locked of [true, false]) {
+    let open = 0;
+    const d = deps({ reply: { [BULK]: (b) => ({ deleted_count: b.product_ids.length - 1, archived_count: 1 }) } });
+    const post = d.post;
+    d.post = async (p, b) => { assert.equal(open++, 0); try { await null; return await post(p, b); } finally { open--; } };
+    const r = await m.deleteProducts(d, { ids: ids(1100), locked: locked ? ids(1100) : [] });
+    assert.equal(d.asks.length, 1);
+    assert.deepEqual(d.calls.map((c) => c[2].product_ids.length), [500, 500, 100]);
+    assert.ok(d.calls.every((c) => Boolean(c[2].detach_parasut) === locked));
+    assert.equal(r.message, "1097 ürün silindi, 3 ürün geçmiş kaydı olduğu için arşivlendi.");
+    assert.deepEqual(r.remaining, []);
+  }
+});
+
+await t("parça hatası: durur, yapılan özetlenir, kalan seçim döner", async () => {
+  let k = 0;
+  const d = deps({ reply: { [BULK]: () => (++k === 2 ? { __error: { status: 409, code: "MIRROR_BUSY" } } : { deleted_count: 500 }) } });
+  const r = await m.deleteProducts(d, { ids: ids(1100), locked: ids(1100) });
+  assert.equal(d.calls.length, 2);
+  assert.deepEqual(r.remaining, ids(1100).slice(500));
+  assert.equal(r.message, `500 ürün silindi. Kalan 600 ürün silinemedi: ${BUSY}`);
+  assert.equal(r.kind, "error");
+  assert.equal(r.changed, true);
+});
+
+await t("tekil DELETE archived:true: 'arşivlendi' iletisi, ekran kapanmaz", async () => {
+  const d = deps({ reply: { "DELETE /products/p1": { archived: true } } });
+  const r = await m.deleteProducts(d, { ids: ["p1"], locked: [] });
+  assert.equal(r.message, "Ürünün geçmiş kaydı olduğu için silinmedi, arşivlendi.");
+  assert.equal(r.gone, false);
+  assert.equal(r.changed, true);
+});
+
+await t("yerel toplu yanıtında arşivlenen de sayılır (deleted_count 0 ise 'silindi' yazmaz)", async () => {
+  const d = deps({ reply: { [BULK]: { deleted_count: 0, archived_count: 2 } } });
+  const r = await m.deleteProducts(d, { ids: ids(2), locked: [] });
+  assert.equal(r.message, "2 ürün geçmiş kaydı olduğu için arşivlendi.");
+});
+
+await t("ikinci parçada izli ürün: arşiv onayı, kalan parçalar silinir, toplam doğru", async () => {
+  let k = 0;
+  const d = deps({ answers: [true, true], reply: { [BULK]: (b) => (++k === 2 ? { __error: { status: 409, code: "PRODUCT_IN_USE", data: { product_ids: ["p501"] } } } : { deleted_count: b.product_ids.length }) } });
+  const r = await m.deleteProducts(d, { ids: ids(600), locked: [] });
+  assert.deepEqual(d.calls.map((c) => c[1]), ["/products/bulk-delete", "/products/bulk-delete", "/products/p501/archive", "/products/bulk-delete"]);
+  assert.equal(d.calls[3][2].product_ids.length, 99);
+  assert.equal(r.message, "599 ürün silindi, 1 ürün geçmiş kaydı olduğu için arşivlendi.");
 });
 
 await t("yerel tek ürün: DELETE; çoklu: tek bulk-delete (detach yok)", async () => {
