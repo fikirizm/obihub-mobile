@@ -4,6 +4,7 @@
 import { todoCard } from "../../src/order-status";
 import { alertText, stockAlertParams } from "../../src/low-stock";
 import { attentionItems, type AttentionItem } from "../../src/dashboard-attention";
+import { listPath as reviewsPath, pendingCount as reviewsPendingCount } from "../../src/web-reviews";
 import { channelsFor, curve7, curvePath, focusFigure, obiLine, periodFigures, PERIODS, sparkVisible, type ChannelRow, type PeriodIndex } from "../../src/studio-home";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -12,8 +13,8 @@ import { router } from "expo-router";
 import { useAuth } from "../../src/auth/AuthProvider";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { spacing, tabular } from "../../src/theme/tokens";
-import { getDashboardOverview, getDashboardStats, getFinanceOverview, getOrdersPage, getRecentOrders, getSalesChart, getSmartAlerts, type DashboardOverview } from "../../src/api";
-import { canAccess, canManage, canSell } from "../../src/auth/permissions";
+import { getDashboardOverview, getDashboardStats, getFinanceOverview, getOrdersPage, getRecentOrders, getSalesChart, getSmartAlerts, type DashboardOverview, request } from "../../src/api";
+import { canAccess, canManage, canSell, canSeeReviews } from "../../src/auth/permissions";
 import { formatTry } from "../../src/utils";
 import * as Storage from "../../src/storage";
 import {
@@ -32,8 +33,7 @@ import {
   ScanLineIcon,
   TruckIcon,
   WalletIcon,
-  UserIcon,
-} from "../../src/components/Icons";
+  UserIcon, SparkleIcon } from "../../src/components/Icons";
 import { PressableScale } from "../../src/components/KPICard";
 import { NetworkErrorBanner } from "../../src/components/NetworkErrorBanner";
 import { OrderRow } from "../../src/components/OrderRow";
@@ -56,6 +56,7 @@ type DashData = {
   recent: Order[];
   overdueReceivable: number;
   overduePayable: number;
+  pendingReviews?: number;
 };
 
 const EMPTY: DashData = { stats: null, daily: null, overview: null, alerts: [], recent: [], overdueReceivable: 0, overduePayable: 0 };
@@ -136,7 +137,7 @@ export default function DashboardScreen() {
       }
       try {
         // Rakamlar sunucuda hesaplanır; web paneliyle aynı uçlar kullanılır.
-        const [stats, daily, overview, alerts, recent, overdue] = await Promise.all([
+        const [stats, daily, overview, alerts, recent, overdue, pendingReviews] = await Promise.all([
           getDashboardStats(token),
           getDailySales(token).catch(() => null),
           getDashboardOverview(token).catch(() => null),
@@ -145,8 +146,11 @@ export default function DashboardScreen() {
           billing
             ? getFinanceOverview(token).then((f) => ({ r: f.overdue_receivable, p: f.overdue_payable })).catch(() => ({ r: 0, p: 0 }))
             : Promise.resolve({ r: 0, p: 0 }),
+          canSeeReviews(user)
+            ? request<any>(reviewsPath("pending", 1), { method: "GET" }, token).then(reviewsPendingCount).catch(() => 0)
+            : Promise.resolve(0),
         ]);
-        const next: DashData = { stats, daily, overview, alerts, recent, overdueReceivable: overdue.r, overduePayable: overdue.p };
+        const next: DashData = { stats, daily, overview, alerts, recent, overdueReceivable: overdue.r, overduePayable: overdue.p, pendingReviews };
         setData(next);
         setOffline(false);
         setFailed(false);
@@ -158,7 +162,7 @@ export default function DashboardScreen() {
         setRefreshing(false);
       }
     },
-    [token, billing]
+    [token, billing, user]
   );
 
   useFocusLoad(load, { hasData: Boolean(data.stats) });
@@ -179,7 +183,7 @@ export default function DashboardScreen() {
 
   // Öncelikler: gecikmiş alacak/borç · kritik stok · bekleyen sipariş · diğer (T-0142 kuralı).
   const todo = todoCard(stats);
-  const attention = attentionItems({ overdueReceivable: data.overdueReceivable, overduePayable: data.overduePayable || 0, alerts: data.alerts, pendingOrders: todo });
+  const attention = attentionItems({ overdueReceivable: data.overdueReceivable, overduePayable: data.overduePayable || 0, alerts: data.alerts, pendingOrders: todo, pendingReviews: data.pendingReviews });
   const priorityRow = (a: AttentionItem, i: number, all: AttentionItem[]) => {
     const last = i === all.length - 1;
     const tone = a.severity === "error" ? "bad" : undefined;
@@ -211,6 +215,20 @@ export default function DashboardScreen() {
           chevron
           accessibilityLabel={`${a.pending.label} siparişler, ${a.pending.value}`}
           onPress={() => router.push({ pathname: "/(tabs)/orders", params: { ...(a.pending!.params || {}), t: String(Date.now()) } })}
+        />
+      );
+    if (a.group === "reviews")
+      return (
+        <LineRow
+          key={a.key}
+          testID="todo-reviews"
+          last={last}
+          leading={<LineIcon><SparkleIcon /></LineIcon>}
+          title={a.title || ""}
+          subtitle="Web mağazasında onayınızı bekliyor"
+          value={`${a.count} yorum`}
+          chevron
+          onPress={() => router.push("/web-reviews" as any)}
         />
       );
     const go = a.alert ? alertTarget(a.alert as SmartAlert, user) : undefined;
