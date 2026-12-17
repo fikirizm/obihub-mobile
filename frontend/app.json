@@ -4,7 +4,7 @@
     "slug": "frontend",
     "version": "1.1.35",
     "runtimeVersion": {
-      "policy": "fingerprint"
+      "policy": "appVersion"
     },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",

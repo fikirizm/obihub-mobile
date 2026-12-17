@@ -1,5 +1,5 @@
-// T-0235: OTA güvenliği — runtimeVersion yerel modül değişiminde kendiliğinden ayrışmalı (iOS = Android).
-// Sabit metin ya da sürüm numarasına bağlı runtime, yerel modülü olmayan eski ikiliye JS gönderip çökertebilir.
+// T-0246: OTA güvenliği — runtimeVersion = uygulama sürümü (iOS = Android). Fingerprint EAS ile uyuşmadığı için geçici.
+// Kural: yerel modül değişen her sürümde `version` artar; aksi hâlde OTA eski ikiliye gidip çökertebilir.
 // Çalıştırma: node dev/test-runtime-version.mjs
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -15,16 +15,14 @@ const resolve = (platform) => JSON.parse(execFileSync(
   "npx", ["--no-install", "expo-updates", "runtimeversion:resolve", "--platform", platform],
   { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
 
-t("tek politika: fingerprint, platforma özel geçersiz kılma yok", () => {
-  assert.deepEqual(app.runtimeVersion, { policy: "fingerprint" });
+t("tek politika: appVersion, platforma özel geçersiz kılma yok", () => {
+  assert.deepEqual(app.runtimeVersion, { policy: "appVersion" });
   assert.equal(app.ios.runtimeVersion, undefined);
   assert.equal(app.android.runtimeVersion, undefined);
 });
 for (const platform of ["ios", "android"]) {
-  t(`${platform}: runtime parmak izinden gelir ve yerel modülleri kapsar`, () => {
-    const r = resolve(platform);
-    assert.match(r.runtimeVersion, /^[0-9a-f]{40}$/);
-    assert.ok(JSON.stringify(r.fingerprintSources).includes("node_modules/expo-video"), "expo-video parmak izinde yok");
+  t(`${platform}: runtime uygulama sürümüdür`, () => {
+    assert.equal(resolve(platform).runtimeVersion, app.version);
   });
 }
 console.log(`${n} test geçti`);
