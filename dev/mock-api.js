@@ -131,7 +131,15 @@ const products = Array.from({ length: 48 }, (_, i) => ({
   links: i === 5 ? { woocommerce: `wc-${i + 1}` } : { woocommerce: `wc-${i + 1}`, trendyol: `ty-${i + 1}` },
   details: i === 5 ? { woocommerce: { integration_id: "i1" } } : { woocommerce: { integration_id: "i1" }, trendyol: { integration_id: "i2", barcode: `86900000${String(i + 1).padStart(5, "0")}` } },
 }));
-products[0].images = ["https://picsum.photos/seed/obi1/300", "https://picsum.photos/seed/obi2/300"];
+products[0].images = ["http://localhost:8799/__img/urun-1.png", "http://localhost:8799/__img/urun-2.png"];
+// T-0227: kısa video (web T-0160 sözleşmesi: videos + media + PUT media/order).
+const videoRow = (id) => ({ id, src: `http://localhost:8799/__img/klip.mp4?${id}`, poster: "http://localhost:8799/__img/klip.png", position: 1 });
+products[0].videos = [videoRow("v1")];
+const mediaOf = (p) => {
+  const out = [...new Set([p.image_url, ...(p.images || [])].filter(Boolean))].map((src) => ({ type: "image", src }));
+  [...(p.videos || [])].sort((a, b) => a.position - b.position).forEach((v) => out.splice(Math.min(v.position, out.length), 0, { type: "video", src: v.src, poster: v.poster }));
+  return out;
+};
 products[0].image_url = products[0].images[0];
 // Faz A: p2 için 2 adet web sepetinde rezerve (satılabilir = stok − rezerv).
 products[1].web_reserved_quantity = 2;
@@ -454,11 +462,11 @@ http
       return send(res, 200, state.hj === "0" ? { configured: false } : { configured: true, username: "demo", company_name: "Örnek Butik", integration_id: "i1", integration_name: "WooCommerce" });
     }
     // Deneme ürün görselleri (dev/img); dış görsel servisine bağımlı kalınmaz.
-    const imgHit = url.pathname.match(/^\/__img\/([a-z0-9-]+\.png)$/);
+    const imgHit = url.pathname.match(/^\/__img\/([a-z0-9-]+\.(?:png|mp4))$/);
     if (imgHit) {
       try {
         const buf = require("fs").readFileSync(require("path").join(__dirname, "img", imgHit[1]));
-        res.writeHead(200, { "Content-Type": "image/png", "Access-Control-Allow-Origin": "*" });
+        res.writeHead(200, { "Content-Type": imgHit[1].endsWith(".mp4") ? "video/mp4" : "image/png", "Access-Control-Allow-Origin": "*" });
         return res.end(buf);
       } catch {
         return send(res, 404, { detail: "yok" });
@@ -1221,6 +1229,37 @@ http
       });
       return;
     }
+    let vm; // T-0227
+    if (req.method === "POST" && (vm = path.match(/^\/products\/([^/]+)\/videos$/))) {
+      const p = products.find((x) => x.id === vm[1]);
+      let size = 0;
+      req.on("data", (c) => (size += c.length));
+      req.on("end", () => {
+        console.log("WRITE", path, "multipart bytes=" + size);
+        const row = { ...videoRow("v" + Date.now()), position: mediaOf(p).length };
+        p.videos = [...(p.videos || []), row];
+        send(res, 201, { product_id: p.id, video: row, media: mediaOf(p) });
+      });
+      return;
+    }
+    if (req.method === "DELETE" && (vm = path.match(/^\/products\/([^/]+)\/videos\/([^/]+)$/))) {
+      const p = products.find((x) => x.id === vm[1]);
+      p.videos = (p.videos || []).filter((v) => v.id !== vm[2]);
+      console.log("WRITE DELETE", path);
+      return send(res, 200, { deleted: true, id: vm[2], media: mediaOf(p) });
+    }
+    if (req.method === "PUT" && (vm = path.match(/^\/products\/([^/]+)\/media\/order$/))) {
+      const p = products.find((x) => x.id === vm[1]);
+      let raw = "";
+      req.on("data", (c) => (raw += c));
+      req.on("end", () => {
+        console.log("WRITE PUT", path, raw);
+        const order = JSON.parse(raw || "{}").order || [];
+        (p.videos || []).forEach((v) => (v.position = order.indexOf(v.src)));
+        send(res, 200, { product_id: p.id, media: mediaOf(p) });
+      });
+      return;
+    }
     let im; // b3
     if (req.method === "POST" && (im = path.match(/^\/products\/([^/]+)\/images$/))) {
       const p = products.find((x) => x.id === im[1]);
@@ -1289,7 +1328,7 @@ http
           : x.id === "p3"
           ? { i2: { provider: "trendyol", ok: null, state: "pending", at: new Date().toISOString(), code: null, detail: null } }
           : {};
-      const view = () => ({ is_low: p.stock > 0 && p.id === products[1]?.id, critical_stock: p.id === products[1]?.id ? { total: 15 } : {}, id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, stock: p.stock, price: p.price, regular_price: p.regular_price ?? p.price, short_description: p.short_description ?? "", description: p.description ?? "", channel_push: pushFor(p), channel_links: p.links, channel_details: p.details, images: p.images || [], image_url: p.image_url || null, channel_sales_status: p.sales || {} });
+      const view = () => ({ is_low: p.stock > 0 && p.id === products[1]?.id, critical_stock: p.id === products[1]?.id ? { total: 15 } : {}, id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, stock: p.stock, price: p.price, regular_price: p.regular_price ?? p.price, short_description: p.short_description ?? "", description: p.description ?? "", channel_push: pushFor(p), channel_links: p.links, channel_details: p.details, images: p.images || [], image_url: p.image_url || null, videos: p.videos || [], media: mediaOf(p), channel_sales_status: p.sales || {} });
       if (req.method === "GET") return send(res, 200, view());
       let raw = "";
       req.on("data", (c) => (raw += c));
